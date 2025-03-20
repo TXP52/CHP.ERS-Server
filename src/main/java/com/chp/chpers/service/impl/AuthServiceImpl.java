@@ -121,7 +121,6 @@ public class AuthServiceImpl implements AuthService {
                     .username(savedUser.getUsername())
                     .enable(savedUser.getEnable())
                     .status(savedUser.getStatus())
-                    .userType(savedUser.getUserType())
                     .email(savedUser.getEmail())
                     .phoneNumber(savedUser.getMobile())
                     .createdAt(savedUser.getCreatedAt())
@@ -164,7 +163,6 @@ public class AuthServiceImpl implements AuthService {
                 .mobile(request.getMobile())
                 .enable(true)
                 .status(StatusEnum.None.getType())
-                .userType(UserTypeEnum.USER.getType())
                 .createdAt(now)
                 .updatedAt(now)
                 .build();

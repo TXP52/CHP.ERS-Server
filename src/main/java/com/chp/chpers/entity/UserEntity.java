@@ -19,7 +19,7 @@ public class UserEntity {
     @Column(name = "id", nullable = false)
     private Long id;
 
-    @Column(name = "user_name", nullable = false, unique = true)
+    @Column(name = "username", nullable = false, unique = true)
     private String username;
 
     @Column(name = "password", nullable = false, length = 256)
@@ -31,17 +31,14 @@ public class UserEntity {
     @Column(name = "status", nullable = false)
     private Integer status;
 
-    @Column(name = "user_type", nullable = false)
-    private Integer userType;
-
     @Column(name = "mobile", nullable = false, unique = true, length = 15)
     private String mobile;
 
     @Column(name = "email", nullable = true, unique = true, length = 128)
     private String email;
 
-    @Column(name = "organization_id", nullable = true, columnDefinition = "BIGINT DEFAULT 1")
-    private Long organizationId = 1L;
+    @Column(name = "department_id")
+    private Long departmentId = 1L;
 
     @Column(name = "created_at")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS")
@@ -50,5 +47,10 @@ public class UserEntity {
     @Column(name = "updated_at")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS")
     private LocalDateTime updatedAt;
+
+    @Column(name = "is_deleted" , columnDefinition = "boolean default false")
+    private boolean is_deleted;
+
+
 
 }

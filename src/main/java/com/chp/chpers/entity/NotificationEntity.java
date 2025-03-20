@@ -40,13 +40,19 @@ public class NotificationEntity {
     @Column(name = "link")
     private String link;
 
-    @Column(name = "created")
+    @Column(name = "created_at")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS")
-    private LocalDateTime created;
+    private LocalDateTime createdAt;
 
-    @Column(name = "updated")
+    @Column(name = "created_by")
+    private Long createdBy;
+
+    @Column(name = "updated_at")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS")
-    private LocalDateTime updated;
+    private LocalDateTime updatedAt;
+
+    @Column(name = "updated_by")
+    private Long updatedBy;
 
     @Column(name = "is_deleted" , columnDefinition = "boolean default false")
     private boolean is_deleted;

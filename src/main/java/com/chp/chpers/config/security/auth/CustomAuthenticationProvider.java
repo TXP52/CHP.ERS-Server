@@ -38,10 +38,10 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
                         "Không tìm thấy thông tin người dùng"));
         System.out.println("user: " + user);
 
-        if(!UserTypeEnum.USER.getType().equals(user.getUserType())) {
-            throw new APIException(ErrorEnum.INVALID_INPUT_COMMON,
-                    "Tài khoản không có quyền truy cập hệ thống admin");
-        }
+//        if(!UserTypeEnum.USER.getType().equals(user.getUserType())) {
+//            throw new APIException(ErrorEnum.INVALID_INPUT_COMMON,
+//                    "Tài khoản không có quyền truy cập hệ thống admin");
+//        }
 
         if (StringUtils.isBlank(password) || StringUtils.isBlank(user.getPassword())) {
             throw new APIException(ErrorEnum.INVALID_INPUT_COMMON,
