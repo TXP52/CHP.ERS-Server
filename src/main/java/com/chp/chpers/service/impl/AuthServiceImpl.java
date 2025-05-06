@@ -117,12 +117,10 @@ public class AuthServiceImpl implements AuthService {
                 throw new APIException(ErrorEnum.SYSTEM_ERROR);
             }
             return RegisterResponse.builder()
-                    .id(savedUser.getId())
+                    .id(Long.valueOf(savedUser.getId()))
                     .username(savedUser.getUsername())
-                    .enable(savedUser.getEnable())
                     .status(savedUser.getStatus())
                     .email(savedUser.getEmail())
-                    .phoneNumber(savedUser.getMobile())
                     .createdAt(savedUser.getCreatedAt())
                     .updatedAt(savedUser.getUpdatedAt())
                     .build();
@@ -157,14 +155,12 @@ public class AuthServiceImpl implements AuthService {
 
     private UserEntity buildUserFromCreateRequest(RegisterRequest request) {
         LocalDateTime now = LocalDateTime.now();
-        return UserEntity.builder()
-                .username(request.getMobile())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .mobile(request.getMobile())
-                .enable(true)
-                .status(StatusEnum.None.getType())
-                .createdAt(now)
-                .updatedAt(now)
-                .build();
+        UserEntity user = new UserEntity();
+        user.setUsername(request.getMobile());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setStatus(StatusEnum.None.getType());
+        user.setCreatedAt(now);
+        user.setUpdatedAt(now);
+        return user;
     }
 }

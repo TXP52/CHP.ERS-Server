@@ -3,7 +3,6 @@ package com.chp.chpers.controller;
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.dto.auth.*;
 import com.chp.chpers.service.AuthService;
-import com.chp.chpers.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +16,6 @@ import java.util.List;
 public class AuthController {
 
     private final AuthService authService;
-    private final UserService userService;
 
     @PostMapping("login")
     public LoginResponse login(@RequestBody LoginRequest request) {
@@ -36,9 +34,5 @@ public class AuthController {
                 .data(response)
                 .build());
     }
-    @GetMapping("test")
-    public List<String> test() {
-        var user = userService.test();
-        return user.stream().map(u -> u.getUsername()).toList();
-    }
+
 }

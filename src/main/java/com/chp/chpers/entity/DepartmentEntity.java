@@ -1,44 +1,49 @@
 package com.chp.chpers.entity;
 
-
-import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
-@Getter
-@Setter
-@Builder
+@Entity
+@Table(name = "Department")
+@Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Entity
-@Table(name = "department")
 public class DepartmentEntity {
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE)
-    @Column(name = "id", nullable = false)    private Long id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
 
-    @Column(name = "name")
+    @ManyToOne
+    @JoinColumn(name = "department_head_id")
+    private UserEntity departmentHead;
+    
+    @Column(name = "department_code")
+    private String departmentCode;
+    
     private String name;
-
-    @Column(name = "created_at")
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS")
+    private String description;
+    
+    @Column(name = "established_date")
+    private LocalDate establishedDate;
+    
     private LocalDateTime createdAt;
-
-    @Column(name = "created_by")
-    private Long createdBy;
-
-    @Column(name = "updated_at")
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS")
+    private String createdBy;
     private LocalDateTime updatedAt;
-
-    @Column(name = "updated_by")
-    private Long updatedBy;
-
-    @Column(name = "is_deleted" , columnDefinition = "boolean default false")
-    private boolean is_deleted;
-
-
-
+    private String updatedBy;
+    private Boolean isDeleted;
+    
+    @Version
+    private Integer version;
+    
+    private String history;
+    
+    @OneToMany(mappedBy = "department")
+    private Set<UserEntity> users = new HashSet<>();
 }

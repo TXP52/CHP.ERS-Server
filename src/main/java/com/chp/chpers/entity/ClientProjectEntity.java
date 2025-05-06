@@ -1,0 +1,42 @@
+package com.chp.chpers.entity;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "ClientProject")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ClientProjectEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
+
+    @ManyToOne
+    @MapsId("projectId")
+    @JoinColumn(name = "project_id")
+    private ProjectEntity project;
+    
+    @ManyToOne
+    @MapsId("clientId")
+    @JoinColumn(name = "client_id")
+    private ClientEntity client;
+
+    @Column(name = "end_date")
+    private LocalDate endDate;
+    
+    @Column(name = "start_date")
+    private LocalDate startDate;
+    
+    private LocalDateTime createdAt;
+    private String createdBy;
+    private LocalDateTime updatedAt;
+    private String updatedBy;
+    private Boolean isDeleted;
+}

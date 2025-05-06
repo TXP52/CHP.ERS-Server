@@ -1,65 +1,39 @@
 package com.chp.chpers.entity;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
-import com.fasterxml.jackson.annotation.JsonFormat.Shape;
-import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.persistence.*;
-import java.io.Serial;
-import java.io.Serializable;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 
-@Getter
-@Setter
-@Builder
-@AllArgsConstructor
-@NoArgsConstructor
 @Entity
-@Table(name = "role")
-public class RoleEntity implements Serializable {
-
-    @Serial
-    private static final long serialVersionUID = 1L;
-
+@Table(name = "Role")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class RoleEntity {
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE)
-    @Column(name = "id")
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
 
-    @Column(name = "name", unique = true, length = 50)
     private String name;
-
-    @Column(name = "created_at")
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS")
     private LocalDateTime createdAt;
-
-    @Column(name = "created_by")
-    private Long createdBy;
-
-    @Column(name = "updated_at")
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS")
+    private String createdBy;
     private LocalDateTime updatedAt;
+    private String updatedBy;
+    private Boolean isDeleted;
+    
+    @Version
+    private Integer version;
+    
+    private String history;
 
-    @Column(name = "updated_by")
-    private Long updatedBy;
+    @OneToMany(mappedBy = "role")
+    private Set<ApprovalPermissionEntity> approvalPermissions = new HashSet<>();
 
-    @Column(name = "is_deleted" , columnDefinition = "boolean default false")
-    private boolean is_deleted;
-
-    @PrePersist
-    public void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    public void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
+    @ManyToMany(mappedBy = "roles")
+    private Set<UserEntity> users = new HashSet<>();
 }

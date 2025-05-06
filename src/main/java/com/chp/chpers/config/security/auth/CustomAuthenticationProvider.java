@@ -53,13 +53,13 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
                     "Sai mật khẩu");
         }
 
-        if (Boolean.FALSE.equals(user.getEnable())) {
+        if (Boolean.FALSE.equals(user.getIsDeleted())) {
             throw new APIException(ErrorEnum.INVALID_INPUT_COMMON,
                     "Người dùng đang bị khóa");
         }
 
         final CredentialPayload payload = CredentialPayload.builder()
-                .userId(user.getId())
+                .userId(Long.valueOf(user.getId()))
                 .username(user.getUsername())
                 .build();
 
