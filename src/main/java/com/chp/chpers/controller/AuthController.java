@@ -17,22 +17,11 @@ public class AuthController {
 
     private final AuthService authService;
 
-    @PostMapping("login")
-    public LoginResponse login(@RequestBody LoginRequest request) {
-        return authService.login(request);
-    }
 
     @PostMapping("refresh")
     public LoginResponse refresh(@RequestBody RefreshTokenRequest request) {
         return authService.refresh(request);
     }
-    @PostMapping("register")
-    public ResponseEntity<APIResponse<RegisterResponse>> register(@Valid @RequestBody RegisterRequest request) {
-        RegisterResponse response = authService.register(request);
-        return ResponseEntity.ok(APIResponse.<RegisterResponse>builder()
-                .success(true)
-                .data(response)
-                .build());
-    }
+
 
 }

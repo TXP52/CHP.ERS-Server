@@ -13,7 +13,11 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
+import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
+import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 
@@ -26,6 +30,9 @@ public class SecurityConfig {
     private final InternalAuthEntryPoint internalAuthEntryPoint;
     private final AuthenticationProvider authenticationProvider;
     private final JwtService jwtService;
+
+    private final OAuth2UserService<OAuth2UserRequest, OAuth2User> googleOAuth2UserService;
+    private final AuthenticationSuccessHandler jwtSuccessHandler;
 
     private static final String[] AUTH_WHITELIST = {
             "/public/**",
@@ -54,19 +61,14 @@ public class SecurityConfig {
         http.csrf(AbstractHttpConfigurer::disable);
         http.logout(AbstractHttpConfigurer::disable);
 
-        http.authorizeHttpRequests(
-                        authorize -> authorize.requestMatchers(AUTH_WHITELIST).permitAll()
-                                .anyRequest()
-                                .authenticated())
-                .exceptionHandling(
-                        exceptionHandlingConfigurer -> exceptionHandlingConfigurer.authenticationEntryPoint(
-                                internalAuthEntryPoint))
-                .sessionManagement(
-                        sessionManagementConfigurer -> sessionManagementConfigurer.sessionCreationPolicy(
-                                SessionCreationPolicy.STATELESS));
-
-        http.addFilterBefore(new JwtValidatingFilter(jwtService),
-                UsernamePasswordAuthenticationFilter.class);
+        http
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/oauth2/**","/login/**","/public/**","/actuator/**").permitAll()
+                        .anyRequest().authenticated())
+                .oauth2Login(oauth -> oauth
+                        .userInfoEndpoint(u -> u.userService(googleOAuth2UserService))
+                        .successHandler(jwtSuccessHandler))
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(internalAuthEntryPoint));
 
         return http.build();
     }
