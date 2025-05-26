@@ -4,10 +4,10 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: add Google login functionality and refactor user management&#10;&#10;- Introduced a new endpoint for Google login in AuthController.&#10;- Updated SecurityConfig to permit access to the new Google login endpoint.&#10;- Implemented JwtSuccessHandler to manage token generation and user creation.&#10;- Refactored UserEntity to use UserStatusEnum for user status management.&#10;- Adjusted application.properties for local development redirect URI.">
-      <change afterPath="$PROJECT_DIR$/.idea/uiDesigner.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/AclPermissionEvaluator.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/AuthzPermissionEvaluator.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/MethodSecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/MethodSecurityConfig.java" afterDir="false" />
+    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: implement authorization controllers for roles and permissions management">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/application.properties" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -25,8 +25,8 @@
       <list>
         <option value="com.intellij.jpb.JpaRepository" />
         <option value="Enum" />
-        <option value="Class" />
         <option value="Interface" />
+        <option value="Class" />
       </list>
     </option>
   </component>
@@ -77,7 +77,7 @@
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.git.unshallow": "true",
     "SHARE_PROJECT_CONFIGURATION_FILES": "true",
-    "Spring Boot.ChpErsApplication.executor": "Debug",
+    "Spring Boot.ChpErsApplication.executor": "Run",
     "git-widget-placeholder": "main",
     "kotlin-language-version-configured": "true",
     "last_opened_file_path": "D:/CHP-ERS/CHP-ERS.Server",
@@ -142,7 +142,7 @@
       <workItem from="1747293692425" duration="16000" />
       <workItem from="1747827357889" duration="410000" />
       <workItem from="1748238095657" duration="4636000" />
-      <workItem from="1748265068680" duration="310000" />
+      <workItem from="1748265068680" duration="929000" />
     </task>
     <task id="LOCAL-00001" summary="feat: add code base">
       <option name="closed" value="true" />
@@ -224,7 +224,23 @@
       <option name="project" value="LOCAL" />
       <updated>1748256841350</updated>
     </task>
-    <option name="localTasksCounter" value="11" />
+    <task id="LOCAL-00011" summary="feat: update security configuration">
+      <option name="closed" value="true" />
+      <created>1748265435555</created>
+      <option name="number" value="00011" />
+      <option name="presentableId" value="LOCAL-00011" />
+      <option name="project" value="LOCAL" />
+      <updated>1748265435555</updated>
+    </task>
+    <task id="LOCAL-00012" summary="feat: implement authorization controllers for roles and permissions management">
+      <option name="closed" value="true" />
+      <created>1748265683458</created>
+      <option name="number" value="00012" />
+      <option name="presentableId" value="LOCAL-00012" />
+      <option name="project" value="LOCAL" />
+      <updated>1748265683458</updated>
+    </task>
+    <option name="localTasksCounter" value="13" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -252,7 +268,9 @@
     <MESSAGE value="feat: implement Google OAuth2 login integration&#10;&#10;Added Google OAuth2 configuration in application.properties, created GoogleOAuth2UserService for user management, and updated SecurityConfig to support OAuth2 login. Introduced JwtSuccessHandler for token handling upon successful authentication. Added a new endpoint for Google login in AuthController." />
     <MESSAGE value="feat: add Google login endpoint and update OAuth2 configuration&#10;&#10;- Introduced a new endpoint for Google login in AuthController.&#10;- Updated SecurityConfig to permit access to the new Google login endpoint.&#10;- Adjusted redirect URI in application.properties for local development." />
     <MESSAGE value="feat: add Google login functionality and refactor user management&#10;&#10;- Introduced a new endpoint for Google login in AuthController.&#10;- Updated SecurityConfig to permit access to the new Google login endpoint.&#10;- Implemented JwtSuccessHandler to manage token generation and user creation.&#10;- Refactored UserEntity to use UserStatusEnum for user status management.&#10;- Adjusted application.properties for local development redirect URI." />
-    <option name="LAST_COMMIT_MESSAGE" value="feat: add Google login functionality and refactor user management&#10;&#10;- Introduced a new endpoint for Google login in AuthController.&#10;- Updated SecurityConfig to permit access to the new Google login endpoint.&#10;- Implemented JwtSuccessHandler to manage token generation and user creation.&#10;- Refactored UserEntity to use UserStatusEnum for user status management.&#10;- Adjusted application.properties for local development redirect URI." />
+    <MESSAGE value="feat: update security configuration" />
+    <MESSAGE value="feat: implement authorization controllers for roles and permissions management" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: implement authorization controllers for roles and permissions management" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />

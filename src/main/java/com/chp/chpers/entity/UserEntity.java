@@ -22,7 +22,14 @@ public class UserEntity {
     private DepartmentEntity department;
 
     private String email;
+
     private String username;
+
+    @Column(name = "password", length = 512)
+    private String password;
+
+    @Column(name = "old_password", length = 512)
+    private String oldPassword;
 
     @Column(name = "google_id", length = 512)
     private String googleId;
