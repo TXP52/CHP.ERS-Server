@@ -63,7 +63,7 @@ public class SecurityConfig {
 
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/oauth2/**","/login/**","/public/**","/actuator/**").permitAll()
+                        .requestMatchers("/oauth2/**", "/auth/google").permitAll()
                         .anyRequest().authenticated())
                 .oauth2Login(oauth -> oauth
                         .userInfoEndpoint(u -> u.userService(googleOAuth2UserService))
