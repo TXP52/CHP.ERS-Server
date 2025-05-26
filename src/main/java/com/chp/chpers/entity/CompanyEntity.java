@@ -54,8 +54,5 @@ public class CompanyEntity {
     private String history;
     
     @OneToMany(mappedBy = "company")
-    private Set<CompanyProjectEntity> companyProjects = new HashSet<>();
-    
-    @OneToMany(mappedBy = "company")
     private Set<EmployeeContractEntity> employeeContracts = new HashSet<>();
 }
