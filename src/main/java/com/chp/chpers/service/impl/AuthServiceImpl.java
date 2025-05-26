@@ -44,36 +44,6 @@ public class AuthServiceImpl implements AuthService {
     @Value("${jwt.expiration}")
     private long jwtExpiration;
 
-    @Override
-    public LoginResponse login(LoginRequest request) {
-        final LoginResponse loginResponse = new LoginResponse();
-
-        try {
-            final Authentication authentication = this.authenticationProvider.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.getUsername(),
-                            request.getPassword()));
-
-            List<String> roles = List.of("USER");
-
-            Map<String, Object> claims = new LinkedHashMap<>();
-            if (authentication.getCredentials() instanceof CredentialPayload credentialPayload) {
-                claims = buildClaimsFromAuthentication(credentialPayload.getUsername(),
-                        credentialPayload.getUserId(), roles);
-            }
-            claims.put(ClaimConstant.TOKEN_TYPE, ClaimConstant.ACCESS_TOKEN);
-            loginResponse.setAccessToken(jwtService.generateToken(claims, authentication));
-
-            claims.put(ClaimConstant.TOKEN_TYPE, ClaimConstant.REFRESH_TOKEN);
-            loginResponse.setRefreshToken(jwtService.generateRefreshToken(claims, authentication));
-
-            loginResponse.setExpiresIn(System.currentTimeMillis() + jwtExpiration);
-            loginResponse.setRoles(roles);
-
-        } catch (Exception e) {
-            throw new APIException(ErrorEnum.INVALID_CREDENTIALS);
-        }
-        return loginResponse;
-    }
 
     @Override
     public LoginResponse refresh(RefreshTokenRequest request) {
@@ -105,45 +75,8 @@ public class AuthServiceImpl implements AuthService {
         return loginResponse;
     }
 
-    @Override
-    @Transactional
-    public RegisterResponse register(RegisterRequest request) {
-        validateRegisterRequest(request);
-        UserEntity user = buildUserFromCreateRequest(request);
 
-        try {
-            UserEntity savedUser = userRepository.save(user);
-            if (savedUser == null) {
-                throw new APIException(ErrorEnum.SYSTEM_ERROR);
-            }
-            return RegisterResponse.builder()
-                    .id(Long.valueOf(savedUser.getId()))
-                    .username(savedUser.getUsername())
-                    .status(savedUser.getStatus())
-                    .email(savedUser.getEmail())
-                    .createdAt(savedUser.getCreatedAt())
-                    .updatedAt(savedUser.getUpdatedAt())
-                    .build();
-        } catch (Exception e) {
-            log.error("Failed to register user", e);
-            throw new APIException(ErrorEnum.SYSTEM_ERROR);
-        }
-    }
 
-    private void validateRegisterRequest(RegisterRequest request) {
-        if (request.getMobile() == null || request.getMobile().isEmpty()) {
-            throw new APIException(ErrorEnum.INVALID_INPUT_COMMON, "Thông tin số điện thoại không được trống");
-        }
-        if (request.getPassword() == null || request.getPassword().isEmpty()) {
-            throw new APIException(ErrorEnum.INVALID_INPUT_COMMON, "Thông tin password không được trống");
-        }
-        if (userRepository.findOneByUsername(request.getMobile()).isPresent()) {
-            throw new APIException(ErrorEnum.USER_EXIST);
-        }
-//        if (userRepository.findByMobile(request.getMobile()).isPresent()) {
-//            throw new APIException(ErrorEnum.PHONE_NUMBER_EXIST);
-//        }
-    }
     private Map<String, Object> buildClaimsFromAuthentication(String username, Long userId, List<String> roles) {
         final Map<String, Object> claims = new LinkedHashMap<>();
         claims.put(ClaimConstant.AUTH_USER_ID, userId);
@@ -153,14 +86,4 @@ public class AuthServiceImpl implements AuthService {
         return claims;
     }
 
-    private UserEntity buildUserFromCreateRequest(RegisterRequest request) {
-        LocalDateTime now = LocalDateTime.now();
-        UserEntity user = new UserEntity();
-        user.setUsername(request.getMobile());
-        user.setPassword(passwordEncoder.encode(request.getPassword()));
-        user.setStatus(StatusEnum.None.getType());
-        user.setCreatedAt(now);
-        user.setUpdatedAt(now);
-        return user;
-    }
 }
