@@ -1,14 +1,12 @@
 package com.chp.chpers.config.security.auth;
 
 import com.chp.chpers.common.constant.ErrorEnum;
-import com.chp.chpers.repository.UserRepository;
-import com.chp.chpers.common.constant.UserTypeEnum;
+import com.chp.chpers.repository.UserEntityRepository;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.model.CredentialPayload;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -21,7 +19,7 @@ import java.util.List;
 @Slf4j
 @RequiredArgsConstructor
 public class CustomAuthenticationProvider implements AuthenticationProvider {
-    private final UserRepository userRepository;
+    private final UserEntityRepository userEntityRepository;
     private final PasswordEncoder passwordEncoder;
 
 
@@ -33,7 +31,7 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
 
         System.out.println("account: " + username + " password: " + password);
 
-        final UserEntity user = userRepository.findOneByUsername(username)
+        final UserEntity user = userEntityRepository.findOneByUsername(username)
                 .orElseThrow(() -> new APIException(ErrorEnum.INVALID_INPUT_COMMON,
                         "Không tìm thấy thông tin người dùng"));
         System.out.println("user: " + user);

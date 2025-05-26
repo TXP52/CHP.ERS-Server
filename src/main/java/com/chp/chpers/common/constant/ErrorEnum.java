@@ -30,7 +30,10 @@ public enum ErrorEnum {
     EXTRACT_ERROR_RECOGNITION_ID(400, "extract_error_recognition_id", "Không thể xác thực hình ảnh"),
     UNAUTHORIZED(401, "unauthorized", "Unauthorized"),
     STORAGE_ERROR(400, "storage_error", "%s"),
-    BAD_REQUEST(400, "bad_request", "Bad request");
+    BAD_REQUEST(400, "bad_request", "Bad request"),
+    PERMISSION_EXIST( 400, "permission_exist", "Permission already exists"),
+    NOT_FOUND(404, "not_found", "%s"),
+    ROLE_EXIST(400, "role_exist", "Role already exists");
 
 
     private final Integer httpStatus;

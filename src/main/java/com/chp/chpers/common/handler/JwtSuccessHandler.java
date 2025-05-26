@@ -2,7 +2,7 @@ package com.chp.chpers.common.handler;
 
 import com.chp.chpers.common.constant.UserStatusEnum;
 import com.chp.chpers.entity.UserEntity;
-import com.chp.chpers.repository.UserRepository;
+import com.chp.chpers.repository.UserEntityRepository;
 import com.chp.chpers.service.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +23,7 @@ import java.util.Map;
 public class JwtSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
     private final JwtService jwtService;
-    private final UserRepository userRepository;
+    private final UserEntityRepository userEntityRepository;
 
     @Value("${jwt.expiration}")
     private long jwtExpiration;
@@ -38,7 +38,7 @@ public class JwtSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
         String avatar   = oauthUser.getAttribute("picture");
 
         // 1. Tìm user, nếu chưa có thì tạo mới
-        UserEntity user = userRepository.findByEmail(email)
+        UserEntity user = userEntityRepository.findByEmail(email)
                 .orElseGet(() -> {
                     UserEntity u = new UserEntity();
                     u.setEmail(email);
@@ -57,7 +57,7 @@ public class JwtSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
         // 3. Cập nhật các trường còn thiếu và save
         user.setRefreshToken(refreshToken);
         user.setUpdatedAt(LocalDateTime.now());
-        userRepository.save(user);
+        userEntityRepository.save(user);
 
         // 4. Trả JSON cho client
         long expiresIn = System.currentTimeMillis() + jwtExpiration;

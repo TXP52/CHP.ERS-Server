@@ -1,6 +1,6 @@
 package com.chp.chpers.config.security.auth;
 
-import com.chp.chpers.repository.UserRepository;
+import com.chp.chpers.repository.UserEntityRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -11,7 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @Configuration
 @RequiredArgsConstructor
 public class AuthConfig {
-    private final UserRepository userRepository;
+    private final UserEntityRepository userEntityRepository;
 
 
     @Bean
@@ -21,6 +21,6 @@ public class AuthConfig {
 
     @Bean
     public AuthenticationProvider authenticationProvider() {
-        return new CustomAuthenticationProvider(userRepository, passwordEncoder());
+        return new CustomAuthenticationProvider(userEntityRepository, passwordEncoder());
     }
 }

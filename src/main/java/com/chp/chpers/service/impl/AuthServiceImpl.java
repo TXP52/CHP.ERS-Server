@@ -1,15 +1,10 @@
 package com.chp.chpers.service.impl;
 
-import com.chp.chpers.common.constant.StatusEnum;
-import com.chp.chpers.common.constant.UserTypeEnum;
-import com.chp.chpers.common.util.SequenceGenerator;
 import com.chp.chpers.constant.ClaimConstant;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.dto.auth.*;
 import com.chp.chpers.common.exception.APIException;
-import com.chp.chpers.entity.UserEntity;
-import com.chp.chpers.model.CredentialPayload;
-import com.chp.chpers.repository.UserRepository;
+import com.chp.chpers.repository.UserEntityRepository;
 import com.chp.chpers.service.AuthService;
 import com.chp.chpers.service.JwtService;
 import io.jsonwebtoken.Claims;
@@ -17,14 +12,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationProvider;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,7 +27,7 @@ public class AuthServiceImpl implements AuthService {
 
     private final AuthenticationProvider authenticationProvider;
     private final JwtService jwtService;
-    private final UserRepository userRepository;
+    private final UserEntityRepository userEntityRepository;
     private final PasswordEncoder passwordEncoder;
 
 

@@ -2,9 +2,8 @@ package com.chp.chpers.config.security.user;
 
 import com.chp.chpers.common.constant.UserStatusEnum;
 import com.chp.chpers.entity.UserEntity;
-import com.chp.chpers.repository.UserRepository;
+import com.chp.chpers.repository.UserEntityRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
@@ -15,14 +14,13 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.Collection;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class GoogleOAuth2UserService implements OAuth2UserService<OAuth2UserRequest, OAuth2User> {
 
-    private final UserRepository userRepo;
+    private final UserEntityRepository userRepo;
 
     @Override
     public OAuth2User loadUser(OAuth2UserRequest req) throws OAuth2AuthenticationException {
