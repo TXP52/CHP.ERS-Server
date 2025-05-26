@@ -11,7 +11,7 @@ import java.io.Serializable;
 
 @Component
 @RequiredArgsConstructor
-public class AclPermissionEvaluator implements PermissionEvaluator {
+public class AuthzPermissionEvaluator implements PermissionEvaluator {
 
     private final UserEntityRepository userRepo;
 

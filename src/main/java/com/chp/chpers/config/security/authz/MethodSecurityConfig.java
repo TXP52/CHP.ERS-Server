@@ -1,22 +1,23 @@
 package com.chp.chpers.config.security.authz;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
-import org.springframework.security.config.annotation.method.configuration.GlobalMethodSecurityConfiguration;
 import org.springframework.security.access.expression.method.DefaultMethodSecurityExpressionHandler;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.access.expression.method.MethodSecurityExpressionHandler;
 
 @Configuration
-@EnableMethodSecurity
+@EnableMethodSecurity   // bật @PreAuthorize / @PostAuthorize / @Secured / @RolesAllowed
 @RequiredArgsConstructor
-public class MethodSecurityConfig extends GlobalMethodSecurityConfiguration {
+public class MethodSecurityConfig {
 
-    private final AclPermissionEvaluator evaluator;
+    private final AuthzPermissionEvaluator evaluator;
 
-    @Override
-    protected DefaultMethodSecurityExpressionHandler createExpressionHandler() {
-        var handler = new DefaultMethodSecurityExpressionHandler();
-        handler.setPermissionEvaluator(evaluator);
-        return handler;
+    @Bean
+    MethodSecurityExpressionHandler methodSecurityExpressionHandler() {
+        DefaultMethodSecurityExpressionHandler h = new DefaultMethodSecurityExpressionHandler();
+        h.setPermissionEvaluator(evaluator);
+        return h;
     }
 }
