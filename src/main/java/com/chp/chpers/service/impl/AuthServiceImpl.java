@@ -4,6 +4,8 @@ import com.chp.chpers.constant.ClaimConstant;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.dto.auth.*;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.entity.RoleEntity;
+import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.UserEntityRepository;
 import com.chp.chpers.service.AuthService;
 import com.chp.chpers.service.JwtService;
@@ -12,9 +14,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,10 +30,11 @@ import java.util.Map;
 @Slf4j
 public class AuthServiceImpl implements AuthService {
 
-    private final AuthenticationProvider authenticationProvider;
     private final JwtService jwtService;
     private final UserEntityRepository userEntityRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuthenticationProvider authProvider;
+
 
 
     @Value("${jwt.expiration}")
@@ -36,16 +42,55 @@ public class AuthServiceImpl implements AuthService {
 
 
     @Override
+    public LoginResponse login(LoginRequest request) {
+        // 1) Xác thực bằng provider (sẽ so khớp passwordEncoder bên trong)
+        Authentication auth = authProvider.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                        request.username(), request.password()));
+
+        UserEntity user = userEntityRepository.findByEmail(request.username())
+                .orElseThrow(() ->
+                        new APIException(ErrorEnum.NOT_FOUND,"User"));
+
+        // 2) Lấy role
+        List<String> roles = user.getRoles().stream()
+                .map(RoleEntity::getName)
+                .toList();
+
+        // 3) Claims chung
+        Map<String,Object> claims = Map.of(
+                ClaimConstant.AUTH_USER_ID,    user.getId(),
+                ClaimConstant.AUTH_USER_NAME,  user.getEmail(),
+                ClaimConstant.AUTH_USER_ROLES, roles
+        );
+
+        // 4) Generate JWT
+        String accessToken  = jwtService.generateToken(claims, auth);
+        String refresh = jwtService.generateRefreshToken(claims, auth);
+
+        // 5) Lưu refresh vào DB
+        user.setRefreshToken(refresh);
+        user.setUpdatedAt(LocalDateTime.now());
+        userEntityRepository.save(user);
+
+        return new LoginResponse(
+                accessToken,
+                refresh,
+                System.currentTimeMillis() + jwtExpiration,
+                roles);
+    }
+
+
+    @Override
     public LoginResponse refresh(RefreshTokenRequest request) {
 
-        final Claims claims = jwtService.extractClaim(request.getRefreshToken(), c -> c);
+        final Claims claims = jwtService.extractClaim(request.refreshToken(), c -> c);
 
         final String tokenType = claims.get(ClaimConstant.TOKEN_TYPE, String.class);
         if (!ClaimConstant.REFRESH_TOKEN.equals(tokenType)) {
             throw new APIException(ErrorEnum.INVALID_INPUT_COMMON, "Token invalid");
         }
 
-        final LoginResponse loginResponse = new LoginResponse();
 
         final Long userId = claims.get(ClaimConstant.AUTH_USER_ID, Long.class);
         final String name = claims.get(ClaimConstant.AUTH_USER_NAME, String.class);
@@ -58,13 +103,16 @@ public class AuthServiceImpl implements AuthService {
         }
 
         Map<String, Object> newClaims = buildClaimsFromAuthentication(name, userId, roles);
-        loginResponse.setAccessToken(jwtService.generateToken(name, newClaims));
-        loginResponse.setExpiresIn(System.currentTimeMillis() + jwtExpiration);
-        loginResponse.setRoles(roles);
+        String newAccessToken = jwtService.generateToken(newClaims, null);
+        String newRefreshToken = jwtService.generateRefreshToken(newClaims, null);
 
-        return loginResponse;
+
+        return new LoginResponse(
+                newAccessToken,
+                newRefreshToken,
+                System.currentTimeMillis() + jwtExpiration,
+                roles);
     }
-
 
 
     private Map<String, Object> buildClaimsFromAuthentication(String username, Long userId, List<String> roles) {

@@ -1,21 +1,16 @@
 package com.chp.chpers.dto.auth;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+
+
+import jakarta.validation.constraints.NotBlank;
 
 import java.util.List;
 
-@Getter
-@Setter
-@NoArgsConstructor
-@JsonInclude(JsonInclude.Include.NON_NULL)
-public class LoginResponse {
 
-    private String accessToken;
-    private String refreshToken;
-    private Long expiresIn;
-    private List<String> roles;
-}
+public record LoginResponse(
+        @NotBlank String accessToken,
+        @NotBlank String refreshToken,
+        @NotBlank long expireIn,
+        List<String> roles
+) { }
 

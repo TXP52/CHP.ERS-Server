@@ -1,13 +1,12 @@
 package com.chp.chpers.dto.auth;
 
+import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Getter
-@Setter
-@NoArgsConstructor
-public class RefreshTokenRequest {
 
-    private String refreshToken;
+public record RefreshTokenRequest(
+        @NotBlank String refreshToken
+) {
 }
