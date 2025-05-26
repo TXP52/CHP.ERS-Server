@@ -1,6 +1,7 @@
 package com.chp.chpers.config.security.user;
 
 import com.chp.chpers.common.constant.StatusConstant;
+import com.chp.chpers.common.constant.UserStatusEnum;
 import com.chp.chpers.entity.UserEntity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
@@ -33,6 +34,9 @@ public class UserDetailsImpl implements UserDetails {
         this.status = status;
     }
 
+    public UserDetailsImpl(String username, String email, UserStatusEnum status, List<GrantedAuthority> authorities) {
+    }
+
     public static UserDetailsImpl build(UserEntity user) {
         List<GrantedAuthority> authorities = new ArrayList<>();
 
@@ -41,7 +45,6 @@ public class UserDetailsImpl implements UserDetails {
         return new UserDetailsImpl(
                 user.getUsername(),
                 user.getEmail(),
-                user.getPassword(),
                 user.getStatus(),
                 authorities
         );
@@ -50,11 +53,6 @@ public class UserDetailsImpl implements UserDetails {
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return authorities;
-    }
-
-    @Override
-    public String getPassword() {
-        return password;
     }
 
     @Override

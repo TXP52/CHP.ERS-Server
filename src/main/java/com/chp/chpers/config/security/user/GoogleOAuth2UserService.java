@@ -1,5 +1,6 @@
 package com.chp.chpers.config.security.user;
 
+import com.chp.chpers.common.constant.UserStatusEnum;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -37,8 +38,9 @@ public class GoogleOAuth2UserService implements OAuth2UserService<OAuth2UserRequ
             u.setEmail(email);
             u.setGoogleId(googleId);
             u.setAvatarUrl(avatar);
-            u.setStatus(0);                // trạng thái default
+            u.setStatus(UserStatusEnum.INACTIVE);
             u.setCreatedAt(LocalDateTime.now());
+            u.setIsDeleted(false);
             return userRepo.save(u);
         });
 

@@ -1,5 +1,6 @@
 package com.chp.chpers.entity;
 
+import com.chp.chpers.common.constant.UserStatusEnum;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -22,33 +23,19 @@ public class UserEntity {
 
     private String email;
     private String username;
-    private String password;
 
-    @Column(name = "last_password")
-    private String lastPassword;
-
-    @Column(name = "last_changed_password")
-    private LocalDateTime lastChangedPassword;
-
+    @Column(name = "google_id", length = 512)
     private String googleId;
-    private Integer status;
 
-    @Column(name = "avatar_url")
+    private UserStatusEnum status;
+
+    @Column(name = "avatar_url", length = 512)
     private String avatarUrl;
 
-    private String code;
-
-    @Column(name = "refresh_token")
+    @Column(name = "refresh_token", columnDefinition = "TEXT")
     private String refreshToken;
 
-    @Column(name = "verify_token")
-    private String verifyToken;
-
-    @Column(name = "reset_token")
-    private String resetToken;
-
     private LocalDateTime createdAt;
-    private String createdBy;
     private LocalDateTime updatedAt;
     private String updatedBy;
     private Boolean isDeleted;

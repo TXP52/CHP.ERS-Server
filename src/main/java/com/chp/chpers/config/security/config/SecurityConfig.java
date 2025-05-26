@@ -38,8 +38,8 @@ public class SecurityConfig {
             "/public/**",
             "/actuator/**",
             "/auth/**",
-            "/api/**",
-            "/**",
+            "/oauth2/**",
+            "/login/oauth2/**"
     };
 
     @Bean
@@ -63,11 +63,14 @@ public class SecurityConfig {
 
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/oauth2/**", "/auth/google").permitAll()
-                        .anyRequest().authenticated())
+                        .requestMatchers(AUTH_WHITELIST).permitAll()
+                        .anyRequest().authenticated()
+                )
+
                 .oauth2Login(oauth -> oauth
                         .userInfoEndpoint(u -> u.userService(googleOAuth2UserService))
-                        .successHandler(jwtSuccessHandler))
+                        .successHandler(jwtSuccessHandler)
+                )
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(internalAuthEntryPoint));
 
         return http.build();

@@ -1,18 +1,21 @@
 package com.chp.chpers.common.handler;
 
-import com.chp.chpers.constant.ClaimConstant;
+import com.chp.chpers.common.constant.UserStatusEnum;
+import com.chp.chpers.entity.UserEntity;
+import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.List;
+import java.time.LocalDateTime;
 import java.util.Map;
 
 @Component
@@ -20,28 +23,49 @@ import java.util.Map;
 public class JwtSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
     private final JwtService jwtService;
+    private final UserRepository userRepository;
+
+    @Value("${jwt.expiration}")
+    private long jwtExpiration;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest req,
                                         HttpServletResponse res,
-                                        Authentication authentication) throws IOException {
+                                        Authentication auth) throws IOException {
+        OAuth2User oauthUser = (OAuth2User) auth.getPrincipal();
+        String email    = oauthUser.getAttribute("email");
+        String googleId = oauthUser.getName();
+        String avatar   = oauthUser.getAttribute("picture");
 
-        List<String> roles = authentication.getAuthorities()
-                .stream().map(GrantedAuthority::getAuthority)
-                .toList();
+        // 1. Tìm user, nếu chưa có thì tạo mới
+        UserEntity user = userRepository.findByEmail(email)
+                .orElseGet(() -> {
+                    UserEntity u = new UserEntity();
+                    u.setEmail(email);
+                    u.setGoogleId(googleId);
+                    u.setAvatarUrl(avatar);
+                    u.setStatus(UserStatusEnum.INACTIVE);
+                    u.setCreatedAt(LocalDateTime.now());
+                    u.setIsDeleted(false);
+                    return u;
+                });
 
-        Map<String,Object> claims = Map.of(
-                ClaimConstant.AUTH_USER_NAME, authentication.getName(),
-                ClaimConstant.AUTH_USER_ROLES, roles,
-                ClaimConstant.TOKEN_TYPE, ClaimConstant.ACCESS_TOKEN);
+        // 2. Sinh token
+        String accessToken  = jwtService.generateToken(Map.of(), auth);
+        String refreshToken = jwtService.generateRefreshToken(Map.of(), auth);
 
-        String access = jwtService.generateToken(claims, authentication);
+        // 3. Cập nhật các trường còn thiếu và save
+        user.setRefreshToken(refreshToken);
+        user.setUpdatedAt(LocalDateTime.now());
+        userRepository.save(user);
 
-        // Vì client SPA, trả JSON
+        // 4. Trả JSON cho client
+        long expiresIn = System.currentTimeMillis() + jwtExpiration;
         res.setContentType("application/json;charset=UTF-8");
-        res.getWriter().write(new ObjectMapper().writeValueAsString(
-                Map.of("accessToken", access,
-                        "expiresIn", System.currentTimeMillis() + 3600_000)));
+        new ObjectMapper().writeValue(res.getWriter(), Map.of(
+                "accessToken",  accessToken,
+                "refreshToken", refreshToken,
+                "expiresIn",    expiresIn
+        ));
     }
 }
-
