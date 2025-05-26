@@ -6,7 +6,7 @@ import lombok.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "UserPermission",
+@Table(name = "user_permissions",
         uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "permission_id"}))
 @Data
 @NoArgsConstructor

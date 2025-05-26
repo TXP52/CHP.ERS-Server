@@ -8,7 +8,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
-@Table(name = "User")
+@Table(name = "users")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -86,6 +86,6 @@ public class UserEntity {
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<UserPermissionEntity> userPermissions = new HashSet<>();
 
-    @OneToMany(mappedBy = "user")
-    private Set<UserSkillEntity> skills = new HashSet<>();
+//    @OneToMany(mappedBy = "user")
+//    private Set<UserSkillEntity> skills = new HashSet<>();
 }

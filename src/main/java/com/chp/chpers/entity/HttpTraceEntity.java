@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "HttpTrace")
+@Table(name = "http_traces")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

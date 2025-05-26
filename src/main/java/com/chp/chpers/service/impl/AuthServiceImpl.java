@@ -140,9 +140,9 @@ public class AuthServiceImpl implements AuthService {
         if (userRepository.findOneByUsername(request.getMobile()).isPresent()) {
             throw new APIException(ErrorEnum.USER_EXIST);
         }
-        if (userRepository.findByMobile(request.getMobile()).isPresent()) {
-            throw new APIException(ErrorEnum.PHONE_NUMBER_EXIST);
-        }
+//        if (userRepository.findByMobile(request.getMobile()).isPresent()) {
+//            throw new APIException(ErrorEnum.PHONE_NUMBER_EXIST);
+//        }
     }
     private Map<String, Object> buildClaimsFromAuthentication(String username, Long userId, List<String> roles) {
         final Map<String, Object> claims = new LinkedHashMap<>();

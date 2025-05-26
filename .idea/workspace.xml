@@ -5,111 +5,50 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: add repository interfaces for ApprovalPermission, ApprovalRequest, ApprovalRule, AuditLog, Certificate, Client, ClientProject, Comment, Company, CompanyProject, Delegation, Department, Document, DocumentFile, EmployeeContract, HttpTrace, Notification, NotificationUser, Permission, Project, Role, Settings, SkillCategory, Skill, Task, UserCertificate, UserInfo, UserPermissionProject, UserRole, and UserSkill entities">
-      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources.local.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources.local.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/pom.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/ApprovalPermissionEntity.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/ApprovalRequestEntity.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/ApprovalRuleEntity.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/common/converter/InputSourceConverter.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/common/deserializer/CustomLocalDateDeserializer.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/common/deserializer/InputSourceDeserializer.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/common/deserializer/NullDoubleDeserialize.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/common/deserializer/NullListDeserializer.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/common/deserializer/NullMrzDetailDeserialize.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/common/deserializer/NullStringDeserialize.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/GCS/GCSConfig.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/AuditLogEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/AuditLogEntity.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/ClientEntity.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/ClientProjectEntity.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/CommentEntity.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/CertificateEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/CertificateEntity.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/CompanyEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/CompanyEntity.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/CompanyProjectEntity.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/DelegationEntity.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/DocumentEntity.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/DocumentFileEntity.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/NotificationEntity.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/NotificationUserEntity.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/DepartmentEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/DepartmentEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/EmployeeContractEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/EmployeeContractEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/HttpTraceEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/HttpTraceEntity.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/PermissionEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/PermissionEntity.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/ProjectEntity.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/RoleEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/RoleEntity.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/SettingsEntity.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/TaskEntity.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/SkillCategoryEntity.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/SkillEntity.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserCertificateEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserCertificateEntity.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserEntity.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserPermissionProjectEntity.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserRoleEntity.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserTaskEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserPermissionEntity.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/ApprovalPermissionEntityRepository.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/ApprovalRequestEntityRepository.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/ApprovalRuleEntityRepository.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/ClientEntityRepository.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/ClientProjectEntityRepository.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/CommentEntityRepository.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/CompanyProjectEntityRepository.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/DelegationEntityRepository.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/DocumentEntityRepository.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/DocumentFileEntityRepository.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/NotificationEntityRepository.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/NotificationUserEntityRepository.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/ProjectEntityRepository.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/SettingsEntityRepository.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/TaskEntityRepository.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/UserPermissionProjectEntityRepository.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/UserTaskEntityRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserInfoEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserInfoEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserPermissionEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserPermissionEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserSkillEntity.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/model/extract/ExtractData.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/model/extract/ExtractImage.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/model/fptai/FptAIBackIDResponse.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/model/fptai/FptAIFrontIDResponse.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/model/fptai/FptAIPortraitResponse.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/model/fptai/FptAIResponse.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/model/fptai/FptPortraitResponse.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/model/storage/FileResponse.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/model/storage/RequestAccessFileResponse.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/model/storage/RequestAccessFileResponseRequest.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/model/storage/UploadFileResponse.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/SkillCategoryEntityRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/SkillEntityRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/UserRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/UserRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/UserRoleEntityRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/UserSkillEntityRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/StorageService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/StorageServiceImpl.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/application.properties" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/target/classes/application.properties" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/common/constant/AppointmentStatus.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/common/constant/CampaignStatusEnum.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/common/constant/CardType.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/common/constant/ExtractStatus.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/common/constant/OrganizationTypeEnum.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/common/converter/CardTypeConverter.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/common/converter/ExtractStatusConverter.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/common/deserializer/CardTypeDeserializer.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/common/deserializer/ExtractStatusDeserializer.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/config/security/auth/CustomAuthenticationProvider.class" beforeDir="false" afterPath="$PROJECT_DIR$/target/classes/com/chp/chpers/config/security/auth/CustomAuthenticationProvider.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/controller/AuthController.class" beforeDir="false" afterPath="$PROJECT_DIR$/target/classes/com/chp/chpers/controller/AuthController.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/controller/NotificationController.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/controller/OrganizationController.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/controller/UserController.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/dto/notification/NotificationListResponse$NotificationListResponseBuilder.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/dto/notification/NotificationListResponse.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/dto/organization/OrganizationResponse$OrganizationResponseBuilder.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/dto/organization/OrganizationResponse.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/dto/user/CreateUserDetailRequest$CreateUserDetailRequestBuilder.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/dto/user/CreateUserDetailRequest.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/dto/user/UserCreatedRequest$UserCreatedRequestBuilder.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/dto/user/UserCreatedRequest.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/dto/user/UserCreatedResponse$UserCreatedResponseBuilder.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/dto/user/UserCreatedResponse.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/dto/user/UserDetailResponse$UserDetailResponseBuilder.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/dto/user/UserDetailResponse.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/dto/user/UserFullInfoResponse$UserFullInfoResponseBuilder.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/dto/user/UserFullInfoResponse.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/dto/user/UserStatusResponse$UserStatusResponseBuilder.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/dto/user/UserStatusResponse.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/entity/NotificationEntity$NotificationEntityBuilder.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/entity/NotificationEntity.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/entity/NotificationRecipientEntity$NotificationRecipientEntityBuilder.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/entity/NotificationRecipientEntity.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/entity/OrganizationEntity$OrganizationEntityBuilder.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/entity/OrganizationEntity.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/entity/PermissionEntity$PermissionEntityBuilder.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/entity/PermissionEntity.class" beforeDir="false" afterPath="$PROJECT_DIR$/target/classes/com/chp/chpers/entity/PermissionEntity.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/entity/UserCardEntity$UserCardEntityBuilder.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/entity/UserCardEntity.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/entity/UserDetailEntity$UserDetailEntityBuilder.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/entity/UserDetailEntity.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/entity/UserEntity$UserEntityBuilder.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/entity/UserEntity.class" beforeDir="false" afterPath="$PROJECT_DIR$/target/classes/com/chp/chpers/entity/UserEntity.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/mapper/NotificationMapper.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/mapper/NotificationMapperImpl.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/repository/NotificationRecipientRepository.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/repository/NotificationRepository.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/repository/OrganizationRepository.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/repository/UserDetailRepository.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/service/NotificationService.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/service/OrganizationService.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/service/UserService.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/service/impl/AuthServiceImpl.class" beforeDir="false" afterPath="$PROJECT_DIR$/target/classes/com/chp/chpers/service/impl/AuthServiceImpl.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/service/impl/NotificationServiceImpl.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/service/impl/OrganizationServiceImpl.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/classes/com/chp/chpers/service/impl/UserServiceImpl.class" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/generated-sources/annotations/com/chp/chpers/mapper/PaginatedResponseMapperImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/generated-sources/annotations/com/chp/chpers/mapper/PaginatedResponseMapperImpl.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -167,28 +106,28 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ASKED_SHARE_PROJECT_CONFIGURATION_FILES": "true",
-    "RequestMappingsPanelOrder0": "0",
-    "RequestMappingsPanelOrder1": "1",
-    "RequestMappingsPanelWidth0": "75",
-    "RequestMappingsPanelWidth1": "75",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "Spring Boot.ChpErsApplication.executor": "Debug",
-    "git-widget-placeholder": "main",
-    "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "D:/CHP-ERS/CHP-ERS.Server",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "preferences.pluginManager",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ASKED_SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
+    &quot;RequestMappingsPanelOrder0&quot;: &quot;0&quot;,
+    &quot;RequestMappingsPanelOrder1&quot;: &quot;1&quot;,
+    &quot;RequestMappingsPanelWidth0&quot;: &quot;75&quot;,
+    &quot;RequestMappingsPanelWidth1&quot;: &quot;75&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;Spring Boot.ChpErsApplication.executor&quot;: &quot;Debug&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;D:/CHP-ERS/CHP-ERS.Server&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="ReactorSettings">
     <option name="notificationShown" value="true" />
   </component>

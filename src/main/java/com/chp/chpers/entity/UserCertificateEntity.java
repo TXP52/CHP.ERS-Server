@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "UserCertificate")
+@Table(name = "user_certificates")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

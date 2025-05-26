@@ -8,7 +8,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
-@Table(name = "Role")
+@Table(name = "roles")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

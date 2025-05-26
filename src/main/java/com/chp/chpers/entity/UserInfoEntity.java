@@ -9,12 +9,15 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "UserInfo")
+@Table(name = "user_info")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserInfoEntity {
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
+
     @OneToOne
     @JoinColumn(name = "user_id")
     private UserEntity user;

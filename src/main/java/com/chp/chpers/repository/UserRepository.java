@@ -17,9 +17,9 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
 
     Optional<UserEntity> findByEmail(String email);
 
-    Optional<UserEntity> findByMobile(String mobile);
-    @Query("SELECT u.status FROM UserEntity u WHERE u.id = :id")
-    int getStatusById(@Param("id") Long id);
+//    Optional<UserEntity> findByMobile(String mobile);
+//    @Query("SELECT u.status FROM UserEntity u WHERE u.id = :id")
+//    int getStatusById(@Param("id") Long id);
 
 
     Optional<UserEntity> findById(Long userId);

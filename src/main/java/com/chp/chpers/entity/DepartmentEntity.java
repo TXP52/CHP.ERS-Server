@@ -11,7 +11,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
-@Table(name = "Department")
+@Table(name = "departments")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
