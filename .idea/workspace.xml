@@ -4,11 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="Retry deploy with docker auth configured">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/common/handler/JwtSuccessHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/common/handler/JwtSuccessHandler.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/config/SecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/config/SecurityConfig.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/user/GoogleOAuth2UserService.java" beforeDir="false" />
+    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: enhance OAuth2 login flow with user status validation and error handling">
       <change beforePath="$PROJECT_DIR$/src/main/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/application.properties" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -298,7 +294,15 @@
       <option name="project" value="LOCAL" />
       <updated>1748321726405</updated>
     </task>
-    <option name="localTasksCounter" value="19" />
+    <task id="LOCAL-00019" summary="feat: enhance OAuth2 login flow with user status validation and error handling">
+      <option name="closed" value="true" />
+      <created>1748344434875</created>
+      <option name="number" value="00019" />
+      <option name="presentableId" value="LOCAL-00019" />
+      <option name="project" value="LOCAL" />
+      <updated>1748344434875</updated>
+    </task>
+    <option name="localTasksCounter" value="20" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -336,7 +340,8 @@
     <MESSAGE value="feat: enhance GitHub Actions workflow with Google Cloud authentication" />
     <MESSAGE value="Retry deploy with docker auth configured" />
     <MESSAGE value="feat: update configuration files for improved deployment and security settings" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat: update configuration files for improved deployment and security settings" />
+    <MESSAGE value="feat: enhance OAuth2 login flow with user status validation and error handling" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: enhance OAuth2 login flow with user status validation and error handling" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />

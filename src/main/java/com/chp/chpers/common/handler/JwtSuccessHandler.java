@@ -9,6 +9,7 @@ import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.UserEntityRepository;
 import com.chp.chpers.service.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -57,13 +58,20 @@ public class JwtSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
                     u.setStatus(UserStatusEnum.INACTIVE);
                     u.setCreatedAt(LocalDateTime.now());
                     u.setIsDeleted(false);
-                    return u;
+                    return userEntityRepository.save(u);
                 });
 
+        // Kiểm tra trạng thái của user
         if (UserStatusEnum.INACTIVE.equals(user.getStatus())) {
-            throw new APIException(ErrorEnum.NOT_FOUND,"Tài khoản chưa được kích hoạt.");
+            APIResponse<String> errorResponse = new APIResponse<>();
+            errorResponse.setSuccess(false);
+            errorResponse.setMessage("Tài khoản chưa được kích hoạt. Vui lòng liên hệ quản trị viên để được hỗ trợ.");
+            errorResponse.setHttpStatus(HttpStatus.FORBIDDEN.value());
+            res.setStatus(HttpStatus.FORBIDDEN.value());
+            res.setContentType("application/json;charset=UTF-8");
+            objectMapper.writeValue(res.getWriter(), errorResponse);
+            return;
         }
-
 
         // 2. Sinh token
         String accessToken  = jwtService.generateToken(Map.of(), auth);
@@ -74,17 +82,33 @@ public class JwtSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
         user.setUpdatedAt(LocalDateTime.now());
         userEntityRepository.save(user);
 
-        // 4. Chuẩn bị LoginResponse
-        long expiresIn = Instant.now().toEpochMilli() + jwtExpiration;
-        AuthDTO.LoginResponse loginResp = new AuthDTO.LoginResponse(accessToken, refreshToken, expiresIn);
+        // 4. Thiết lập cookie thay vì gửi trực tiếp token
+        // Cookie cho access token
+        Cookie accessTokenCookie = new Cookie("access_token", accessToken);
+        accessTokenCookie.setHttpOnly(true);  // Ngăn JavaScript truy cập
+        accessTokenCookie.setSecure(true);    // Chỉ gửi qua HTTPS
+        accessTokenCookie.setPath("/");       // Có hiệu lực trên toàn bộ domain
+        accessTokenCookie.setMaxAge((int) (jwtExpiration / 1000)); // Thời gian sống (giây)
+        res.addCookie(accessTokenCookie);
 
-        // 5. Build APIResponse qua ResponseEntity, rồi lấy body
-        ResponseEntity<APIResponse<AuthDTO.LoginResponse>> respEntity = APIResponse.build(loginResp);
-        APIResponse<AuthDTO.LoginResponse> apiResp = respEntity.getBody();
+        // Cookie cho refresh token
+        Cookie refreshTokenCookie = new Cookie("refresh_token", refreshToken);
+        refreshTokenCookie.setHttpOnly(true);
+        refreshTokenCookie.setSecure(true);
+        refreshTokenCookie.setPath("/");
+        // Thời gian sống lâu hơn cho refresh token (có thể 7-30 ngày)
+        refreshTokenCookie.setMaxAge(7 * 24 * 60 * 60); // 7 ngày
+        res.addCookie(refreshTokenCookie);
 
-        // 6. Gửi trả client
+        // 5. Trả về thông báo thành công
+        APIResponse<String> successResponse = new APIResponse<>();
+        successResponse.setSuccess(true);
+        successResponse.setMessage("Đăng nhập thành công");
+        successResponse.setHttpStatus(HttpStatus.OK.value());
+
         res.setStatus(HttpStatus.OK.value());
         res.setContentType("application/json;charset=UTF-8");
-        objectMapper.writeValue(res.getWriter(), apiResp);
+        objectMapper.writeValue(res.getWriter(), successResponse);
     }
+
 }
