@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 public class HttpTraceEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     private LocalDateTime timestamp;
     private String principal;

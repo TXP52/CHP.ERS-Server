@@ -1,0 +1,102 @@
+package com.chp.chpers.dto.authz;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import java.util.List;
+import java.util.Set;
+
+public class AuthzDTO {
+
+    // Permission DTOs
+    public record PermissionDto(
+            Integer id,
+            String name,
+            String description,
+            Integer parentId
+    ) {}
+
+    public record CreatePermissionRequest(
+            @NotBlank(message = "Tên quyền không được để trống")
+            @Size(max = 50, message = "Tên quyền không quá 50 ký tự")
+            String name,
+
+            @Size(max = 255, message = "Mô tả không quá 255 ký tự")
+            String description,
+
+            Integer parentId
+    ) {}
+
+    public record UpdatePermissionRequest(
+            @NotNull(message = "ID quyền không được để trống")
+            Integer id,
+
+            @Size(max = 255, message = "Mô tả không quá 255 ký tự")
+            String description,
+
+            Integer parentId
+    ) {}
+
+    // Role DTOs
+    public record RoleDto(
+            Integer id,
+            String name,
+            String description,
+            Set<PermissionDto> permissions
+    ) {}
+
+    public record CreateRoleRequest(
+            @NotBlank(message = "Tên vai trò không được để trống")
+            @Size(max = 50, message = "Tên vai trò không quá 50 ký tự")
+            String name,
+
+            @Size(max = 255, message = "Mô tả không quá 255 ký tự")
+            String description,
+
+            List<Integer> permissionIds
+    ) {}
+
+    public record UpdateRoleRequest(
+            @NotNull(message = "ID vai trò không được để trống")
+            Integer id,
+
+            @Size(max = 255, message = "Mô tả không quá 255 ký tự")
+            String description,
+
+            List<Integer> permissionIds
+    ) {}
+
+    // User Authorization DTOs
+    public record AssignRoleRequest(
+            @NotNull(message = "ID người dùng không được để trống")
+            Integer userId,
+
+            @NotNull(message = "ID vai trò không được để trống")
+            Integer roleId
+    ) {}
+
+    public record RevokeRoleRequest(
+            @NotNull(message = "ID người dùng không được để trống")
+            Integer userId,
+
+            @NotNull(message = "ID vai trò không được để trống")
+            Integer roleId
+    ) {}
+
+    public record AssignPermissionRequest(
+            @NotNull(message = "ID người dùng không được để trống")
+            Integer userId,
+
+            @NotNull(message = "ID quyền không được để trống")
+            Integer permissionId
+    ) {}
+
+    public record RevokePermissionRequest(
+            @NotNull(message = "ID người dùng không được để trống")
+            Integer userId,
+
+            @NotNull(message = "ID quyền không được để trống")
+            Integer permissionId
+    ) {}
+}

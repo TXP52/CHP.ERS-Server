@@ -10,7 +10,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
-import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -21,16 +20,18 @@ public class AuthController {
 
 
     @PostMapping("login")
-    public LoginResponse login(@Valid @RequestBody LoginRequest req) {
-        return authService.login(req);
+    public ResponseEntity<APIResponse<AuthDTO.LoginResponse>> login(
+            @Valid @RequestBody AuthDTO.LoginRequest req) {
+        return APIResponse.build(authService.login(req));
     }
 
     @PostMapping("refresh")
-    public LoginResponse refresh(@RequestBody RefreshTokenRequest request) {
-        return authService.refresh(request);
+    public ResponseEntity<APIResponse<AuthDTO.LoginResponse>> refresh(
+            @RequestBody AuthDTO.RefreshTokenRequest request) {
+        return APIResponse.build(authService.refresh(request));
     }
 
-    @GetMapping("google")                // /auth/google
+    @GetMapping("google")
     public void googleLogin(HttpServletResponse res) throws IOException {
         res.sendRedirect("/oauth2/authorization/google");
     }

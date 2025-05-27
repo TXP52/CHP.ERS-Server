@@ -9,33 +9,29 @@ import java.util.Set;
 
 @Entity
 @Table(name = "permissions")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
-@AllArgsConstructor
 public class PermissionEntity {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    @Column(unique = true, nullable = false)
     private String name;
+
     private String description;
-    private String groupName;
 
-    private LocalDateTime createdAt;
-    private String createdBy;
-    private LocalDateTime updatedAt;
-    private String updatedBy;
-    private Boolean isDeleted;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_id")
+    private PermissionEntity parentPermission;
 
-    @Version
-    private Integer version;
+    @OneToMany(mappedBy = "parentPermission", cascade = CascadeType.ALL)
+    private Set<PermissionEntity> childPermissions = new HashSet<>();
 
-    private String history;
-
-    // Permission ↔ Role
     @ManyToMany(mappedBy = "permissions")
     private Set<RoleEntity> roles = new HashSet<>();
 
-    // Permission ↔ User overrides
-    @OneToMany(mappedBy = "permission", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<UserPermissionEntity> userPermissions = new HashSet<>();
+//    @ManyToMany(mappedBy = "permissions")
+//    private Set<UserEntity> users = new HashSet<>();
 }
