@@ -1,6 +1,7 @@
 package com.chp.chpers.config.security.auth;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.constant.UserStatusEnum;
 import com.chp.chpers.repository.UserEntityRepository;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.entity.UserEntity;
@@ -37,9 +38,17 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
         System.out.println("user: " + user);
 
 
-        if (Boolean.FALSE.equals(user.getIsDeleted())) {
+        if (Boolean.TRUE.equals(user.getIsDeleted())) {
             throw new APIException(ErrorEnum.INVALID_INPUT_COMMON,
                     "Người dùng đang bị khóa");
+        }
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            throw new APIException(ErrorEnum.INVALID_INPUT_COMMON,
+                    "Mật khẩu không chính xác");
+        }
+        if (UserStatusEnum.INACTIVE.equals(user.getStatus())) {
+            throw new APIException(ErrorEnum.INVALID_INPUT_COMMON,
+                    "Tài khoản chưa được kích hoạt");
         }
 
         final CredentialPayload payload = CredentialPayload.builder()

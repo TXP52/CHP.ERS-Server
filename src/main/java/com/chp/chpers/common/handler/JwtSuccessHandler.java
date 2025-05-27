@@ -1,19 +1,27 @@
 package com.chp.chpers.common.handler;
 
+import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.common.constant.UserStatusEnum;
+import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.auth.AuthDTO;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.UserEntityRepository;
 import com.chp.chpers.service.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
@@ -35,6 +43,7 @@ public class JwtSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
     private long jwtExpiration;
 
     @Override
+    @Transactional
     public void onAuthenticationSuccess(HttpServletRequest req,
                                         HttpServletResponse res,
                                         Authentication auth) throws IOException {
@@ -53,8 +62,20 @@ public class JwtSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
                     u.setStatus(UserStatusEnum.INACTIVE);
                     u.setCreatedAt(LocalDateTime.now());
                     u.setIsDeleted(false);
-                    return u;
+                    return userEntityRepository.save(u);
                 });
+
+        // Kiểm tra trạng thái của user
+        if (UserStatusEnum.INACTIVE.equals(user.getStatus())) {
+            APIResponse<String> errorResponse = new APIResponse<>();
+            errorResponse.setSuccess(false);
+            errorResponse.setMessage("Tài khoản chưa được kích hoạt. Vui lòng liên hệ quản trị viên để được hỗ trợ.");
+            errorResponse.setHttpStatus(HttpStatus.FORBIDDEN.value());
+            res.setStatus(HttpStatus.FORBIDDEN.value());
+            res.setContentType("application/json;charset=UTF-8");
+            objectMapper.writeValue(res.getWriter(), errorResponse);
+            return;
+        }
 
         // 2. Sinh token
         String accessToken  = jwtService.generateToken(Map.of(), auth);
@@ -65,17 +86,29 @@ public class JwtSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
         user.setUpdatedAt(LocalDateTime.now());
         userEntityRepository.save(user);
 
-        // 4. Chuẩn bị LoginResponse
-        long expiresIn = Instant.now().toEpochMilli() + jwtExpiration;
-        AuthDTO.LoginResponse loginResp = new AuthDTO.LoginResponse(accessToken, refreshToken, expiresIn);
+        ResponseCookie accessTokenCookie = ResponseCookie.from("access_token", accessToken)
+                .path("/")
+                .maxAge((int) (jwtExpiration / 1000))
+                .build();
+        res.addHeader(HttpHeaders.SET_COOKIE, accessTokenCookie.toString());
 
-        // 5. Build APIResponse qua ResponseEntity, rồi lấy body
-        ResponseEntity<APIResponse<AuthDTO.LoginResponse>> respEntity = APIResponse.build(loginResp);
-        APIResponse<AuthDTO.LoginResponse> apiResp = respEntity.getBody();
+// Đối với refresh token
+        ResponseCookie refreshTokenCookie = ResponseCookie.from("refresh_token", refreshToken)
+                .path("/")
+                .maxAge(7 * 24 * 60 * 60)
+                .build();
+        res.addHeader(HttpHeaders.SET_COOKIE, refreshTokenCookie.toString());
 
-        // 6. Gửi trả client
+
+        // 5. Trả về thông báo thành công
+        APIResponse<String> successResponse = new APIResponse<>();
+        successResponse.setSuccess(true);
+        successResponse.setMessage("Đăng nhập thành công");
+        successResponse.setHttpStatus(HttpStatus.OK.value());
+
         res.setStatus(HttpStatus.OK.value());
         res.setContentType("application/json;charset=UTF-8");
-        objectMapper.writeValue(res.getWriter(), apiResp);
+        objectMapper.writeValue(res.getWriter(), successResponse);
     }
+
 }

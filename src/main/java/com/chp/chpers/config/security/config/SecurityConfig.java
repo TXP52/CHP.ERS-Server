@@ -31,7 +31,6 @@ public class SecurityConfig {
     private final AuthenticationProvider authenticationProvider;
     private final JwtService jwtService;
 
-    private final OAuth2UserService<OAuth2UserRequest, OAuth2User> googleOAuth2UserService;
     private final AuthenticationSuccessHandler jwtSuccessHandler;
 
     private static final String[] AUTH_WHITELIST = {
@@ -56,7 +55,7 @@ public class SecurityConfig {
 
         http.cors(corsConfigurer -> corsConfigurer.configurationSource(request -> {
             CorsConfiguration configuration = new CorsConfiguration();
-            configuration.setAllowedOriginPatterns(List.of("http://localhost:3000", "https://springboot-app-564382984534.asia-southeast1.run.app"));
+            configuration.setAllowedOriginPatterns(List.of("http://localhost:3000", "https://springboot-app-564382984534.asia-southeast1.run.app", "https://client-capstone-git-main-hungba9b2003s-projects.vercel.app"));
             configuration.setAllowedHeaders(
                     Arrays.asList("Accept", "Content-Type", "Authorization"));
             configuration.setAllowedMethods(
@@ -78,7 +77,6 @@ public class SecurityConfig {
                 )
 
                 .oauth2Login(oauth -> oauth
-                        .userInfoEndpoint(u -> u.userService(googleOAuth2UserService))
                         .successHandler(jwtSuccessHandler)
                 )
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(internalAuthEntryPoint));
