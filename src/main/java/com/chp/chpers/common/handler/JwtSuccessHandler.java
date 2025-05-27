@@ -1,7 +1,9 @@
 package com.chp.chpers.common.handler;
 
+import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.common.constant.UserStatusEnum;
+import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.auth.AuthDTO;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.UserEntityRepository;
@@ -14,6 +16,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
@@ -55,6 +59,11 @@ public class JwtSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
                     u.setIsDeleted(false);
                     return u;
                 });
+
+        if (UserStatusEnum.INACTIVE.equals(user.getStatus())) {
+            throw new APIException(ErrorEnum.NOT_FOUND,"Tài khoản chưa được kích hoạt.");
+        }
+
 
         // 2. Sinh token
         String accessToken  = jwtService.generateToken(Map.of(), auth);

@@ -31,7 +31,6 @@ public class SecurityConfig {
     private final AuthenticationProvider authenticationProvider;
     private final JwtService jwtService;
 
-    private final OAuth2UserService<OAuth2UserRequest, OAuth2User> googleOAuth2UserService;
     private final AuthenticationSuccessHandler jwtSuccessHandler;
 
     private static final String[] AUTH_WHITELIST = {
@@ -78,7 +77,6 @@ public class SecurityConfig {
                 )
 
                 .oauth2Login(oauth -> oauth
-                        .userInfoEndpoint(u -> u.userService(googleOAuth2UserService))
                         .successHandler(jwtSuccessHandler)
                 )
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(internalAuthEntryPoint));
