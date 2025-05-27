@@ -4,9 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: add ReDoc support and update security configuration for API documentation">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-    </list>
+    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: add GitHub Actions workflow for deploying to Google Cloud Run" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -260,7 +258,15 @@
       <option name="project" value="LOCAL" />
       <updated>1748267014662</updated>
     </task>
-    <option name="localTasksCounter" value="15" />
+    <task id="LOCAL-00015" summary="feat: add GitHub Actions workflow for deploying to Google Cloud Run">
+      <option name="closed" value="true" />
+      <created>1748319945012</created>
+      <option name="number" value="00015" />
+      <option name="presentableId" value="LOCAL-00015" />
+      <option name="project" value="LOCAL" />
+      <updated>1748319945012</updated>
+    </task>
+    <option name="localTasksCounter" value="16" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -293,7 +299,8 @@
     <MESSAGE value="feat: implement login request DTO and update user entity for authentication" />
     <MESSAGE value="feat: implement login functionality with request and response DTOs" />
     <MESSAGE value="feat: add ReDoc support and update security configuration for API documentation" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat: add ReDoc support and update security configuration for API documentation" />
+    <MESSAGE value="feat: add GitHub Actions workflow for deploying to Google Cloud Run" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: add GitHub Actions workflow for deploying to Google Cloud Run" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />
