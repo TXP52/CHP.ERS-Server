@@ -1,5 +1,6 @@
 package com.chp.chpers.common.util;
 
+import com.chp.chpers.entity.UserInfoEntity;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -144,5 +145,24 @@ public class CommonUtil {
             throw new RuntimeException(e);
         }
         return inputStreamResource;
+    }
+
+    public static String generateFullName(UserInfoEntity userInfo) {
+        if (userInfo == null) {
+            return null;
+        }
+        String firstName = userInfo.getFirstName();
+        String lastName = userInfo.getLastName();
+        boolean fnPresent = firstName != null && !firstName.trim().isEmpty();
+        boolean lnPresent = lastName != null && !lastName.trim().isEmpty();
+
+        if (fnPresent && lnPresent) {
+            return firstName.trim() + " " + lastName.trim();
+        } else if (fnPresent) {
+            return firstName.trim();
+        } else if (lnPresent) {
+            return lastName.trim();
+        }
+        return null;
     }
 }

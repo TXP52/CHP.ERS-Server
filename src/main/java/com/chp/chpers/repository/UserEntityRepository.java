@@ -17,6 +17,18 @@ public interface UserEntityRepository extends JpaRepository<UserEntity, Integer>
 
     Optional<UserEntity> findByEmail(String email);
 
+    @Query("SELECT u FROM UserEntity u LEFT JOIN FETCH u.userInfo WHERE u.email = :email")
+    Optional<UserEntity> findByEmailWithUserInfo(@Param("email") String email);
+
+    @Query("SELECT u FROM UserEntity u LEFT JOIN FETCH u.userInfo WHERE u.id = :id")
+    Optional<UserEntity> findByIdWithUserInfo(@Param("id") Integer id);
+
+    @Query("SELECT u FROM UserEntity u LEFT JOIN FETCH u.userInfo WHERE u.username = :username")
+    Optional<UserEntity> findByUsernameWithUserInfo(@Param("username") String username);
+
+
+
+
 //    Optional<UserEntity> findByMobile(String mobile);
 //    @Query("SELECT u.status FROM UserEntity u WHERE u.id = :id")
 //    int getStatusById(@Param("id") Long id);

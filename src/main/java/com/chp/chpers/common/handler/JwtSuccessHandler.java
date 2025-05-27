@@ -4,19 +4,19 @@ import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.common.constant.UserStatusEnum;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.dto.auth.AuthDTO;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.UserEntityRepository;
 import com.chp.chpers.service.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.servlet.http.Cookie;
+// Bỏ import jakarta.servlet.http.Cookie;
+// Bỏ import org.springframework.http.HttpHeaders;
+// Bỏ import org.springframework.http.ResponseCookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -25,6 +25,8 @@ import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Value; // Đảm bảo import này tồn tại
+
 
 import java.io.IOException;
 import java.time.Instant;
@@ -53,13 +55,13 @@ public class JwtSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
         String avatar   = oauthUser.getAttribute("picture");
 
         // 1. Tìm user, nếu chưa có thì tạo mới
-        UserEntity user = userEntityRepository.findByEmail(email)
+        UserEntity user = userEntityRepository.findByEmailWithUserInfo(email)
                 .orElseGet(() -> {
                     UserEntity u = new UserEntity();
                     u.setEmail(email);
                     u.setGoogleId(googleId);
                     u.setAvatarUrl(avatar);
-                    u.setStatus(UserStatusEnum.INACTIVE);
+                    u.setStatus(UserStatusEnum.INACTIVE); // Mặc định là INACTIVE, cần admin kích hoạt
                     u.setCreatedAt(LocalDateTime.now());
                     u.setIsDeleted(false);
                     return userEntityRepository.save(u);
@@ -67,7 +69,7 @@ public class JwtSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
         // Kiểm tra trạng thái của user
         if (UserStatusEnum.INACTIVE.equals(user.getStatus())) {
-            APIResponse<String> errorResponse = new APIResponse<>();
+            APIResponse<String> errorResponse = new APIResponse<>(); // Giữ nguyên kiểu String cho thông báo lỗi
             errorResponse.setSuccess(false);
             errorResponse.setMessage("Tài khoản chưa được kích hoạt. Vui lòng liên hệ quản trị viên để được hỗ trợ.");
             errorResponse.setHttpStatus(HttpStatus.FORBIDDEN.value());
@@ -76,6 +78,17 @@ public class JwtSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
             objectMapper.writeValue(res.getWriter(), errorResponse);
             return;
         }
+        if (Boolean.TRUE.equals(user.getIsDeleted())) {
+            APIResponse<String> errorResponse = new APIResponse<>();
+            errorResponse.setSuccess(false);
+            errorResponse.setMessage("Tài khoản đã bị khóa.");
+            errorResponse.setHttpStatus(HttpStatus.FORBIDDEN.value());
+            res.setStatus(HttpStatus.FORBIDDEN.value());
+            res.setContentType("application/json;charset=UTF-8");
+            objectMapper.writeValue(res.getWriter(), errorResponse);
+            return;
+        }
+
 
         // 2. Sinh token
         String accessToken  = jwtService.generateToken(Map.of(), auth);
@@ -86,29 +99,28 @@ public class JwtSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
         user.setUpdatedAt(LocalDateTime.now());
         userEntityRepository.save(user);
 
-        ResponseCookie accessTokenCookie = ResponseCookie.from("access_token", accessToken)
-                .path("/")
-                .maxAge((int) (jwtExpiration / 1000))
-                .build();
-        res.addHeader(HttpHeaders.SET_COOKIE, accessTokenCookie.toString());
 
-// Đối với refresh token
-        ResponseCookie refreshTokenCookie = ResponseCookie.from("refresh_token", refreshToken)
-                .path("/")
-                .maxAge(7 * 24 * 60 * 60)
-                .build();
-        res.addHeader(HttpHeaders.SET_COOKIE, refreshTokenCookie.toString());
+        // 4. Chuẩn bị dữ liệu trả về cho client
+        AuthDTO.LoginResponse loginResponseData = new AuthDTO.LoginResponse(
+                accessToken,
+                refreshToken,
+                jwtExpiration, // Thời gian hết hạn của access token
+                user.getId(),
+                user.getEmail(),
+                user.getUsername(),
+                CommonUtil.generateFullName(user.getUserInfo()),
+                user.getAvatarUrl()
+        );
 
-
-        // 5. Trả về thông báo thành công
-        APIResponse<String> successResponse = new APIResponse<>();
+        // 5. Trả về thông báo thành công cùng với dữ liệu token và user
+        APIResponse<AuthDTO.LoginResponse> successResponse = new APIResponse<>();
         successResponse.setSuccess(true);
         successResponse.setMessage("Đăng nhập thành công");
         successResponse.setHttpStatus(HttpStatus.OK.value());
+        successResponse.setData(loginResponseData); // Gắn dữ liệu vào APIResponse
 
         res.setStatus(HttpStatus.OK.value());
         res.setContentType("application/json;charset=UTF-8");
         objectMapper.writeValue(res.getWriter(), successResponse);
     }
-
 }
