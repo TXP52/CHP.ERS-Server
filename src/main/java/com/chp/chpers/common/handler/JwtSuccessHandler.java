@@ -12,8 +12,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -40,6 +43,7 @@ public class JwtSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
     private long jwtExpiration;
 
     @Override
+    @Transactional
     public void onAuthenticationSuccess(HttpServletRequest req,
                                         HttpServletResponse res,
                                         Authentication auth) throws IOException {
@@ -82,23 +86,19 @@ public class JwtSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
         user.setUpdatedAt(LocalDateTime.now());
         userEntityRepository.save(user);
 
-        // 4. Thiết lập cookie thay vì gửi trực tiếp token
-        // Cookie cho access token
-        Cookie accessTokenCookie = new Cookie("access_token", accessToken);
-        accessTokenCookie.setHttpOnly(true);  // Ngăn JavaScript truy cập
-        accessTokenCookie.setSecure(true);    // Chỉ gửi qua HTTPS
-        accessTokenCookie.setPath("/");       // Có hiệu lực trên toàn bộ domain
-        accessTokenCookie.setMaxAge((int) (jwtExpiration / 1000)); // Thời gian sống (giây)
-        res.addCookie(accessTokenCookie);
+        ResponseCookie accessTokenCookie = ResponseCookie.from("access_token", accessToken)
+                .path("/")
+                .maxAge((int) (jwtExpiration / 1000))
+                .build();
+        res.addHeader(HttpHeaders.SET_COOKIE, accessTokenCookie.toString());
 
-        // Cookie cho refresh token
-        Cookie refreshTokenCookie = new Cookie("refresh_token", refreshToken);
-        refreshTokenCookie.setHttpOnly(true);
-        refreshTokenCookie.setSecure(true);
-        refreshTokenCookie.setPath("/");
-        // Thời gian sống lâu hơn cho refresh token (có thể 7-30 ngày)
-        refreshTokenCookie.setMaxAge(7 * 24 * 60 * 60); // 7 ngày
-        res.addCookie(refreshTokenCookie);
+// Đối với refresh token
+        ResponseCookie refreshTokenCookie = ResponseCookie.from("refresh_token", refreshToken)
+                .path("/")
+                .maxAge(7 * 24 * 60 * 60)
+                .build();
+        res.addHeader(HttpHeaders.SET_COOKIE, refreshTokenCookie.toString());
+
 
         // 5. Trả về thông báo thành công
         APIResponse<String> successResponse = new APIResponse<>();
