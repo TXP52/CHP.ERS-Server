@@ -4,7 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: enhance GitHub Actions workflow with Google Cloud authentication" />
+    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="Retry deploy with docker auth configured" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -282,7 +282,15 @@
       <option name="project" value="LOCAL" />
       <updated>1748320480989</updated>
     </task>
-    <option name="localTasksCounter" value="18" />
+    <task id="LOCAL-00018" summary="Retry deploy with docker auth configured">
+      <option name="closed" value="true" />
+      <created>1748321726405</created>
+      <option name="number" value="00018" />
+      <option name="presentableId" value="LOCAL-00018" />
+      <option name="project" value="LOCAL" />
+      <updated>1748321726405</updated>
+    </task>
+    <option name="localTasksCounter" value="19" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -318,7 +326,8 @@
     <MESSAGE value="feat: add GitHub Actions workflow for deploying to Google Cloud Run" />
     <MESSAGE value="feat: update GitHub Actions workflow for improved deployment process" />
     <MESSAGE value="feat: enhance GitHub Actions workflow with Google Cloud authentication" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat: enhance GitHub Actions workflow with Google Cloud authentication" />
+    <MESSAGE value="Retry deploy with docker auth configured" />
+    <option name="LAST_COMMIT_MESSAGE" value="Retry deploy with docker auth configured" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />

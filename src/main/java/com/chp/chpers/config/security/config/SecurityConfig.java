@@ -56,7 +56,7 @@ public class SecurityConfig {
 
         http.cors(corsConfigurer -> corsConfigurer.configurationSource(request -> {
             CorsConfiguration configuration = new CorsConfiguration();
-            configuration.setAllowedOriginPatterns(List.of("http://localhost:3000", "https://giotmauhyvong.org"));
+            configuration.setAllowedOriginPatterns(List.of("http://localhost:3000", "https://springboot-app-564382984534.asia-southeast1.run.app"));
             configuration.setAllowedHeaders(
                     Arrays.asList("Accept", "Content-Type", "Authorization"));
             configuration.setAllowedMethods(
