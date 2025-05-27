@@ -4,8 +4,17 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: implement login request DTO and update user entity for authentication">
-      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
+    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: add ReDoc support and update security configuration for API documentation">
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/config/OpenApiConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/pom.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/client/.gitkeep" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/WebClientConfig.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/rest/RestTemplate.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/rest/RestTemplateConfig.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/config/SecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/config/SecurityConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/AuthController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/AuthController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/application.properties" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -31,7 +40,7 @@
   <component name="Git.Settings">
     <option name="RECENT_BRANCH_BY_REPOSITORY">
       <map>
-        <entry key="$PROJECT_DIR$" value="deploy_ver01" />
+        <entry key="$PROJECT_DIR$" value="main" />
       </map>
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
@@ -81,7 +90,7 @@
     &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
     &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
     &quot;Spring Boot.ChpErsApplication.executor&quot;: &quot;Debug&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;deploy__ver01&quot;,
     &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
     &quot;last_opened_file_path&quot;: &quot;D:/CHP-ERS/CHP-ERS.Server&quot;,
     &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
@@ -145,7 +154,8 @@
       <workItem from="1747293692425" duration="16000" />
       <workItem from="1747827357889" duration="410000" />
       <workItem from="1748238095657" duration="4636000" />
-      <workItem from="1748265068680" duration="1634000" />
+      <workItem from="1748265068680" duration="11032000" />
+      <workItem from="1748276120571" duration="359000" />
     </task>
     <task id="LOCAL-00001" summary="feat: add code base">
       <option name="closed" value="true" />
@@ -251,7 +261,15 @@
       <option name="project" value="LOCAL" />
       <updated>1748266221059</updated>
     </task>
-    <option name="localTasksCounter" value="14" />
+    <task id="LOCAL-00014" summary="feat: implement login functionality with request and response DTOs">
+      <option name="closed" value="true" />
+      <created>1748267014662</created>
+      <option name="number" value="00014" />
+      <option name="presentableId" value="LOCAL-00014" />
+      <option name="project" value="LOCAL" />
+      <updated>1748267014662</updated>
+    </task>
+    <option name="localTasksCounter" value="15" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -282,7 +300,9 @@
     <MESSAGE value="feat: update security configuration" />
     <MESSAGE value="feat: implement authorization controllers for roles and permissions management" />
     <MESSAGE value="feat: implement login request DTO and update user entity for authentication" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat: implement login request DTO and update user entity for authentication" />
+    <MESSAGE value="feat: implement login functionality with request and response DTOs" />
+    <MESSAGE value="feat: add ReDoc support and update security configuration for API documentation" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: add ReDoc support and update security configuration for API documentation" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />
