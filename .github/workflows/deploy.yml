@@ -34,6 +34,9 @@ jobs:
       - name: Build JAR
         run: ./mvnw clean package -DskipTests
 
+      - name: Configure Docker to use gcloud credentials
+        run: gcloud auth configure-docker asia-southeast1-docker.pkg.dev
+
       - name: Build & Push Docker image
         run: |
           IMAGE="asia-southeast1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/springboot-repo/springboot-app"
