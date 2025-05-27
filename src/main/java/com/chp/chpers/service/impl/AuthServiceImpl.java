@@ -42,7 +42,7 @@ public class AuthServiceImpl implements AuthService {
 
 
     @Override
-    public LoginResponse login(LoginRequest request) {
+    public AuthDTO.LoginResponse login(AuthDTO.LoginRequest request) {
         // 1) Xác thực bằng provider (sẽ so khớp passwordEncoder bên trong)
         Authentication auth = authProvider.authenticate(
                 new UsernamePasswordAuthenticationToken(
@@ -73,16 +73,15 @@ public class AuthServiceImpl implements AuthService {
         user.setUpdatedAt(LocalDateTime.now());
         userEntityRepository.save(user);
 
-        return new LoginResponse(
+        return new AuthDTO.LoginResponse(
                 accessToken,
                 refresh,
-                System.currentTimeMillis() + jwtExpiration,
-                roles);
+                System.currentTimeMillis() + jwtExpiration);
     }
 
 
     @Override
-    public LoginResponse refresh(RefreshTokenRequest request) {
+    public AuthDTO.LoginResponse refresh(AuthDTO.RefreshTokenRequest request) {
 
         final Claims claims = jwtService.extractClaim(request.refreshToken(), c -> c);
 
@@ -107,11 +106,10 @@ public class AuthServiceImpl implements AuthService {
         String newRefreshToken = jwtService.generateRefreshToken(newClaims, null);
 
 
-        return new LoginResponse(
+        return new AuthDTO.LoginResponse(
                 newAccessToken,
                 newRefreshToken,
-                System.currentTimeMillis() + jwtExpiration,
-                roles);
+                System.currentTimeMillis() + jwtExpiration);
     }
 
 

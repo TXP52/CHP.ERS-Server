@@ -4,8 +4,8 @@ import com.chp.chpers.dto.auth.*;
 
 public interface AuthService {
 
-    LoginResponse login(LoginRequest request);
+    AuthDTO.LoginResponse login(AuthDTO.LoginRequest request);
 
-    LoginResponse refresh(RefreshTokenRequest token);
+    AuthDTO.LoginResponse refresh(AuthDTO.RefreshTokenRequest token);
 
 }

@@ -7,6 +7,7 @@ import lombok.*;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "users")
@@ -82,4 +83,10 @@ public class UserEntity {
 
 //    @OneToMany(mappedBy = "user")
 //    private Set<UserSkillEntity> skills = new HashSet<>();
+    @Transient
+    public Set<PermissionEntity> getPermissions() {
+        return this.userPermissions.stream()
+                .map(UserPermissionEntity::getPermission)
+                .collect(Collectors.toSet());
+    }
 }

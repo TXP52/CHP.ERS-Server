@@ -33,7 +33,11 @@ public enum ErrorEnum {
     BAD_REQUEST(400, "bad_request", "Bad request"),
     PERMISSION_EXIST( 400, "permission_exist", "Permission already exists"),
     NOT_FOUND(404, "not_found", "%s"),
-    ROLE_EXIST(400, "role_exist", "Role already exists");
+    ROLE_EXIST(400, "role_exist", "Role already exists"),
+    RESOURCE_NOT_FOUND(404, "resource_not_found", "Resource not found"),
+    DUPLICATE_ENTRY(400, "duplicate_entry", "Duplicate entry found"),
+    INVALID_REQUEST(400, "invalid_request", "Invalid request format or parameters"),
+    OPERATION_NOT_ALLOWED(403, "operation_not_allowed", "Operation not allowed for the current user or role");
 
 
     private final Integer httpStatus;
