@@ -1,25 +1,27 @@
 package com.chp.chpers.service.impl;
 
-import com.chp.chpers.constant.ClaimConstant;
 import com.chp.chpers.common.constant.ErrorEnum;
-import com.chp.chpers.dto.auth.*;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.util.CommonUtil;
+import com.chp.chpers.constant.ClaimConstant;
+import com.chp.chpers.dto.auth.AuthDTO;
 import com.chp.chpers.entity.RoleEntity;
 import com.chp.chpers.entity.UserEntity;
+import com.chp.chpers.entity.UserInfoEntity; // Thêm import
 import com.chp.chpers.repository.UserEntityRepository;
 import com.chp.chpers.service.AuthService;
 import com.chp.chpers.service.JwtService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
-import jakarta.servlet.http.Cookie;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -28,6 +30,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @Service
@@ -45,206 +48,189 @@ public class AuthServiceImpl implements AuthService {
     @Value("${jwt.refresh.expiration}")
     private long refreshTokenValidityMs;
 
-    private final String ACCESS_TOKEN_COOKIE_NAME = "accessToken";
-    private final String REFRESH_TOKEN_COOKIE_NAME = "refreshToken";
+
 
     @Override
-    public AuthDTO.LoginResponse login(AuthDTO.LoginRequest request, HttpServletResponse httpServletResponse) {
-        // 1) Xác thực bằng provider
+    public AuthDTO.LoginResponse login(AuthDTO.LoginRequest request) {
         Authentication auth = authProvider.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         request.username(), request.password()));
 
-        UserEntity user = userEntityRepository.findByEmail(request.username())
+        // Sử dụng phương thức mới để lấy cả UserInfoEntity
+        UserEntity user = userEntityRepository.findByUsernameWithUserInfo(request.username())
                 .orElseThrow(() ->
-                        new APIException(ErrorEnum.NOT_FOUND,"User"));
+                        new APIException(ErrorEnum.NOT_FOUND, "User not found with email: " + request.username()));
 
-        // 2) Lấy role
+        UserInfoEntity userInfo = user.getUserInfo(); // Sẽ không có query mới nếu JOIN FETCH thành công
+        String fullName = CommonUtil.generateFullName(userInfo);
+        String username = user.getEmail(); // Giả sử username chính là email dùng để đăng nhập
+
         List<String> roles = user.getRoles().stream()
                 .map(RoleEntity::getName)
                 .toList();
 
-        // 3) Claims chung
-        Map<String,Object> claims = Map.of(
-                ClaimConstant.AUTH_USER_ID,    user.getId(),
-                ClaimConstant.AUTH_USER_NAME,  user.getEmail(),
-                ClaimConstant.AUTH_USER_ROLES, roles
-        );
+        Map<String, Object> baseClaims = new LinkedHashMap<>();
+        baseClaims.put(ClaimConstant.AUTH_USER_ID, user.getId());
+        baseClaims.put(ClaimConstant.AUTH_USER_NAME, username); // Sử dụng username (email)
+        baseClaims.put(ClaimConstant.AUTH_USER_ROLES, roles);
+        // Cân nhắc thêm fullName vào claims nếu cần thiết ở phía client khi giải mã token
+        // baseClaims.put("fullName", fullName);
 
-        // 4) Generate JWT
-        String accessToken  = jwtService.generateToken(claims, auth);
-        String refreshToken = jwtService.generateRefreshToken(claims, auth);
+        Map<String, Object> accessClaims = new LinkedHashMap<>(baseClaims);
+        accessClaims.put(ClaimConstant.TOKEN_TYPE, ClaimConstant.ACCESS_TOKEN);
+        String accessToken = jwtService.generateToken(accessClaims, auth);
 
-        // 5) Lưu refresh vào DB
+        Map<String, Object> refreshClaims = new LinkedHashMap<>(baseClaims);
+        refreshClaims.put(ClaimConstant.TOKEN_TYPE, ClaimConstant.REFRESH_TOKEN);
+        String refreshToken = jwtService.generateRefreshToken(refreshClaims, auth);
+
         user.setRefreshToken(refreshToken);
         user.setUpdatedAt(LocalDateTime.now());
         userEntityRepository.save(user);
 
-        // 6) Thiết lập cookies
-        addTokenCookie(httpServletResponse, ACCESS_TOKEN_COOKIE_NAME, accessToken, accessTokenValidityMs);
-        addTokenCookie(httpServletResponse, REFRESH_TOKEN_COOKIE_NAME, refreshToken, refreshTokenValidityMs);
-
         return new AuthDTO.LoginResponse(
-                accessToken, // Vẫn trả về để client có thể biết (tùy chọn sử dụng)
-                refreshToken, // Vẫn trả về để client có thể biết (tùy chọn sử dụng)
-                System.currentTimeMillis() + accessTokenValidityMs);
+                accessToken,
+                refreshToken,
+                System.currentTimeMillis() + accessTokenValidityMs,
+                user.getId(),
+                user.getEmail(),
+                username, // username (trong trường hợp này là email)
+                fullName, // fullName từ UserInfoEntity
+                user.getAvatarUrl()
+        );
     }
 
     @Override
-    public AuthDTO.LoginResponse refresh(HttpServletRequest httpServletRequest, HttpServletResponse httpServletResponse) {
-        // 1) Lấy refresh token từ cookie
-        String refreshTokenFromCookie = getTokenFromCookie(httpServletRequest, REFRESH_TOKEN_COOKIE_NAME);
-        if (refreshTokenFromCookie == null || refreshTokenFromCookie.isEmpty()) {
-            throw new APIException(ErrorEnum.UNAUTHORIZED, "Refresh token không được tìm thấy trong cookie.");
+    public AuthDTO.LoginResponse refresh(AuthDTO.RefreshTokenRequest request) {
+        String refreshTokenString = request.refreshToken();
+        if (refreshTokenString == null || refreshTokenString.isEmpty()) {
+            throw new APIException(ErrorEnum.UNAUTHORIZED, "Refresh token is missing.");
         }
 
-        // 2) Trích xuất thông tin từ token
         final Claims claims;
         try {
-            claims = jwtService.extractClaim(refreshTokenFromCookie, c -> c);
+            claims = jwtService.extractClaim(refreshTokenString, c -> c);
         } catch (JwtException e) {
-            throw new APIException(ErrorEnum.UNAUTHORIZED, "Refresh token không hợp lệ hoặc đã hết hạn.");
+            throw new APIException(ErrorEnum.UNAUTHORIZED, "Refresh token is invalid or expired.");
         }
 
-
-        // 3) Kiểm tra loại token
         final String tokenType = claims.get(ClaimConstant.TOKEN_TYPE, String.class);
         if (!ClaimConstant.REFRESH_TOKEN.equals(tokenType)) {
-            throw new APIException(ErrorEnum.INVALID_INPUT_COMMON, "Token không phải là refresh token.");
+            throw new APIException(ErrorEnum.INVALID_INPUT_COMMON, "Token is not a refresh token.");
         }
 
-        // 4) Lấy thông tin từ token
-        final Long userId = claims.get(ClaimConstant.AUTH_USER_ID, Long.class);
-        final String name = claims.get(ClaimConstant.AUTH_USER_NAME, String.class);
-        final Object roleObject = claims.get(ClaimConstant.AUTH_USER_ROLES, Object.class);
-        List<String> roles = new ArrayList<>();
-        if (roleObject instanceof List<?>) {
-            roles = ((List<?>) roleObject).stream()
-                    .map(String::valueOf)
-                    .toList();
+        final Integer userIdInt = claims.get(ClaimConstant.AUTH_USER_ID, Integer.class);
+        if (userIdInt == null) {
+            throw new APIException(ErrorEnum.UNAUTHORIZED, "User ID not found in refresh token.");
         }
 
-        // 5) Kiểm tra token có khớp với token trong database không
-        UserEntity user = userEntityRepository.findById(userId.intValue())
-                .orElseThrow(() -> new APIException(ErrorEnum.NOT_FOUND, "Không tìm thấy thông tin người dùng"));
+        // Sử dụng phương thức mới để lấy UserEntity cùng UserInfoEntity
+        UserEntity user = userEntityRepository.findByIdWithUserInfo(userIdInt)
+                .orElseThrow(() -> new APIException(ErrorEnum.NOT_FOUND, "User not found for refresh token."));
 
-        if (user.getRefreshToken() == null || !user.getRefreshToken().equals(refreshTokenFromCookie)) {
-            // Nếu token không khớp, có thể token đã bị thu hồi hoặc là token cũ. Xóa cookie phía client.
-            deleteTokenCookie(httpServletResponse, ACCESS_TOKEN_COOKIE_NAME);
-            deleteTokenCookie(httpServletResponse, REFRESH_TOKEN_COOKIE_NAME);
-            throw new APIException(ErrorEnum.UNAUTHORIZED, "Refresh token không hợp lệ hoặc đã hết hạn.");
+        if (user.getRefreshToken() == null || !user.getRefreshToken().equals(refreshTokenString)) {
+            throw new APIException(ErrorEnum.UNAUTHORIZED, "Refresh token mismatch or has been revoked.");
         }
 
-        // 6) Tạo token mới
-        Map<String, Object> newClaims = buildClaimsFromAuthentication(name, userId, roles);
-        String newAccessToken = jwtService.generateToken(newClaims, null);
-        String newRefreshToken = jwtService.generateRefreshToken(newClaims, null);
+        UserInfoEntity userInfo = user.getUserInfo();
+        String fullName = CommonUtil.generateFullName(userInfo);
+        String currentUsername = user.getEmail();
 
-        // 7) Cập nhật refresh token trong database
+
+        @SuppressWarnings("unchecked") // rolesObject từ claims
+        List<String> roles = (List<String>) claims.get(ClaimConstant.AUTH_USER_ROLES, List.class);
+        if (roles == null) roles = new ArrayList<>();
+
+
+        List<GrantedAuthority> authorities = roles.stream()
+                .map(SimpleGrantedAuthority::new)
+                .collect(Collectors.toList());
+        Authentication refreshedAuth = new UsernamePasswordAuthenticationToken(currentUsername, null, authorities);
+
+        Map<String, Object> baseNewClaims = new LinkedHashMap<>();
+        baseNewClaims.put(ClaimConstant.AUTH_USER_ID, user.getId());
+        baseNewClaims.put(ClaimConstant.AUTH_USER_NAME, currentUsername);
+        baseNewClaims.put(ClaimConstant.AUTH_USER_ROLES, roles);
+        // baseNewClaims.put("fullName", fullName); // Tương tự, cân nhắc thêm vào claims
+
+        Map<String, Object> newAccessClaims = new LinkedHashMap<>(baseNewClaims);
+        newAccessClaims.put(ClaimConstant.TOKEN_TYPE, ClaimConstant.ACCESS_TOKEN);
+        String newAccessToken = jwtService.generateToken(newAccessClaims, refreshedAuth);
+
+        Map<String, Object> newRefreshClaims = new LinkedHashMap<>(baseNewClaims);
+        newRefreshClaims.put(ClaimConstant.TOKEN_TYPE, ClaimConstant.REFRESH_TOKEN);
+        String newRefreshToken = jwtService.generateRefreshToken(newRefreshClaims, refreshedAuth);
+
         user.setRefreshToken(newRefreshToken);
         user.setUpdatedAt(LocalDateTime.now());
         userEntityRepository.save(user);
 
-        // 8) Cập nhật cookies
-        addTokenCookie(httpServletResponse, ACCESS_TOKEN_COOKIE_NAME, newAccessToken, accessTokenValidityMs);
-        addTokenCookie(httpServletResponse, REFRESH_TOKEN_COOKIE_NAME, newRefreshToken, refreshTokenValidityMs);
-
         return new AuthDTO.LoginResponse(
                 newAccessToken,
                 newRefreshToken,
-                System.currentTimeMillis() + accessTokenValidityMs);
+                System.currentTimeMillis() + accessTokenValidityMs,
+                user.getId(),
+                user.getEmail(),
+                currentUsername, // username (trong trường hợp này là email)
+                fullName,        // fullName
+                user.getAvatarUrl()
+        );
     }
 
     @Override
-    public void logout(HttpServletRequest httpServletRequest, HttpServletResponse httpServletResponse) {
-        String refreshTokenFromCookie = getTokenFromCookie(httpServletRequest, REFRESH_TOKEN_COOKIE_NAME);
-
-        if (refreshTokenFromCookie == null || refreshTokenFromCookie.isEmpty()) {
-            // Không có refresh token trong cookie, có thể đã logout rồi hoặc chưa login
-            // Xóa cookie access token (nếu có) để đảm bảo sạch sẽ
-            deleteTokenCookie(httpServletResponse, ACCESS_TOKEN_COOKIE_NAME);
-            log.info("Không tìm thấy refresh token trong cookie khi logout.");
-            // Không cần throw lỗi, chỉ cần đảm bảo client không còn token
+    public void logout(AuthDTO.LogoutRequest request) {
+        String refreshTokenString = request.refreshToken();
+        if (refreshTokenString == null || refreshTokenString.isEmpty()) {
+            log.info("Refresh token is missing in logout request.");
             return;
         }
-
         try {
-            final Claims claims = jwtService.extractClaim(refreshTokenFromCookie, c -> c);
+            final Claims claims = jwtService.extractClaim(refreshTokenString, c -> c);
             final String tokenType = claims.get(ClaimConstant.TOKEN_TYPE, String.class);
 
             if (!ClaimConstant.REFRESH_TOKEN.equals(tokenType)) {
-                log.warn("Token trong cookie không phải là refresh token khi logout.");
-                // Dù không phải refresh token, vẫn nên xóa cookie
-            } else {
-                final Long userId = claims.get(ClaimConstant.AUTH_USER_ID, Long.class);
-                if (userId != null) {
-                    UserEntity user = userEntityRepository.findById(userId.intValue()).orElse(null);
-                    if (user != null && refreshTokenFromCookie.equals(user.getRefreshToken())) {
-                        user.setRefreshToken(null); // Xóa refresh token khỏi DB
-                        user.setUpdatedAt(LocalDateTime.now());
-                        userEntityRepository.save(user);
-                        log.info("Đăng xuất thành công và đã xóa refresh token khỏi DB cho user ID: {}", userId);
-                    } else if (user != null) {
-                        log.warn("Refresh token từ cookie không khớp với DB cho user ID: {}. Có thể token đã được refresh hoặc bị thu hồi.", userId);
-                        // Vẫn xóa token hiện tại trong DB của user nếu có để tăng cường bảo mật
-                        if (user.getRefreshToken() != null) {
-                            user.setRefreshToken(null);
-                            user.setUpdatedAt(LocalDateTime.now());
-                            userEntityRepository.save(user);
-                        }
-                    }
+                log.warn("Token in logout request is not a refresh token.");
+                return;
+            }
+            final Integer userIdInt = claims.get(ClaimConstant.AUTH_USER_ID, Integer.class);
+            if (userIdInt != null) {
+                UserEntity user = userEntityRepository.findById(userIdInt).orElse(null); // Không cần UserInfo khi logout
+                if (user != null && refreshTokenString.equals(user.getRefreshToken())) {
+                    user.setRefreshToken(null);
+                    user.setUpdatedAt(LocalDateTime.now());
+                    userEntityRepository.save(user);
+                    log.info("Successfully logged out and invalidated refresh token for user ID: {}", userIdInt);
+                } else if (user != null) {
+                    log.warn("Refresh token from request did not match DB for user ID: {}. Possible token reuse or already invalidated.", userIdInt);
                 } else {
-                    log.warn("Không thể lấy User ID từ refresh token khi logout.");
+                    log.warn("User not found for ID {} during logout.", userIdInt);
                 }
+            } else {
+                log.warn("Could not extract User ID from refresh token during logout.");
             }
         } catch (JwtException e) {
-            log.warn("Refresh token trong cookie không hợp lệ khi logout: {}", e.getMessage());
-            // Token không hợp lệ, không cần làm gì với DB, chỉ xóa cookie
+            log.warn("Invalid refresh token during logout: {}", e.getMessage());
         } catch (Exception e) {
-            log.error("Lỗi không xác định khi xử lý logout từ refresh token cookie: {}", e.getMessage(), e);
-            // Lỗi không mong muốn, vẫn cố gắng xóa cookie
-        } finally {
-            // Luôn xóa cookies phía client khi logout
-            deleteTokenCookie(httpServletResponse, ACCESS_TOKEN_COOKIE_NAME);
-            deleteTokenCookie(httpServletResponse, REFRESH_TOKEN_COOKIE_NAME);
+            log.error("Unexpected error during logout: {}", e.getMessage(), e);
         }
     }
+    @Override
+    @Transactional
+    public void adminResetPassword(AuthDTO.AdminResetPasswordRequest request) {
+        log.info("Yêu cầu đặt lại mật khẩu từ quản trị viên cho email: {}", request.email());
 
-    private Map<String, Object> buildClaimsFromAuthentication(String username, Long userId, List<String> roles) {
-        final Map<String, Object> claims = new LinkedHashMap<>();
-        claims.put(ClaimConstant.AUTH_USER_ID, userId);
-        claims.put(ClaimConstant.AUTH_USER_NAME, username);
-        claims.put(ClaimConstant.AUTH_USER_ROLES, roles);
-        // Không đặt TOKEN_TYPE ở đây nữa, vì JwtService sẽ tự xử lý cho access và refresh
-        return claims;
+        UserEntity user = userEntityRepository.findByEmail(request.email())
+                .orElseThrow(() -> new APIException(ErrorEnum.NOT_FOUND, "Không tìm thấy người dùng với email: " + request.email()));
+
+        String encodedPassword = passwordEncoder.encode(request.newPassword());
+        user.setPassword(encodedPassword);
+        user.setUpdatedAt(LocalDateTime.now());
+        // Vô hiệu hóa refresh token hiện tại của người dùng để tăng bảo mật
+        user.setRefreshToken(null);
+
+        userEntityRepository.save(user);
+
+        log.info("Đã đặt lại mật khẩu thành công cho người dùng với email: {}", request.email());
     }
 
-    private void addTokenCookie(HttpServletResponse response, String cookieName, String token, long maxAgeMs) {
-        Cookie cookie = new Cookie(cookieName, token);
-        cookie.setHttpOnly(true);
-        cookie.setPath("/"); // Cookie có thể truy cập từ mọi path
-        cookie.setMaxAge((int) (maxAgeMs / 1000)); // Chuyển từ ms sang giây
-        // cookie.setSecure(true); // Bỏ comment dòng này khi triển khai trên HTTPS
-        response.addCookie(cookie);
-    }
-
-    private void deleteTokenCookie(HttpServletResponse response, String cookieName) {
-        Cookie cookie = new Cookie(cookieName, null);
-        cookie.setHttpOnly(true);
-        cookie.setPath("/");
-        cookie.setMaxAge(0); // Xóa cookie
-        // cookie.setSecure(true); // Bỏ comment dòng này khi triển khai trên HTTPS
-        response.addCookie(cookie);
-    }
-
-    private String getTokenFromCookie(HttpServletRequest request, String cookieName) {
-        if (request.getCookies() != null) {
-            for (Cookie cookie : request.getCookies()) {
-                if (cookieName.equals(cookie.getName())) {
-                    return cookie.getValue();
-                }
-            }
-        }
-        return null;
-    }
 }

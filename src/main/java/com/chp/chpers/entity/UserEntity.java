@@ -26,7 +26,7 @@ public class UserEntity {
 
     private String username;
 
-    @Column(name = "password", length = 512)
+    @Column(name = "password", length = 1024)
     private String password;
 
     @Column(name = "old_password", length = 512)
@@ -89,4 +89,10 @@ public class UserEntity {
                 .map(UserPermissionEntity::getPermission)
                 .collect(Collectors.toSet());
     }
+
+
+
+
+
+
 }
