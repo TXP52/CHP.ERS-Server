@@ -1,0 +1,5 @@
+package com.chp.chpers.common.constant;
+
+public enum OpEnum {
+    READ, CREATE, UPDATE, DELETE, EXPORT, CUSTOM, APPROVE, REJECT, ASSIGN, UNASSIGN,ARCHIVE, RESTORE, DOWNLOAD, UPLOAD, EXECUTE;
+}

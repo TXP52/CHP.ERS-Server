@@ -1,22 +1,21 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.service.JwtService;
-import io.jsonwebtoken.*;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import io.jsonwebtoken.security.SignatureException;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import java.security.Key;
+import java.time.Duration;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
 @Service
@@ -25,105 +24,103 @@ public class JwtServiceImpl implements JwtService {
 
     @Value("${jwt.secret.key}")
     private String secretKey;
+
     @Value("${jwt.expiration}")
-    private long jwtExpiration;
+    @Setter
+    private String jwtExpiration;
+
     @Value("${jwt.refresh.expiration}")
-    private long refreshExpiration;
+    @Setter
+    private String jwtRefreshExpiration;
 
-    public String extractSubject(String token) {
-        return extractClaim(token, Claims::getSubject);
+    private Key getSigningKey() {
+        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
+        return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        final Claims claims = extractAllClaims(token);
-        return claimsResolver.apply(claims);
-    }
-
-    @Override
-    public String generateToken(Authentication authentication) {
-        return generateToken(new HashMap<>(), authentication);
-    }
-
-    @Override
-    public String generateToken(
-            Map<String, Object> extraClaims,
-            Authentication authentication
-    ) {
-        return buildToken(extraClaims, authentication, TimeUnit.MINUTES.toMillis(jwtExpiration));
-    }
-
-    @Override
-    public String generateToken(
-            String subject, Map<String, Object> extraClaims
-    ) {
-        return buildToken(extraClaims, subject, TimeUnit.MINUTES.toMillis(jwtExpiration));
+    private long parseDuration(String duration) {
+        if (duration.endsWith("ms")) {
+            return Long.parseLong(duration.replace("ms", ""));
+        }
+        if (duration.endsWith("s")) {
+            return Duration.ofSeconds(Long.parseLong(duration.replace("s", ""))).toMillis();
+        }
+        if (duration.endsWith("m")) {
+            return Duration.ofMinutes(Long.parseLong(duration.replace("m", ""))).toMillis();
+        }
+        if (duration.endsWith("h")) {
+            return Duration.ofHours(Long.parseLong(duration.replace("h", ""))).toMillis();
+        }
+        if (duration.endsWith("d")) {
+            return Duration.ofDays(Long.parseLong(duration.replace("d", ""))).toMillis();
+        }
+        return Long.parseLong(duration);
     }
 
     @Override
-    public String generateRefreshToken(
-            Map<String, Object> extraClaims,
-            Authentication authentication
-    ) {
-        return buildToken(extraClaims, authentication, TimeUnit.DAYS.toMillis(refreshExpiration));
-    }
-
-    private String buildToken(
-            Map<String, Object> extraClaims,
-            String subject,
-            long expiration
-    ) {
-        return Jwts
-                .builder()
-                .setClaims(extraClaims)
-                .setSubject(subject)
-                .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + expiration))
-                .signWith(getSignInKey(), SignatureAlgorithm.HS256)
-                .compact();
-    }
-
-    private String buildToken(
-            Map<String, Object> extraClaims,
-            Authentication authentication,
-            long expiration
-    ) {
-        return Jwts
-                .builder()
-                .setClaims(extraClaims)
-                .setSubject(String.valueOf(authentication.getPrincipal()))
-                .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + expiration))
-                .signWith(getSignInKey(), SignatureAlgorithm.HS256)
-                .compact();
-    }
-
-    @Override
-    public boolean isTokenValid(String token, Authentication authentication) {
-        final String email = extractSubject(token);
-        return (email.equals(String.valueOf(authentication.getPrincipal()))) && !isTokenExpired(
-                token);
-    }
-
-    @Override
-    public boolean isTokenExpired(String token) {
-        return extractExpiration(token).before(new Date(System.currentTimeMillis()));
-    }
-
-    private Date extractExpiration(String token) {
-        return extractClaim(token, Claims::getExpiration);
-    }
-
-    private Claims extractAllClaims(String token) {
-        return Jwts
-                .parserBuilder()
-                .setSigningKey(getSignInKey())
+    public Claims extractAllClaims(String token) {
+        return Jwts.parserBuilder()
+                .setSigningKey(getSigningKey())
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
     }
 
-    private Key getSignInKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
-        return Keys.hmacShaKeyFor(keyBytes);
+    @Override
+    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
+        Claims claims = extractAllClaims(token);
+        return claimsResolver.apply(claims);
+    }
+
+    @Override
+    public String extractSubject(String token) {
+        return extractClaim(token, Claims::getSubject);
+    }
+
+    @Override
+    public String generateAccessToken(Map<String, Object> extraClaims, Authentication authentication) {
+        return generateAccessToken(authentication.getName(), extraClaims);
+    }
+
+    @Override
+    public String generateAccessToken(String subject, Map<String, Object> extraClaims) {
+        long expMs = parseDuration(jwtExpiration);
+        return Jwts.builder()
+                .setClaims(extraClaims)
+                .setSubject(subject)
+                .setIssuedAt(new Date())
+                .setExpiration(new Date(System.currentTimeMillis() + expMs))
+                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .compact();
+    }
+
+    @Override
+    public String generateRefreshToken(Map<String, Object> extraClaims, Authentication authentication) {
+        return generateRefreshToken(authentication.getName(), extraClaims);
+    }
+
+    @Override
+    public String generateRefreshToken(String subject, Map<String, Object> extraClaims) {
+        long expMs = parseDuration(jwtRefreshExpiration);
+        return Jwts.builder()
+                .setClaims(extraClaims)
+                .setSubject(subject)
+                .setIssuedAt(new Date())
+                .setExpiration(new Date(System.currentTimeMillis() + expMs))
+                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .compact();
+    }
+
+    @Override
+    public boolean isTokenValid(String token, String subject) {
+        final String tokenSub = extractSubject(token);
+        return tokenSub.equals(subject) && !isTokenExpired(token);
+    }
+
+
+    @Override
+    public boolean isTokenExpired(String token) {
+        return extractClaim(token, Claims::getExpiration)
+                .before(new Date(System.currentTimeMillis()));
     }
 }

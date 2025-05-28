@@ -4,11 +4,13 @@ import com.chp.chpers.dto.authz.AuthzDTO.PermissionDto;
 import com.chp.chpers.dto.authz.AuthzDTO.RoleDto;
 import com.chp.chpers.entity.PermissionEntity;
 import com.chp.chpers.entity.RoleEntity;
+import org.modelmapper.Converter;
 import org.modelmapper.ModelMapper;
-import org.modelmapper.TypeMap;
+import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Configuration
@@ -16,39 +18,45 @@ public class ModelMapperConfig {
 
     @Bean
     public ModelMapper modelMapper() {
-        ModelMapper mapper = new ModelMapper();
+        ModelMapper mm = new ModelMapper();
 
-        /* ===== PermissionEntity -> PermissionDto ===== */
-        TypeMap<PermissionEntity, PermissionDto> permTypeMap =
-                mapper.createTypeMap(PermissionEntity.class, PermissionDto.class);
+        // Cấu hình chung
+        mm.getConfiguration()
+                .setMatchingStrategy(MatchingStrategies.STANDARD)
+                .setFieldMatchingEnabled(true)
+                .setFieldAccessLevel(org.modelmapper.config.Configuration.AccessLevel.PRIVATE)
+                .setSkipNullEnabled(true);
 
-        permTypeMap.setConverter(ctx -> {
+        // Converter: PermissionEntity -> PermissionDto
+        Converter<PermissionEntity, PermissionDto> permissionConverter = ctx -> {
             PermissionEntity src = ctx.getSource();
             return new PermissionDto(
                     src.getId(),
-                    src.getName(),
+                    src.getResource().getCode(),
+                    src.getOperation().name(),
                     src.getDescription(),
-                    src.getParentPermission() != null ? src.getParentPermission().getId() : null
+                    src.getParent() == null ? null : src.getParent().getId()
             );
-        });
+        };
+        mm.typeMap(PermissionEntity.class, PermissionDto.class)
+                .setConverter(permissionConverter);
 
-        /* ===== RoleEntity -> RoleDto ===== */
-        TypeMap<RoleEntity, RoleDto> roleTypeMap =
-                mapper.createTypeMap(RoleEntity.class, RoleDto.class);
-
-        roleTypeMap.setConverter(ctx -> {
+        // Converter: RoleEntity -> RoleDto
+        Converter<RoleEntity, RoleDto> roleConverter = ctx -> {
             RoleEntity src = ctx.getSource();
+            Set<PermissionDto> perms = src.getPermissions().stream()
+                    .map(entity -> mm.map(entity, PermissionDto.class))
+                    .collect(Collectors.toSet());
             return new RoleDto(
                     src.getId(),
                     src.getName(),
                     src.getDescription(),
-                    src.getPermissions() == null ? null :
-                            src.getPermissions().stream()
-                                    .map(p -> mapper.map(p, PermissionDto.class))
-                                    .collect(Collectors.toSet())
+                    perms
             );
-        });
+        };
+        mm.typeMap(RoleEntity.class, RoleDto.class)
+                .setConverter(roleConverter);
 
-        return mapper;
+        return mm;
     }
 }

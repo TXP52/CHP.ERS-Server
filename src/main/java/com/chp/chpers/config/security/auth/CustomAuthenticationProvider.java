@@ -2,47 +2,40 @@ package com.chp.chpers.config.security.auth;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.UserStatusEnum;
-import com.chp.chpers.repository.UserEntityRepository;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.config.security.user.UserDetailsImpl;
 import com.chp.chpers.entity.UserEntity;
-import com.chp.chpers.model.CredentialPayload;
+import com.chp.chpers.repository.UserEntityRepository;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.util.List;
-
-@Slf4j
 @RequiredArgsConstructor
 public class CustomAuthenticationProvider implements AuthenticationProvider {
-    private final UserEntityRepository userEntityRepository;
-    private final PasswordEncoder passwordEncoder;
 
+    private final UserEntityRepository userRepo;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public Authentication authenticate(Authentication authentication)
             throws AuthenticationException {
-        final String username = (String) authentication.getPrincipal();
-        final String password = (String) authentication.getCredentials();
 
-        System.out.println("account: " + username + " password: " + password);
+        String username = authentication.getName();
+        String rawPwd   = authentication.getCredentials().toString();
 
-        final UserEntity user = userEntityRepository.findOneByUsername(username)
-                .orElseThrow(() -> new APIException(ErrorEnum.INVALID_INPUT_COMMON,
-                        "Không tìm thấy thông tin người dùng"));
-        System.out.println("user: " + user);
-
+        UserEntity user = userRepo.findOneByUsername(username)
+                .orElseThrow(() -> new APIException(
+                        ErrorEnum.INVALID_INPUT_COMMON,
+                        "Không tìm thấy người dùng"));
 
         if (Boolean.TRUE.equals(user.getIsDeleted())) {
             throw new APIException(ErrorEnum.INVALID_INPUT_COMMON,
-                    "Người dùng đang bị khóa");
+                    "Tài khoản bị khóa");
         }
-        if (!passwordEncoder.matches(password, user.getPassword())) {
+        if (!passwordEncoder.matches(rawPwd, user.getPassword())) {
             throw new APIException(ErrorEnum.INVALID_INPUT_COMMON,
                     "Mật khẩu không chính xác");
         }
@@ -51,19 +44,25 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
                     "Tài khoản chưa được kích hoạt");
         }
 
-        final CredentialPayload payload = CredentialPayload.builder()
-                .userId(Long.valueOf(user.getId()))
+        // Build UserDetailsImpl with id & roles
+        var authorities = user.getRoles().stream()
+                .map(r -> new org.springframework.security.core.authority.SimpleGrantedAuthority(r.getName()))
+                .toList();
+
+        UserDetailsImpl userDetails = UserDetailsImpl.builder()
+                .id(user.getId())
                 .username(user.getUsername())
+                .password(user.getPassword())
+                .authorities(authorities)
                 .build();
 
-        List<SimpleGrantedAuthority> roles = List.of(new SimpleGrantedAuthority("ROLE_USER"));
-
-        return new UsernamePasswordAuthenticationToken(username, payload, roles);
+        return new UsernamePasswordAuthenticationToken(
+                userDetails, null, userDetails.getAuthorities()
+        );
     }
 
     @Override
-    public boolean supports(Class<?> authentication) {
-        return authentication.equals(UsernamePasswordAuthenticationToken.class);
+    public boolean supports(Class<?> auth) {
+        return UsernamePasswordAuthenticationToken.class.isAssignableFrom(auth);
     }
-
 }

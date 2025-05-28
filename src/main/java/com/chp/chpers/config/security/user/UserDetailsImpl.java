@@ -1,8 +1,8 @@
 package com.chp.chpers.config.security.user;
 
-import com.chp.chpers.common.constant.StatusConstant;
 import com.chp.chpers.common.constant.UserStatusEnum;
 import com.chp.chpers.entity.UserEntity;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.security.core.GrantedAuthority;
@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 
 @Getter
 @Setter
+@Builder
 public class UserDetailsImpl implements UserDetails {
 
     private Integer id;
@@ -26,6 +27,7 @@ public class UserDetailsImpl implements UserDetails {
     private UserStatusEnum status;
     private Collection<? extends GrantedAuthority> authorities;
 
+    // Constructor cho builder pattern
     public UserDetailsImpl(Integer id, String username, String email, String password, 
                           UserStatusEnum status, Collection<? extends GrantedAuthority> authorities) {
         this.id = id;
@@ -35,6 +37,9 @@ public class UserDetailsImpl implements UserDetails {
         this.status = status;
         this.authorities = authorities;
     }
+
+    // Default constructor cho builder
+    public UserDetailsImpl() {}
 
     public static UserDetailsImpl build(UserEntity user) {
         List<GrantedAuthority> authorities = new ArrayList<>();
@@ -62,14 +67,14 @@ public class UserDetailsImpl implements UserDetails {
                 .distinct()
                 .collect(Collectors.toList());
         
-        return new UserDetailsImpl(
-                user.getId(),
-                user.getUsername(),
-                user.getEmail(),
-                user.getPassword(),
-                user.getStatus(),
-                uniqueAuthorities
-        );
+        return UserDetailsImpl.builder()
+                .id(user.getId())
+                .username(user.getUsername())
+                .email(user.getEmail())
+                .password(user.getPassword())
+                .status(user.getStatus())
+                .authorities(uniqueAuthorities)
+                .build();
     }
 
     @Override
