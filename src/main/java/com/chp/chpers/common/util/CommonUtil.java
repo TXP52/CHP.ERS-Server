@@ -11,6 +11,7 @@ import com.chp.chpers.common.exception.APIException;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.time.Duration;
 import java.util.Enumeration;
 import java.util.UUID;
 
@@ -165,4 +166,36 @@ public class CommonUtil {
         }
         return null;
     }
+
+    public static long parseDuration(String duration) {
+        if (duration == null || duration.trim().isEmpty()) {
+            throw new IllegalArgumentException("Duration cannot be null or empty");
+        }
+
+        duration = duration.trim();
+
+        if (duration.endsWith("ms")) {
+            return Long.parseLong(duration.replace("ms", ""));
+        }
+        if (duration.endsWith("s")) {
+            return Duration.ofSeconds(Long.parseLong(duration.replace("s", ""))).toMillis();
+        }
+        if (duration.endsWith("m")) {
+            return Duration.ofMinutes(Long.parseLong(duration.replace("m", ""))).toMillis();
+        }
+        if (duration.endsWith("h")) {
+            return Duration.ofHours(Long.parseLong(duration.replace("h", ""))).toMillis();
+        }
+        if (duration.endsWith("d")) {
+            return Duration.ofDays(Long.parseLong(duration.replace("d", ""))).toMillis();
+        }
+
+        // fallback: assume milliseconds
+        try {
+            return Long.parseLong(duration);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid duration format: " + duration);
+        }
+    }
+
 }

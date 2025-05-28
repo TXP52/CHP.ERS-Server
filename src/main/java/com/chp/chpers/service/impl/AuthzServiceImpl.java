@@ -3,6 +3,7 @@ package com.chp.chpers.service.impl;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.OpEnum;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.config.security.authz.PermissionCacheService;
 import com.chp.chpers.dto.authz.AuthzDTO.*;
 import com.chp.chpers.entity.*;
 import com.chp.chpers.repository.*;
@@ -27,6 +28,8 @@ public class AuthzServiceImpl implements AuthzService {
     private final PermissionEntityRepository permRepo;
     private final ResourceEntityRepository   resourceRepo;
     private final ModelMapper                mapper;
+    private final PermissionCacheService permCache;
+
 
     /* ------------------------------------------------------------------
      *  PERMISSION
@@ -219,6 +222,8 @@ public class AuthzServiceImpl implements AuthzService {
             throw new APIException(ErrorEnum.DUPLICATE_ENTRY, "User đã có role này");
 
         userRepo.save(user);
+        permCache.loadPermissionsForUser(req.userId()); // preload
+
         log.info("Gán role {} cho user {}", role.getName(), user.getUsername());
     }
 
@@ -232,6 +237,8 @@ public class AuthzServiceImpl implements AuthzService {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User không có role này");
 
         userRepo.save(user);
+        permCache.loadPermissionsForUser(req.userId()); // cập nhật cache
+
         log.info("Thu hồi role {} khỏi user {}", role.getName(), user.getUsername());
     }
 

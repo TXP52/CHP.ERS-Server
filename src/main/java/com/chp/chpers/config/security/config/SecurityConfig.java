@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.chp.chpers.service.JwtService;
+import com.chp.chpers.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,9 +14,6 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
-import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
-import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -30,7 +28,7 @@ public class SecurityConfig {
     private final InternalAuthEntryPoint internalAuthEntryPoint;
     private final AuthenticationProvider authenticationProvider;
     private final JwtService jwtService;
-
+    private final SecurityUtils securityUtils; // ✅ Thêm dependency
     private final AuthenticationSuccessHandler jwtSuccessHandler;
 
     private static final String[] AUTH_WHITELIST = {
@@ -45,10 +43,7 @@ public class SecurityConfig {
             "/v3/api-docs/**",
             "/swagger-ui/**",
             "/webjars/swagger-ui/**"
-
     };
-
-
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -76,9 +71,8 @@ public class SecurityConfig {
                         .requestMatchers("/authz/**").authenticated()
                         .anyRequest().authenticated()
                 )
-                // ✅ THÊM DÒNG NÀY:
-                .addFilterBefore(new JwtValidatingFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // ✅ THÊM STATELESS
+                .addFilterBefore(new JwtValidatingFilter(jwtService, securityUtils), UsernamePasswordAuthenticationFilter.class)
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .oauth2Login(oauth -> oauth
                         .successHandler(jwtSuccessHandler)
                 )

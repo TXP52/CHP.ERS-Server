@@ -1,8 +1,9 @@
 package com.chp.chpers.controller;
 
 import com.chp.chpers.common.dto.APIResponse;
-import com.chp.chpers.common.constant.OpEnum;
-import com.chp.chpers.config.security.authz.CheckPermission;
+import com.chp.chpers.config.security.authz.annotations.resources.PermissionPermissions;
+import com.chp.chpers.config.security.authz.annotations.resources.RolePermissions;
+import com.chp.chpers.config.security.authz.annotations.resources.UserPermissions;
 import com.chp.chpers.dto.authz.AuthzDTO.*;
 import com.chp.chpers.service.AuthzService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,7 +28,7 @@ public class AuthzController {
      * ------------------------------------------------------------------ */
     @PostMapping("/permissions")
     @Operation(summary = "Tạo mới quyền")
-    @CheckPermission(resource = "PERMISSION",  op = OpEnum.CREATE)
+    @PermissionPermissions.CanCreate
     public ResponseEntity<APIResponse<PermissionDto>> createPermission(
             @Valid @RequestBody CreatePermissionRequest request) {
         return APIResponse.build(authzService.createPermission(request));
@@ -35,7 +36,7 @@ public class AuthzController {
 
     @PutMapping("/permissions")
     @Operation(summary = "Cập nhật quyền")
-    @CheckPermission(resource = "PERMISSION",  op = OpEnum.UPDATE)
+    @PermissionPermissions.CanUpdate
     public ResponseEntity<APIResponse<PermissionDto>> updatePermission(
             @Valid @RequestBody UpdatePermissionRequest request) {
         return APIResponse.build(authzService.updatePermission(request));
@@ -43,7 +44,7 @@ public class AuthzController {
 
     @DeleteMapping("/permissions/{id}")
     @Operation(summary = "Xóa quyền")
-    @CheckPermission(resource = "PERMISSION",  op = OpEnum.DELETE)
+    @PermissionPermissions.CanDelete
     public ResponseEntity<APIResponse<Void>> deletePermission(@PathVariable Integer id) {
         authzService.deletePermission(id);
         return APIResponse.<Void>build(null);
@@ -51,14 +52,14 @@ public class AuthzController {
 
     @GetMapping("/permissions/{id}")
     @Operation(summary = "Lấy thông tin quyền")
-    @CheckPermission(resource = "PERMISSION",  op = OpEnum.READ)
+    @PermissionPermissions.CanRead
     public ResponseEntity<APIResponse<PermissionDto>> getPermission(@PathVariable Integer id) {
         return APIResponse.build(authzService.getPermission(id));
     }
 
     @GetMapping("/permissions")
     @Operation(summary = "Danh sách tất cả quyền")
-    @CheckPermission(resource = "PERMISSION",  op = OpEnum.READ)
+    @PermissionPermissions.CanRead
     public ResponseEntity<APIResponse<List<PermissionDto>>> getAllPermissions() {
         return APIResponse.build(authzService.getAllPermissions());
     }
@@ -68,7 +69,7 @@ public class AuthzController {
      * ------------------------------------------------------------------ */
     @PostMapping("/roles")
     @Operation(summary = "Tạo vai trò mới")
-    @CheckPermission(resource = "ROLE",        op = OpEnum.CREATE)
+    @RolePermissions.CanCreate
     public ResponseEntity<APIResponse<RoleDto>> createRole(
             @Valid @RequestBody CreateRoleRequest request) {
         return APIResponse.build(authzService.createRole(request));
@@ -76,7 +77,7 @@ public class AuthzController {
 
     @PutMapping("/roles")
     @Operation(summary = "Cập nhật vai trò")
-    @CheckPermission(resource = "ROLE",        op = OpEnum.UPDATE)
+    @RolePermissions.CanUpdate
     public ResponseEntity<APIResponse<RoleDto>> updateRole(
             @Valid @RequestBody UpdateRoleRequest request) {
         return APIResponse.build(authzService.updateRole(request));
@@ -84,7 +85,7 @@ public class AuthzController {
 
     @DeleteMapping("/roles/{id}")
     @Operation(summary = "Xóa vai trò")
-    @CheckPermission(resource = "ROLE",        op = OpEnum.DELETE)
+    @RolePermissions.CanDelete
     public ResponseEntity<APIResponse<Void>> deleteRole(@PathVariable Integer id) {
         authzService.deleteRole(id);
         return APIResponse.<Void>build(null);
@@ -92,21 +93,21 @@ public class AuthzController {
 
     @GetMapping("/roles/{id}")
     @Operation(summary = "Lấy thông tin vai trò")
-    @CheckPermission(resource = "ROLE",        op = OpEnum.READ)
+    @RolePermissions.CanRead
     public ResponseEntity<APIResponse<RoleDto>> getRole(@PathVariable Integer id) {
         return APIResponse.build(authzService.getRole(id));
     }
 
     @GetMapping("/roles")
     @Operation(summary = "Danh sách tất cả vai trò")
-    @CheckPermission(resource = "ROLE",        op = OpEnum.READ)
+    @RolePermissions.CanRead
     public ResponseEntity<APIResponse<List<RoleDto>>> getAllRoles() {
         return APIResponse.build(authzService.getAllRoles());
     }
 
     @PostMapping("/roles/{roleId}/permissions")
     @Operation(summary = "Thêm quyền vào vai trò")
-    @CheckPermission(resource = "ROLE",        op = OpEnum.UPDATE)
+    @RolePermissions.CanAssign
     public ResponseEntity<APIResponse<Void>> addPermissionsToRole(
             @PathVariable Integer roleId,
             @RequestBody List<Integer> permissionIds) {
@@ -115,11 +116,11 @@ public class AuthzController {
     }
 
     /* ------------------------------------------------------------------
-     *  USER-ROLE / USER-PERMISSION ASSIGNMENT
+     *  USER ↔ ROLE / PERMISSION ASSIGNMENTS  (resource = "USER")
      * ------------------------------------------------------------------ */
     @PostMapping("/users/roles")
     @Operation(summary = "Gán vai trò cho người dùng")
-    @CheckPermission(resource = "USER_ROLE",   op = OpEnum.CREATE)
+    @UserPermissions.CanAssignRole
     public ResponseEntity<APIResponse<Void>> assignRole(
             @Valid @RequestBody AssignRoleRequest request) {
         authzService.assignRole(request);
@@ -127,8 +128,8 @@ public class AuthzController {
     }
 
     @DeleteMapping("/users/roles")
-    @Operation(summary = "Thu hồi vai trò")
-    @CheckPermission(resource = "USER_ROLE",   op = OpEnum.DELETE)
+    @Operation(summary = "Thu hồi vai trò của người dùng")
+    @UserPermissions.CanUnassignRole
     public ResponseEntity<APIResponse<Void>> revokeRole(
             @Valid @RequestBody RevokeRoleRequest request) {
         authzService.revokeRole(request);
@@ -136,8 +137,8 @@ public class AuthzController {
     }
 
     @PostMapping("/users/permissions")
-    @Operation(summary = "Gán quyền cho người dùng")
-    @CheckPermission(resource = "USER_PERMISSION", op = OpEnum.CREATE)
+    @Operation(summary = "Gán quyền trực tiếp cho người dùng")
+    @UserPermissions.CanAssignPermission
     public ResponseEntity<APIResponse<Void>> assignPermission(
             @Valid @RequestBody AssignPermissionRequest request) {
         authzService.assignPermission(request);
@@ -145,8 +146,8 @@ public class AuthzController {
     }
 
     @DeleteMapping("/users/permissions")
-    @Operation(summary = "Thu hồi quyền từ người dùng")
-    @CheckPermission(resource = "USER_PERMISSION", op = OpEnum.DELETE)
+    @Operation(summary = "Thu hồi quyền trực tiếp của người dùng")
+    @UserPermissions.CanUnassignPermission
     public ResponseEntity<APIResponse<Void>> revokePermission(
             @Valid @RequestBody RevokePermissionRequest request) {
         authzService.revokePermission(request);
@@ -154,16 +155,16 @@ public class AuthzController {
     }
 
     @GetMapping("/users/{userId}/permissions")
-    @Operation(summary = "Quyền của người dùng")
-    @CheckPermission(resource = "USER_PERMISSION", op = OpEnum.READ)
+    @Operation(summary = "Lấy danh sách quyền của người dùng")
+    @UserPermissions.CanRead
     public ResponseEntity<APIResponse<List<PermissionDto>>> getUserPermissions(
             @PathVariable Integer userId) {
         return APIResponse.build(authzService.getUserPermissions(userId));
     }
 
     @GetMapping("/users/{userId}/roles")
-    @Operation(summary = "Vai trò của người dùng")
-    @CheckPermission(resource = "USER_ROLE",   op = OpEnum.READ)
+    @Operation(summary = "Lấy danh sách vai trò của người dùng")
+    @UserPermissions.CanRead
     public ResponseEntity<APIResponse<List<RoleDto>>> getUserRoles(
             @PathVariable Integer userId) {
         return APIResponse.build(authzService.getUserRoles(userId));

@@ -2,11 +2,13 @@ package com.chp.chpers.repository;
 
 import com.chp.chpers.common.constant.OpEnum;
 import com.chp.chpers.entity.PermissionEntity;
+import com.chp.chpers.entity.UserPermissionEntity;
 import org.springframework.data.repository.query.Param;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface PermissionEntityRepository extends JpaRepository<PermissionEntity, Integer> {
@@ -32,4 +34,50 @@ public interface PermissionEntityRepository extends JpaRepository<PermissionEnti
     """)
     boolean existsByResourceAndOp(@Param("res") String resource,
                                   @Param("op")  OpEnum operation);
+
+    @Deprecated
+    @Query("""
+        SELECT DISTINCT p FROM PermissionEntity p
+        LEFT JOIN p.roles r
+        LEFT JOIN r.users u1
+        LEFT JOIN p.userPermissions up
+        LEFT JOIN up.user u2
+        WHERE u1.id = :userId OR u2.id = :userId
+        """)
+    List<PermissionEntity> findAllByUserId(@Param("userId") Integer userId);
+
+    /**
+     * Tìm permissions của user qua roles
+     */
+    @Query("""
+        SELECT DISTINCT p FROM PermissionEntity p
+        INNER JOIN p.roles r
+        INNER JOIN r.users u
+        WHERE u.id = :userId
+        """)
+    List<PermissionEntity> findAllByUserIdThroughRoles(@Param("userId") Integer userId);
+
+    /**
+     * Tìm permissions trực tiếp của user (có thể có expiration)
+     */
+    @Query("""
+        SELECT up FROM UserPermissionEntity up
+        INNER JOIN FETCH up.permission p
+        INNER JOIN FETCH p.resource
+        WHERE up.user.id = :userId
+        """)
+    List<UserPermissionEntity> findAllDirectByUserId(@Param("userId") Integer userId);
+
+    /**
+     * Tìm permission theo resource và operation
+     */
+    @Query("""
+        SELECT p FROM PermissionEntity p
+        INNER JOIN p.resource r
+        WHERE r.code = :resourceCode AND p.operation = :operation
+        """)
+    PermissionEntity findByResourceCodeAndOperation(@Param("resourceCode") String resourceCode,
+                                                    @Param("operation") com.chp.chpers.common.constant.OpEnum operation);
+
+
 }
