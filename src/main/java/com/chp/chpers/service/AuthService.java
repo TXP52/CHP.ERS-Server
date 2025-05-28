@@ -12,4 +12,7 @@ public interface AuthService {
 
     void adminResetPassword(AuthDTO.AdminResetPasswordRequest request);
 
+    AuthDTO.LoginResponse googleLogin(AuthDTO.GoogleLoginRequest request);
+
+
 }

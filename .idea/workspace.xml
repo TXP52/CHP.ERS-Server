@@ -4,8 +4,18 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="chore: update Google OAuth2 redirect URI for deployment; comment out local redirect URI">
+    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="chore: update database connection URL and Google OAuth2 client ID configuration">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/pom.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/common/handler/CustomExceptionHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/common/handler/CustomExceptionHandler.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/common/handler/JwtSuccessHandler.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/config/SecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/config/SecurityConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/AuthController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/AuthController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/auth/AuthDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/auth/AuthDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/UserEntityRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/UserEntityRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/AuthService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/AuthService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/application.properties" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -386,7 +396,15 @@
       <option name="project" value="LOCAL" />
       <updated>1748427459321</updated>
     </task>
-    <option name="localTasksCounter" value="29" />
+    <task id="LOCAL-00029" summary="chore: update database connection URL and Google OAuth2 client ID configuration">
+      <option name="closed" value="true" />
+      <created>1748429635992</created>
+      <option name="number" value="00029" />
+      <option name="presentableId" value="LOCAL-00029" />
+      <option name="project" value="LOCAL" />
+      <updated>1748429635992</updated>
+    </task>
+    <option name="localTasksCounter" value="30" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -404,7 +422,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="chore: remove unused constants and configuration properties&#10;&#10;Deleted obsolete classes (ExtractConstant, FptAIIDConstant, QuestionTypeEnum) and removed unused properties from application.properties. Also updated dependencies in pom.xml to add OAuth2 client starter." />
     <MESSAGE value="feat: implement Google OAuth2 login integration&#10;&#10;Added Google OAuth2 configuration in application.properties and created GoogleOAuth2UserService for OAuth2 user management. Updated SecurityConfig to support OAuth2 login and introduced JwtSuccessHandler for token handling upon successful authentication." />
     <MESSAGE value="feat: implement Google OAuth2 login integration&#10;&#10;Added Google OAuth2 configuration in application.properties, created GoogleOAuth2UserService for user management, and updated SecurityConfig to support OAuth2 login. Introduced JwtSuccessHandler for token handling upon successful authentication. Added a new endpoint for Google login in AuthController." />
     <MESSAGE value="feat: add Google login endpoint and update OAuth2 configuration&#10;&#10;- Introduced a new endpoint for Google login in AuthController.&#10;- Updated SecurityConfig to permit access to the new Google login endpoint.&#10;- Adjusted redirect URI in application.properties for local development." />
@@ -429,7 +446,8 @@
     <MESSAGE value="feat: add ModelMapper and permission management classes; enhance security with CheckPermission annotation" />
     <MESSAGE value="feat: implement permission management with annotations; add caching for user permissions" />
     <MESSAGE value="chore: update Google OAuth2 redirect URI for deployment; comment out local redirect URI" />
-    <option name="LAST_COMMIT_MESSAGE" value="chore: update Google OAuth2 redirect URI for deployment; comment out local redirect URI" />
+    <MESSAGE value="chore: update database connection URL and Google OAuth2 client ID configuration" />
+    <option name="LAST_COMMIT_MESSAGE" value="chore: update database connection URL and Google OAuth2 client ID configuration" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />

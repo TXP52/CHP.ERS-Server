@@ -10,6 +10,12 @@ public class AuthDTO {
             @NotBlank String password
     ) {}
 
+    public record GoogleLoginRequest(
+            @NotBlank(message = "Google ID token không được để trống")
+            String token
+    ) {}
+
+
     // LoginResponse đã bao gồm các trường id, email, avatarUrl từ lần trước
     public static record LoginResponse(
             @NotBlank String accessToken,

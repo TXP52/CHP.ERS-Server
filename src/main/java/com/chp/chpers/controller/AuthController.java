@@ -40,11 +40,13 @@ public class AuthController {
         return APIResponse.build("Đăng xuất thành công");
     }
 
-    @GetMapping("google")
-    public void googleLogin(HttpServletResponse res) throws IOException {
-        // Logic này không thay đổi, vì nó là redirect sang Google OAuth2
-        res.sendRedirect("/oauth2/authorization/google");
+    @PostMapping("google")
+    public ResponseEntity<APIResponse<AuthDTO.LoginResponse>> googleLogin(
+            @Valid @RequestBody AuthDTO.GoogleLoginRequest req) {
+        AuthDTO.LoginResponse response = authService.googleLogin(req);
+        return APIResponse.build(response);
     }
+
     @PostMapping("/reset-password")
     public ResponseEntity<APIResponse<String>> resetPassword(
             @Valid @RequestBody AuthDTO.AdminResetPasswordRequest request) {
