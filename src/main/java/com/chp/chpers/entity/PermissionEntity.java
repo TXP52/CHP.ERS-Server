@@ -1,10 +1,8 @@
 package com.chp.chpers.entity;
 
+import com.chp.chpers.common.constant.OpEnum;
 import jakarta.persistence.*;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.proxy.HibernateProxy;
 
 import java.util.HashSet;
@@ -12,33 +10,72 @@ import java.util.Objects;
 import java.util.Set;
 
 @Entity
-@Table(name = "permissions")
+@Table(
+        name = "permissions",
+        uniqueConstraints = {
+                // Giữ khoá duy nhất cũ để code legacy vẫn lookup theo name
+                @UniqueConstraint(name = "uk_permission_name", columnNames = { "name" }),
+                // Khoá duy nhất mới: mỗi (resource, operation) chỉ xuất hiện 1 lần
+                @UniqueConstraint(
+                        name = "uk_permission_resource_operation",
+                        columnNames = { "resource_id", "operation" }
+                )
+        }
+)
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class PermissionEntity {
-    
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @EqualsAndHashCode.Include
     private Integer id;
 
-    @Column(unique = true, nullable = false)
-    private String name;
+    /** Chuỗi quyền legacy, tự sinh từ resource + operation - KHÔNG cập nhật tay */
+    @Column(nullable = false, length = 100, updatable = false)
+    private String name;               // Ví dụ "PROJECT:UPDATE"
 
+    @Column(length = 255)
     private String description;
+
+    /* ==== Mô hình mới (resource / operation) ==== */
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "resource_id")
+    private ResourceEntity resource;   // Ví dụ "PROJECT"
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private OpEnum operation;          // READ | CREATE | UPDATE | DELETE | EXPORT | CUSTOM
+
+    /* ==== Phân cấp permission (nếu dùng) ==== */
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_id")
-    private PermissionEntity parentPermission;
+    private PermissionEntity parent;   // Quyền cha (có thể null)
 
-    @OneToMany(mappedBy = "parentPermission", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private Set<PermissionEntity> childPermissions = new HashSet<>();
+    @OneToMany(mappedBy = "parent")
+    private Set<PermissionEntity> children = new HashSet<>();
 
-    @ManyToMany(mappedBy = "permissions", fetch = FetchType.LAZY)
+    /* ==== Quan hệ với Role & User ==== */
+
+    @ManyToMany(mappedBy = "permissions")
     private Set<RoleEntity> roles = new HashSet<>();
 
-    // Custom toString để tránh lazy loading
+    @OneToMany(mappedBy = "permission", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<UserPermissionEntity> userPermissions = new HashSet<>();
+
+    /* ==== Tính lại trường name trước khi insert/update ==== */
+
+    @PrePersist
+    @PreUpdate
+    private void computeName() {
+        if (resource != null && operation != null) {
+            this.name = resource.getCode() + ":" + operation.name();
+        }
+    }
     @Override
     public String toString() {
         return "PermissionEntity{" +

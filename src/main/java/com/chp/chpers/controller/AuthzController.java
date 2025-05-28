@@ -1,6 +1,8 @@
 package com.chp.chpers.controller;
 
 import com.chp.chpers.common.dto.APIResponse;
+import com.chp.chpers.common.constant.OpEnum;
+import com.chp.chpers.config.security.authz.CheckPermission;
 import com.chp.chpers.dto.authz.AuthzDTO.*;
 import com.chp.chpers.service.AuthzService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -8,7 +10,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,10 +22,12 @@ public class AuthzController {
 
     private final AuthzService authzService;
 
-    // ===== Quản lý quyền (Permission) =====
+    /* ------------------------------------------------------------------
+     *  PERMISSION MANAGEMENT  (resource = "PERMISSION")
+     * ------------------------------------------------------------------ */
     @PostMapping("/permissions")
     @Operation(summary = "Tạo mới quyền")
-    @PreAuthorize("hasAuthority('PERMISSION_MANAGE')")
+    @CheckPermission(resource = "PERMISSION",  op = OpEnum.CREATE)
     public ResponseEntity<APIResponse<PermissionDto>> createPermission(
             @Valid @RequestBody CreatePermissionRequest request) {
         return APIResponse.build(authzService.createPermission(request));
@@ -32,7 +35,7 @@ public class AuthzController {
 
     @PutMapping("/permissions")
     @Operation(summary = "Cập nhật quyền")
-    @PreAuthorize("hasAuthority('PERMISSION_MANAGE')")
+    @CheckPermission(resource = "PERMISSION",  op = OpEnum.UPDATE)
     public ResponseEntity<APIResponse<PermissionDto>> updatePermission(
             @Valid @RequestBody UpdatePermissionRequest request) {
         return APIResponse.build(authzService.updatePermission(request));
@@ -40,7 +43,7 @@ public class AuthzController {
 
     @DeleteMapping("/permissions/{id}")
     @Operation(summary = "Xóa quyền")
-    @PreAuthorize("hasAuthority('PERMISSION_MANAGE')")
+    @CheckPermission(resource = "PERMISSION",  op = OpEnum.DELETE)
     public ResponseEntity<APIResponse<Void>> deletePermission(@PathVariable Integer id) {
         authzService.deletePermission(id);
         return APIResponse.<Void>build(null);
@@ -48,22 +51,24 @@ public class AuthzController {
 
     @GetMapping("/permissions/{id}")
     @Operation(summary = "Lấy thông tin quyền")
-    @PreAuthorize("hasAuthority('PERMISSION_MANAGE')")
+    @CheckPermission(resource = "PERMISSION",  op = OpEnum.READ)
     public ResponseEntity<APIResponse<PermissionDto>> getPermission(@PathVariable Integer id) {
         return APIResponse.build(authzService.getPermission(id));
     }
 
     @GetMapping("/permissions")
     @Operation(summary = "Danh sách tất cả quyền")
-    @PreAuthorize("hasAuthority('PERMISSION_MANAGE')")
+    @CheckPermission(resource = "PERMISSION",  op = OpEnum.READ)
     public ResponseEntity<APIResponse<List<PermissionDto>>> getAllPermissions() {
         return APIResponse.build(authzService.getAllPermissions());
     }
 
-    // ===== Quản lý vai trò (Role) =====
+    /* ------------------------------------------------------------------
+     *  ROLE MANAGEMENT  (resource = "ROLE")
+     * ------------------------------------------------------------------ */
     @PostMapping("/roles")
     @Operation(summary = "Tạo vai trò mới")
-    @PreAuthorize("hasAuthority('ROLE_MANAGE')")
+    @CheckPermission(resource = "ROLE",        op = OpEnum.CREATE)
     public ResponseEntity<APIResponse<RoleDto>> createRole(
             @Valid @RequestBody CreateRoleRequest request) {
         return APIResponse.build(authzService.createRole(request));
@@ -71,7 +76,7 @@ public class AuthzController {
 
     @PutMapping("/roles")
     @Operation(summary = "Cập nhật vai trò")
-    @PreAuthorize("hasAuthority('ROLE_MANAGE')")
+    @CheckPermission(resource = "ROLE",        op = OpEnum.UPDATE)
     public ResponseEntity<APIResponse<RoleDto>> updateRole(
             @Valid @RequestBody UpdateRoleRequest request) {
         return APIResponse.build(authzService.updateRole(request));
@@ -79,7 +84,7 @@ public class AuthzController {
 
     @DeleteMapping("/roles/{id}")
     @Operation(summary = "Xóa vai trò")
-    @PreAuthorize("hasAuthority('ROLE_MANAGE')")
+    @CheckPermission(resource = "ROLE",        op = OpEnum.DELETE)
     public ResponseEntity<APIResponse<Void>> deleteRole(@PathVariable Integer id) {
         authzService.deleteRole(id);
         return APIResponse.<Void>build(null);
@@ -87,21 +92,21 @@ public class AuthzController {
 
     @GetMapping("/roles/{id}")
     @Operation(summary = "Lấy thông tin vai trò")
-    @PreAuthorize("hasAuthority('ROLE_MANAGE')")
+    @CheckPermission(resource = "ROLE",        op = OpEnum.READ)
     public ResponseEntity<APIResponse<RoleDto>> getRole(@PathVariable Integer id) {
         return APIResponse.build(authzService.getRole(id));
     }
 
     @GetMapping("/roles")
     @Operation(summary = "Danh sách tất cả vai trò")
-    @PreAuthorize("hasAuthority('ROLE_MANAGE')")
+    @CheckPermission(resource = "ROLE",        op = OpEnum.READ)
     public ResponseEntity<APIResponse<List<RoleDto>>> getAllRoles() {
         return APIResponse.build(authzService.getAllRoles());
     }
 
     @PostMapping("/roles/{roleId}/permissions")
     @Operation(summary = "Thêm quyền vào vai trò")
-    @PreAuthorize("hasAuthority('ROLE_MANAGE')")
+    @CheckPermission(resource = "ROLE",        op = OpEnum.UPDATE)
     public ResponseEntity<APIResponse<Void>> addPermissionsToRole(
             @PathVariable Integer roleId,
             @RequestBody List<Integer> permissionIds) {
@@ -109,10 +114,12 @@ public class AuthzController {
         return APIResponse.<Void>build(null);
     }
 
-    // ===== Phân quyền người dùng =====
+    /* ------------------------------------------------------------------
+     *  USER-ROLE / USER-PERMISSION ASSIGNMENT
+     * ------------------------------------------------------------------ */
     @PostMapping("/users/roles")
     @Operation(summary = "Gán vai trò cho người dùng")
-    @PreAuthorize("hasAuthority('ROLE_MANAGE')")
+    @CheckPermission(resource = "USER_ROLE",   op = OpEnum.CREATE)
     public ResponseEntity<APIResponse<Void>> assignRole(
             @Valid @RequestBody AssignRoleRequest request) {
         authzService.assignRole(request);
@@ -121,7 +128,7 @@ public class AuthzController {
 
     @DeleteMapping("/users/roles")
     @Operation(summary = "Thu hồi vai trò")
-    @PreAuthorize("hasAuthority('ROLE_MANAGE')")
+    @CheckPermission(resource = "USER_ROLE",   op = OpEnum.DELETE)
     public ResponseEntity<APIResponse<Void>> revokeRole(
             @Valid @RequestBody RevokeRoleRequest request) {
         authzService.revokeRole(request);
@@ -130,7 +137,7 @@ public class AuthzController {
 
     @PostMapping("/users/permissions")
     @Operation(summary = "Gán quyền cho người dùng")
-    @PreAuthorize("hasAuthority('PERMISSION_MANAGE')")
+    @CheckPermission(resource = "USER_PERMISSION", op = OpEnum.CREATE)
     public ResponseEntity<APIResponse<Void>> assignPermission(
             @Valid @RequestBody AssignPermissionRequest request) {
         authzService.assignPermission(request);
@@ -139,7 +146,7 @@ public class AuthzController {
 
     @DeleteMapping("/users/permissions")
     @Operation(summary = "Thu hồi quyền từ người dùng")
-    @PreAuthorize("hasAuthority('PERMISSION_MANAGE')")
+    @CheckPermission(resource = "USER_PERMISSION", op = OpEnum.DELETE)
     public ResponseEntity<APIResponse<Void>> revokePermission(
             @Valid @RequestBody RevokePermissionRequest request) {
         authzService.revokePermission(request);
@@ -148,7 +155,7 @@ public class AuthzController {
 
     @GetMapping("/users/{userId}/permissions")
     @Operation(summary = "Quyền của người dùng")
-    @PreAuthorize("hasAuthority('PERMISSION_MANAGE')")
+    @CheckPermission(resource = "USER_PERMISSION", op = OpEnum.READ)
     public ResponseEntity<APIResponse<List<PermissionDto>>> getUserPermissions(
             @PathVariable Integer userId) {
         return APIResponse.build(authzService.getUserPermissions(userId));
@@ -156,7 +163,7 @@ public class AuthzController {
 
     @GetMapping("/users/{userId}/roles")
     @Operation(summary = "Vai trò của người dùng")
-    @PreAuthorize("hasAuthority('ROLE_MANAGE')")
+    @CheckPermission(resource = "USER_ROLE",   op = OpEnum.READ)
     public ResponseEntity<APIResponse<List<RoleDto>>> getUserRoles(
             @PathVariable Integer userId) {
         return APIResponse.build(authzService.getUserRoles(userId));

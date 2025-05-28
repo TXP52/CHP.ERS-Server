@@ -1,5 +1,6 @@
 package com.chp.chpers.dto.authz;
 
+import com.chp.chpers.common.constant.OpEnum;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -9,32 +10,32 @@ import java.util.Set;
 
 public class AuthzDTO {
 
-    // Permission DTOs
+    /* ---------- Permission DTO ---------- */
     public record PermissionDto(
             Integer id,
-            String name,
+            String resource,          // NEW
+            String operation,         // NEW (READ/UPDATE/…)
             String description,
             Integer parentId
     ) {}
 
     public record CreatePermissionRequest(
-            @NotBlank(message = "Tên quyền không được để trống")
-            @Size(max = 50, message = "Tên quyền không quá 50 ký tự")
-            String name,
+            @NotBlank(message = "Mã tài nguyên không được trống")
+            @Size(max = 50)
+            String resourceCode,      // PROJECT / ROLE / …
 
-            @Size(max = 255, message = "Mô tả không quá 255 ký tự")
+            @NotNull
+            OpEnum operation,         // READ / CREATE …
+
+            @Size(max = 255)
             String description,
 
             Integer parentId
     ) {}
 
     public record UpdatePermissionRequest(
-            @NotNull(message = "ID quyền không được để trống")
-            Integer id,
-
-            @Size(max = 255, message = "Mô tả không quá 255 ký tự")
-            String description,
-
+            @NotNull Integer id,
+            @Size(max = 255) String description,
             Integer parentId
     ) {}
 

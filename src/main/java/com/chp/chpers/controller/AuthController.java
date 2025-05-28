@@ -51,6 +51,7 @@ public class AuthController {
         authService.adminResetPassword(request);
         APIResponse<String> response = new APIResponse<>();
         response.setMessage("Đặt lại mật khẩu thành công cho người dùng: " + request.email());
+        response.setSuccess(true);
         return ResponseEntity.ok(response);
     }
 
