@@ -8,7 +8,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.access.expression.method.MethodSecurityExpressionHandler;
 
 @Configuration
-@EnableMethodSecurity   // bật @PreAuthorize / @PostAuthorize / @Secured / @RolesAllowed
+@EnableMethodSecurity(prePostEnabled = true, securedEnabled = true, jsr250Enabled = true)
 @RequiredArgsConstructor
 public class MethodSecurityConfig {
 
@@ -16,8 +16,8 @@ public class MethodSecurityConfig {
 
     @Bean
     MethodSecurityExpressionHandler methodSecurityExpressionHandler() {
-        DefaultMethodSecurityExpressionHandler h = new DefaultMethodSecurityExpressionHandler();
-        h.setPermissionEvaluator(evaluator);
-        return h;
+        DefaultMethodSecurityExpressionHandler handler = new DefaultMethodSecurityExpressionHandler();
+        handler.setPermissionEvaluator(evaluator);
+        return handler;
     }
 }

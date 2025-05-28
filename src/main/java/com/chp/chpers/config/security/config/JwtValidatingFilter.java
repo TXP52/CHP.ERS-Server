@@ -31,16 +31,25 @@ public class JwtValidatingFilter extends OncePerRequestFilter {
         if (StringUtils.isNotBlank(headerAuthorization) && StringUtils.startsWithIgnoreCase(
                 headerAuthorization, AuthConstant.BEARER)) {
             final String jwtToken = headerAuthorization.substring(AuthConstant.BEARER.length());
-            final Claims claims = jwtService.extractClaim(jwtToken, c -> c);
 
-            final String tokenType = claims.get(ClaimConstant.TOKEN_TYPE, String.class);
-            if (!ClaimConstant.ACCESS_TOKEN.equals(tokenType)) {
-                filterChain.doFilter(request, response);
+            try {
+                final Claims claims = jwtService.extractClaim(jwtToken, c -> c);
+
+                final String tokenType = claims.get(ClaimConstant.TOKEN_TYPE, String.class);
+                if (!ClaimConstant.ACCESS_TOKEN.equals(tokenType)) {
+                    log.warn("Invalid token type: {}", tokenType);
+                    filterChain.doFilter(request, response);
+                    return; // ✅ THÊM RETURN
+                }
+
+                SecurityUtils.authenticateFromClaimsJWT(claims);
+            } catch (Exception e) {
+                log.error("JWT validation failed", e);
+                // Không set authentication, để Spring Security từ chối
             }
-
-            SecurityUtils.authenticateFromClaimsJWT(claims);
         }
 
         filterChain.doFilter(request, response);
     }
+
 }
