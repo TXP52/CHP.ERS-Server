@@ -4,23 +4,15 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: enhance authentication logic with user status validation and password verification">
+    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="chore: remove commented-out Redis configuration from application properties">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/pom.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/AuthzPermissionEvaluator.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/AuthzPermissionEvaluator.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/MethodSecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/MethodSecurityConfig.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/config/CacheConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/config/CacheConfig.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/config/JwtValidatingFilter.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/config/JwtValidatingFilter.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/config/SecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/config/SecurityConfig.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/user/CustomUserDetailsService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/user/CustomUserDetailsService.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/user/UserDetailsImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/user/UserDetailsImpl.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/AuthzController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/AuthzController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/PermissionEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/PermissionEntity.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/RoleEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/RoleEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/AuthzProperties.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/AuditLogEntity.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/CertificateEntity.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/HttpTraceEntity.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/PermissionAuditLogEntity.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserCertificateEntity.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserEntity.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/UserEntityRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/UserEntityRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/util/SecurityUtils.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/util/SecurityUtils.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/application.properties" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -345,7 +337,31 @@
       <option name="project" value="LOCAL" />
       <updated>1748355456740</updated>
     </task>
-    <option name="localTasksCounter" value="22" />
+    <task id="LOCAL-00022" summary="fix: remove unnecessary prepareThreshold parameter from PostgreSQL datasource URL to deploy">
+      <option name="closed" value="true" />
+      <created>1748412597339</created>
+      <option name="number" value="00022" />
+      <option name="presentableId" value="LOCAL-00022" />
+      <option name="project" value="LOCAL" />
+      <updated>1748412597339</updated>
+    </task>
+    <task id="LOCAL-00023" summary="chore: comment out debug logging for Spring Security in application properties">
+      <option name="closed" value="true" />
+      <created>1748412737088</created>
+      <option name="number" value="00023" />
+      <option name="presentableId" value="LOCAL-00023" />
+      <option name="project" value="LOCAL" />
+      <updated>1748412737088</updated>
+    </task>
+    <task id="LOCAL-00024" summary="chore: remove commented-out Redis configuration from application properties">
+      <option name="closed" value="true" />
+      <created>1748412787321</created>
+      <option name="number" value="00024" />
+      <option name="presentableId" value="LOCAL-00024" />
+      <option name="project" value="LOCAL" />
+      <updated>1748412787321</updated>
+    </task>
+    <option name="localTasksCounter" value="25" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -363,7 +379,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="feat: add code base" />
     <MESSAGE value="test" />
     <MESSAGE value="feat: add new entity classes for Comment, Settings, DocumentFile, UserTask, SkillCategory, UserSkill, ApprovalPermission, AuditLog, NotificationUser, and update existing entities; refactor user role handling and improve user entity structure" />
     <MESSAGE value="feat: add repository interfaces for ApprovalPermission, ApprovalRequest, ApprovalRule, AuditLog, Certificate, Client, ClientProject, Comment, Company, CompanyProject, Delegation, Department, Document, DocumentFile, EmployeeContract, HttpTrace, Notification, NotificationUser, Permission, Project, Role, Settings, SkillCategory, Skill, Task, UserCertificate, UserInfo, UserPermissionProject, UserRole, and UserSkill entities" />
@@ -386,7 +401,10 @@
     <MESSAGE value="feat: enhance OAuth2 login flow with user status validation and error handling" />
     <MESSAGE value="feat: enhance OAuth2 login flow with user status validation and cookie-based token management" />
     <MESSAGE value="feat: enhance authentication logic with user status validation and password verification" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat: enhance authentication logic with user status validation and password verification" />
+    <MESSAGE value="fix: remove unnecessary prepareThreshold parameter from PostgreSQL datasource URL to deploy" />
+    <MESSAGE value="chore: comment out debug logging for Spring Security in application properties" />
+    <MESSAGE value="chore: remove commented-out Redis configuration from application properties" />
+    <option name="LAST_COMMIT_MESSAGE" value="chore: remove commented-out Redis configuration from application properties" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />
