@@ -28,19 +28,19 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
 
         UserEntity user = userRepo.findOneByUsername(username)
                 .orElseThrow(() -> new APIException(
-                        ErrorEnum.INVALID_INPUT_COMMON,
+                        ErrorEnum.NOT_FOUND_COMMON,
                         "Không tìm thấy người dùng"));
 
         if (Boolean.TRUE.equals(user.getIsDeleted())) {
-            throw new APIException(ErrorEnum.INVALID_INPUT_COMMON,
+            throw new APIException(ErrorEnum.ACCESS_DENIED,
                     "Tài khoản bị khóa");
         }
         if (!passwordEncoder.matches(rawPwd, user.getPassword())) {
-            throw new APIException(ErrorEnum.INVALID_INPUT_COMMON,
+            throw new APIException(ErrorEnum.INVALID_CREDENTIALS,
                     "Mật khẩu không chính xác");
         }
         if (UserStatusEnum.INACTIVE.equals(user.getStatus())) {
-            throw new APIException(ErrorEnum.INVALID_INPUT_COMMON,
+            throw new APIException(ErrorEnum.ACCESS_DENIED,
                     "Tài khoản chưa được kích hoạt");
         }
 
