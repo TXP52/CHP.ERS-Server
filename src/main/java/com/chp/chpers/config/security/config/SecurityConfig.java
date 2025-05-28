@@ -15,7 +15,6 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 
@@ -28,15 +27,12 @@ public class SecurityConfig {
     private final InternalAuthEntryPoint internalAuthEntryPoint;
     private final AuthenticationProvider authenticationProvider;
     private final JwtService jwtService;
-    private final SecurityUtils securityUtils; // ✅ Thêm dependency
-    private final AuthenticationSuccessHandler jwtSuccessHandler;
+    private final SecurityUtils securityUtils;
 
     private static final String[] AUTH_WHITELIST = {
             "/public/**",
             "/actuator/**",
-            "/auth/**",
-            "/oauth2/**",
-            "/login/oauth2/**"
+            "/auth/**"
     };
 
     private static final String[] SWAGGER_WHITELIST = {
@@ -50,7 +46,12 @@ public class SecurityConfig {
 
         http.cors(corsConfigurer -> corsConfigurer.configurationSource(request -> {
             CorsConfiguration configuration = new CorsConfiguration();
-            configuration.setAllowedOriginPatterns(List.of("http://localhost:3000","http://localhost:8080", "https://springboot-app-564382984534.asia-southeast1.run.app", "https://client-capstone-git-main-hungba9b2003s-projects.vercel.app"));
+            configuration.setAllowedOriginPatterns(List.of(
+                "http://localhost:3000",
+                "http://localhost:8080", 
+                "https://springboot-app-564382984534.asia-southeast1.run.app", 
+                "https://client-capstone-git-main-hungba9b2003s-projects.vercel.app"
+            ));
             configuration.setAllowedHeaders(
                     Arrays.asList("Accept", "Content-Type", "Authorization"));
             configuration.setAllowedMethods(
@@ -73,9 +74,6 @@ public class SecurityConfig {
                 )
                 .addFilterBefore(new JwtValidatingFilter(jwtService, securityUtils), UsernamePasswordAuthenticationFilter.class)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .oauth2Login(oauth -> oauth
-                        .successHandler(jwtSuccessHandler)
-                )
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(internalAuthEntryPoint));
 
         return http.build();

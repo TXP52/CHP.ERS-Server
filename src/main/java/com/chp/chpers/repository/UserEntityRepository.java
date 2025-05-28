@@ -77,4 +77,6 @@ public interface UserEntityRepository extends JpaRepository<UserEntity, Integer>
            "LEFT JOIN FETCH up.permission " +
            "WHERE u.id = :id")
     Optional<UserEntity> findByIdWithRolesAndPermissions(@Param("id") Integer id);
+
+    boolean existsByUsername(String username);
 }

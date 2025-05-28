@@ -24,7 +24,8 @@ public class CustomExceptionHandler extends ResponseEntityExceptionHandler {
 
     @SuppressWarnings("java:S1452")
     @ExceptionHandler(value = APIException.class)
-    public ResponseEntity<?> handleGRuntimeException(APIException ex) {
+    public ResponseEntity<?> handleAPIException(APIException ex) {
+        log.debug("APIException caught: {}", ex.getMessage(), ex);
         return createResponse(ex, ex.getMessage());
     }
 
@@ -32,15 +33,15 @@ public class CustomExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(value = InputValidationException.class)
     public ResponseEntity<?> handleInputValidation(InputValidationException ex) {
         log.error("InputValidation", ex);
-        APIException APIException = new APIException(ErrorEnum.INVALID_INPUT);
-        APIException.initCause(ex.getCause());
-        return createResponse(APIException, null, ex.getError());
+        APIException apiException = new APIException(ErrorEnum.INVALID_INPUT);
+        apiException.initCause(ex.getCause());
+        return createResponse(apiException, null, ex.getError());
     }
 
     @SuppressWarnings("java:S1452")
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> handleAllException(Exception exc) {
-        log.error("AllException", exc);
+        log.error("Unhandled exception caught", exc);
         APIException ge = new APIException(ErrorEnum.INTERNAL_SERVER_ERROR);
         ge.initCause(exc.getCause());
         return createResponse(ge, ge.getMessage());
@@ -74,31 +75,61 @@ public class CustomExceptionHandler extends ResponseEntityExceptionHandler {
 
     private <T> ResponseEntity<?> createResponse(APIException ge, String message, T data) {
         APIResponse<T> responseObject = new APIResponse<>();
-        responseObject.setErrorCode(ge.getErrorCode());
-
-        Integer httpStatus = null;
+        
         try {
-            httpStatus = ge.getHttpStatus();
-            if (message != null) {
+            // ✅ Safe setting của error code
+            responseObject.setErrorCode(ge.getErrorCode());
+            
+            // ✅ Safe setting của message
+            if (!StringUtils.isBlank(message)) {
                 responseObject.setMessage(message);
+            } else {
+                responseObject.setMessage(ge.getMessage());
             }
-            responseObject.setTraceId(MDC.get("traceId"));
+            
+            // ✅ Safe setting của data
+            if (data != null) {
+                responseObject.setData(data);
+            }
+            
+            // ✅ Safe setting của traceId với fallback
+            try {
+                String traceId = MDC.get("traceId");
+                responseObject.setTraceId(traceId != null ? traceId : generateTraceId());
+            } catch (Exception traceEx) {
+                log.warn("Failed to get traceId from MDC, using generated one", traceEx);
+                responseObject.setTraceId(generateTraceId());
+            }
+            
+            // ✅ Safe setting của httpStatus
+            Integer httpStatus = ge.getHttpStatus();
+            HttpHeaders headers = new HttpHeaders();
+            headers.set("Content-Type", "application/json; charset=utf-8");
+            
+            return new ResponseEntity<>(responseObject, headers,
+                    HttpStatus.valueOf(httpStatus != null ? httpStatus : 400));
+                    
         } catch (Exception ex) {
-            log.error("error: ", ex);
+            log.error("Error creating error response, falling back to basic response", ex);
+            
+            // ✅ Fallback response nếu có lỗi trong createResponse
+            APIResponse<T> fallbackResponse = new APIResponse<>();
+            fallbackResponse.setErrorCode(ge.getErrorCode());
+            fallbackResponse.setMessage(ge.getMessage());
+            fallbackResponse.setTraceId(generateTraceId());
+            fallbackResponse.setSuccess(false);
+            
+            HttpHeaders headers = new HttpHeaders();
+            headers.set("Content-Type", "application/json; charset=utf-8");
+            
+            return new ResponseEntity<>(fallbackResponse, headers, HttpStatus.BAD_REQUEST);
         }
-
-        if (!StringUtils.isBlank(message)) {
-            responseObject.setMessage(message);
-        }
-
-        if (data != null) {
-            responseObject.setData(data);
-        }
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.set("Content-Type", "application/json; charset=utf-8");
-
-        return new ResponseEntity<>(responseObject, headers,
-                HttpStatus.valueOf(httpStatus != null ? httpStatus : 400));
+    }
+    
+    /**
+     * ✅ Generate traceId nếu MDC không available
+     */
+    private String generateTraceId() {
+        return java.util.UUID.randomUUID().toString().replace("-", "");
     }
 }
