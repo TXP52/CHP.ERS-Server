@@ -26,30 +26,55 @@ public interface UserEntityRepository extends JpaRepository<UserEntity, Integer>
     @Query("SELECT u FROM UserEntity u LEFT JOIN FETCH u.userInfo WHERE u.username = :username")
     Optional<UserEntity> findByUsernameWithUserInfo(@Param("username") String username);
 
-
-
-
-//    Optional<UserEntity> findByMobile(String mobile);
-//    @Query("SELECT u.status FROM UserEntity u WHERE u.id = :id")
-//    int getStatusById(@Param("id") Long id);
-
-
     Optional<UserEntity> findById(Long userId);
 
-    @Query("SELECT CASE WHEN COUNT(u) > 0 THEN true ELSE false END FROM UserEntity u " +
-            "JOIN u.userPermissions up JOIN up.permission p " +
-            "WHERE u.email = :email AND p.name = :permName")
-    boolean hasDirectPermission(@Param("email") String email, @Param("permName") String permName);
+    // ===== Queries tối ưu cho RBAC với better separation =====
+    
+    @Query("SELECT DISTINCT u FROM UserEntity u " +
+           "LEFT JOIN FETCH u.roles r " +
+           "WHERE u.email = :email")
+    Optional<UserEntity> findByEmailWithRoles(@Param("email") String email);
 
-    @Query("SELECT CASE WHEN COUNT(u) > 0 THEN true ELSE false END FROM UserEntity u " +
-            "JOIN u.roles r JOIN r.permissions p " +
-            "WHERE u.email = :email AND p.name = :permName")
-    boolean hasRolePermission(@Param("email") String email, @Param("permName") String permName);
+    @Query("SELECT DISTINCT u FROM UserEntity u " +
+           "LEFT JOIN FETCH u.roles r " +
+           "WHERE u.username = :username")
+    Optional<UserEntity> findByUsernameWithRoles(@Param("username") String username);
 
-    @Query("SELECT CASE WHEN COUNT(u) > 0 THEN true ELSE false END FROM UserEntity u " +
-            "JOIN u.userPermissions up JOIN up.permission p " +
-            "WHERE u.email = :email AND p.name = :permName")
-    boolean hasDenialPermission(@Param("email") String email, @Param("permName") String permName);
+    @Query("SELECT DISTINCT u FROM UserEntity u " +
+           "LEFT JOIN FETCH u.userPermissions up " +
+           "LEFT JOIN FETCH up.permission " +
+           "WHERE u.email = :email")
+    Optional<UserEntity> findByEmailWithDirectPermissions(@Param("email") String email);
 
+    // Query riêng để load role permissions
+    @Query("SELECT DISTINCT u FROM UserEntity u " +
+           "JOIN FETCH u.roles r " +
+           "JOIN FETCH r.permissions " +
+           "WHERE u.email = :email")
+    Optional<UserEntity> findByEmailWithRolePermissions(@Param("email") String email);
 
+    // Query tổng hợp (có thể gây N+1 hoặc Cartesian product)
+    @Query("SELECT DISTINCT u FROM UserEntity u " +
+           "LEFT JOIN FETCH u.roles r " +
+           "LEFT JOIN FETCH r.permissions " +
+           "LEFT JOIN FETCH u.userPermissions up " +
+           "LEFT JOIN FETCH up.permission " +
+           "WHERE u.email = :email")
+    Optional<UserEntity> findByEmailWithRolesAndPermissions(@Param("email") String email);
+
+    @Query("SELECT DISTINCT u FROM UserEntity u " +
+           "LEFT JOIN FETCH u.roles r " +
+           "LEFT JOIN FETCH r.permissions " +
+           "LEFT JOIN FETCH u.userPermissions up " +
+           "LEFT JOIN FETCH up.permission " +
+           "WHERE u.username = :username")
+    Optional<UserEntity> findByUsernameWithRolesAndPermissions(@Param("username") String username);
+
+    @Query("SELECT DISTINCT u FROM UserEntity u " +
+           "LEFT JOIN FETCH u.roles r " +
+           "LEFT JOIN FETCH r.permissions " +
+           "LEFT JOIN FETCH u.userPermissions up " +
+           "LEFT JOIN FETCH up.permission " +
+           "WHERE u.id = :id")
+    Optional<UserEntity> findByIdWithRolesAndPermissions(@Param("id") Integer id);
 }

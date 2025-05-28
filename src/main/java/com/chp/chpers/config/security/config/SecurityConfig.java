@@ -55,7 +55,7 @@ public class SecurityConfig {
 
         http.cors(corsConfigurer -> corsConfigurer.configurationSource(request -> {
             CorsConfiguration configuration = new CorsConfiguration();
-            configuration.setAllowedOriginPatterns(List.of("http://localhost:3000", "https://springboot-app-564382984534.asia-southeast1.run.app", "https://client-capstone-git-main-hungba9b2003s-projects.vercel.app"));
+            configuration.setAllowedOriginPatterns(List.of("http://localhost:3000","http://localhost:8080", "https://springboot-app-564382984534.asia-southeast1.run.app", "https://client-capstone-git-main-hungba9b2003s-projects.vercel.app"));
             configuration.setAllowedHeaders(
                     Arrays.asList("Accept", "Content-Type", "Authorization"));
             configuration.setAllowedMethods(
@@ -73,9 +73,12 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(SWAGGER_WHITELIST).permitAll()
                         .requestMatchers(AUTH_WHITELIST).permitAll()
+                        .requestMatchers("/authz/**").authenticated()
                         .anyRequest().authenticated()
                 )
-
+                // ✅ THÊM DÒNG NÀY:
+                .addFilterBefore(new JwtValidatingFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // ✅ THÊM STATELESS
                 .oauth2Login(oauth -> oauth
                         .successHandler(jwtSuccessHandler)
                 )

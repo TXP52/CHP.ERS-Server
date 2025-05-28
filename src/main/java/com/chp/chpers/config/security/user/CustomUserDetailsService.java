@@ -1,6 +1,5 @@
 package com.chp.chpers.config.security.user;
 
-
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.UserEntityRepository;
 import jakarta.transaction.Transactional;
@@ -20,10 +19,26 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Transactional
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        UserEntity user = userEntityRepository.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("User Not Found with username: " + username));
-        log.info("User found with username: " + username);
-        log.info("User found: " + user);
-        return UserDetailsImpl.build(user);
+        try {
+            log.debug("Loading user by username: {}", username);
+            
+            UserEntity user = userEntityRepository.findByUsernameWithRolesAndPermissions(username)
+                    .orElseThrow(() -> new UsernameNotFoundException("User Not Found with username: " + username));
+            
+            log.debug("User found: {} with {} roles and {} direct permissions", 
+                    username, 
+                    user.getRoles() != null ? user.getRoles().size() : 0,
+                    user.getUserPermissions() != null ? user.getUserPermissions().size() : 0);
+            
+            UserDetailsImpl userDetails = UserDetailsImpl.build(user);
+            
+            log.debug("UserDetails created with {} authorities", userDetails.getAuthorities().size());
+            
+            return userDetails;
+            
+        } catch (Exception e) {
+            log.error("Error loading user by username: {}", username, e);
+            throw new UsernameNotFoundException("Error loading user: " + username, e);
+        }
     }
 }

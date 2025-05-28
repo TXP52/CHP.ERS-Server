@@ -48,14 +48,14 @@ public class AuthzController {
 
     @GetMapping("/permissions/{id}")
     @Operation(summary = "Lấy thông tin quyền")
-    @PreAuthorize("hasAuthority('PERMISSION_VIEW')")
+    @PreAuthorize("hasAuthority('PERMISSION_MANAGE')")
     public ResponseEntity<APIResponse<PermissionDto>> getPermission(@PathVariable Integer id) {
         return APIResponse.build(authzService.getPermission(id));
     }
 
     @GetMapping("/permissions")
     @Operation(summary = "Danh sách tất cả quyền")
-    @PreAuthorize("hasAuthority('PERMISSION_VIEW')")
+    @PreAuthorize("hasAuthority('PERMISSION_MANAGE')")
     public ResponseEntity<APIResponse<List<PermissionDto>>> getAllPermissions() {
         return APIResponse.build(authzService.getAllPermissions());
     }
@@ -87,14 +87,14 @@ public class AuthzController {
 
     @GetMapping("/roles/{id}")
     @Operation(summary = "Lấy thông tin vai trò")
-    @PreAuthorize("hasAuthority('ROLE_VIEW')")
+    @PreAuthorize("hasAuthority('ROLE_MANAGE')")
     public ResponseEntity<APIResponse<RoleDto>> getRole(@PathVariable Integer id) {
         return APIResponse.build(authzService.getRole(id));
     }
 
     @GetMapping("/roles")
     @Operation(summary = "Danh sách tất cả vai trò")
-    @PreAuthorize("hasAuthority('ROLE_VIEW')")
+    @PreAuthorize("hasAuthority('ROLE_MANAGE')")
     public ResponseEntity<APIResponse<List<RoleDto>>> getAllRoles() {
         return APIResponse.build(authzService.getAllRoles());
     }
@@ -112,7 +112,7 @@ public class AuthzController {
     // ===== Phân quyền người dùng =====
     @PostMapping("/users/roles")
     @Operation(summary = "Gán vai trò cho người dùng")
-    @PreAuthorize("hasAuthority('USER_ROLE_MANAGE')")
+    @PreAuthorize("hasAuthority('ROLE_MANAGE')")
     public ResponseEntity<APIResponse<Void>> assignRole(
             @Valid @RequestBody AssignRoleRequest request) {
         authzService.assignRole(request);
@@ -121,7 +121,7 @@ public class AuthzController {
 
     @DeleteMapping("/users/roles")
     @Operation(summary = "Thu hồi vai trò")
-    @PreAuthorize("hasAuthority('USER_ROLE_MANAGE')")
+    @PreAuthorize("hasAuthority('ROLE_MANAGE')")
     public ResponseEntity<APIResponse<Void>> revokeRole(
             @Valid @RequestBody RevokeRoleRequest request) {
         authzService.revokeRole(request);
@@ -130,7 +130,7 @@ public class AuthzController {
 
     @PostMapping("/users/permissions")
     @Operation(summary = "Gán quyền cho người dùng")
-    @PreAuthorize("hasAuthority('USER_PERMISSION_MANAGE')")
+    @PreAuthorize("hasAuthority('PERMISSION_MANAGE')")
     public ResponseEntity<APIResponse<Void>> assignPermission(
             @Valid @RequestBody AssignPermissionRequest request) {
         authzService.assignPermission(request);
@@ -139,7 +139,7 @@ public class AuthzController {
 
     @DeleteMapping("/users/permissions")
     @Operation(summary = "Thu hồi quyền từ người dùng")
-    @PreAuthorize("hasAuthority('USER_PERMISSION_MANAGE')")
+    @PreAuthorize("hasAuthority('PERMISSION_MANAGE')")
     public ResponseEntity<APIResponse<Void>> revokePermission(
             @Valid @RequestBody RevokePermissionRequest request) {
         authzService.revokePermission(request);
@@ -148,7 +148,7 @@ public class AuthzController {
 
     @GetMapping("/users/{userId}/permissions")
     @Operation(summary = "Quyền của người dùng")
-    @PreAuthorize("hasAuthority('USER_PERMISSION_VIEW')")
+    @PreAuthorize("hasAuthority('PERMISSION_MANAGE')")
     public ResponseEntity<APIResponse<List<PermissionDto>>> getUserPermissions(
             @PathVariable Integer userId) {
         return APIResponse.build(authzService.getUserPermissions(userId));
@@ -156,7 +156,7 @@ public class AuthzController {
 
     @GetMapping("/users/{userId}/roles")
     @Operation(summary = "Vai trò của người dùng")
-    @PreAuthorize("hasAuthority('USER_ROLE_VIEW')")
+    @PreAuthorize("hasAuthority('ROLE_MANAGE')")
     public ResponseEntity<APIResponse<List<RoleDto>>> getUserRoles(
             @PathVariable Integer userId) {
         return APIResponse.build(authzService.getUserRoles(userId));

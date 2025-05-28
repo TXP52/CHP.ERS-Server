@@ -3,50 +3,72 @@ package com.chp.chpers.config.security.user;
 import com.chp.chpers.common.constant.StatusConstant;
 import com.chp.chpers.common.constant.UserStatusEnum;
 import com.chp.chpers.entity.UserEntity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Getter
 @Setter
 public class UserDetailsImpl implements UserDetails {
 
+    private Integer id;
     private String username;
     private String email;
     private String password;
-    private Integer status;
+    private UserStatusEnum status;
     private Collection<? extends GrantedAuthority> authorities;
 
-    public UserDetailsImpl(String username, String email, String password, Integer status,
-                           Collection<? extends GrantedAuthority> authorities) {
+    public UserDetailsImpl(Integer id, String username, String email, String password, 
+                          UserStatusEnum status, Collection<? extends GrantedAuthority> authorities) {
+        this.id = id;
         this.username = username;
         this.email = email;
         this.password = password;
-        this.authorities = authorities;
         this.status = status;
-    }
-
-    public UserDetailsImpl(String username, String email, UserStatusEnum status, List<GrantedAuthority> authorities) {
+        this.authorities = authorities;
     }
 
     public static UserDetailsImpl build(UserEntity user) {
         List<GrantedAuthority> authorities = new ArrayList<>();
-
-        authorities.add(new SimpleGrantedAuthority("USER"));
-
+        
+        // Load roles với prefix ROLE_
+        user.getRoles().forEach(role -> {
+            authorities.add(new SimpleGrantedAuthority("ROLE_" + role.getName()));
+            
+            // Load permissions từ roles
+            role.getPermissions().forEach(permission -> 
+                authorities.add(new SimpleGrantedAuthority(permission.getName()))
+            );
+        });
+        
+        // Load direct permissions (chỉ những permission chưa hết hạn)
+        user.getUserPermissions().stream()
+                .filter(userPerm -> userPerm.getExpiresAt() == null || 
+                                   userPerm.getExpiresAt().isAfter(LocalDateTime.now()))
+                .forEach(userPerm -> 
+                    authorities.add(new SimpleGrantedAuthority(userPerm.getPermission().getName()))
+                );
+        
+        // Loại bỏ duplicate authorities
+        List<GrantedAuthority> uniqueAuthorities = authorities.stream()
+                .distinct()
+                .collect(Collectors.toList());
+        
         return new UserDetailsImpl(
+                user.getId(),
                 user.getUsername(),
                 user.getEmail(),
+                user.getPassword(),
                 user.getStatus(),
-                authorities
+                uniqueAuthorities
         );
     }
 
@@ -77,6 +99,10 @@ public class UserDetailsImpl implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return StatusConstant.ACTIVE.equals(status);
+        return UserStatusEnum.ACTIVE.equals(status);
+    }
+
+    public Integer getId() {
+        return id;
     }
 }
