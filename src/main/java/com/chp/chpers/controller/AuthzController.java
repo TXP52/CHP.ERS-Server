@@ -1,10 +1,12 @@
 package com.chp.chpers.controller;
 
+import com.chp.chpers.common.constant.OpEnum;
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.config.security.authz.annotations.resources.PermissionPermissions;
 import com.chp.chpers.config.security.authz.annotations.resources.RolePermissions;
 import com.chp.chpers.config.security.authz.annotations.resources.UserPermissions;
 import com.chp.chpers.dto.authz.AuthzDTO.*;
+import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.AuthzService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -58,10 +60,29 @@ public class AuthzController {
     }
 
     @GetMapping("/permissions")
-    @Operation(summary = "Danh sách tất cả quyền")
+    @Operation(summary = "Danh sách quyền (phân trang, sort, filter, search)")
     @PermissionPermissions.CanRead
-    public ResponseEntity<APIResponse<List<PermissionDto>>> getAllPermissions() {
-        return APIResponse.build(authzService.getAllPermissions());
+    public ResponseEntity<APIResponse<PaginatedResponse<PermissionDto>>> getPermissions(
+            @RequestParam(name = "page",    defaultValue = "0")       int page,
+            @RequestParam(name = "size",    defaultValue = "10")      int size,
+            @RequestParam(name = "sortBy",  defaultValue = "resource")String sortBy,
+            @RequestParam(name = "sortDir", defaultValue = "asc")     String sortDir,
+            @RequestParam(name = "resource", required = false)        String resourceCode,
+            @RequestParam(name = "operation", required = false) OpEnum operation,
+            @RequestParam(name = "keyword",  required = false)        String keyword
+    ) {
+        PaginatedResponse<PermissionDto> pageResult =
+                authzService.getPermissions(
+                        page,
+                        size,
+                        sortBy,
+                        sortDir,
+                        resourceCode,
+                        operation,
+                        keyword
+                );
+
+        return APIResponse.build(pageResult);
     }
 
     /* ------------------------------------------------------------------
