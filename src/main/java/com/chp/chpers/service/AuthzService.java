@@ -1,6 +1,8 @@
 package com.chp.chpers.service;
 
+import com.chp.chpers.common.constant.OpEnum;
 import com.chp.chpers.dto.authz.AuthzDTO.*;
+import com.chp.chpers.model.PaginatedResponse;
 
 import java.util.List;
 
@@ -11,7 +13,15 @@ public interface AuthzService {
     PermissionDto updatePermission(UpdatePermissionRequest request);
     void          deletePermission(Integer id);
     PermissionDto getPermission   (Integer id);
-    List<PermissionDto> getAllPermissions();
+    PaginatedResponse<PermissionDto> getPermissions(
+            int page,
+            int size,
+            String sortBy,
+            String sortDir,
+            String resource,
+            OpEnum operation,
+            String keyword
+    );
 
     /* ===== Role ===== */
     RoleDto createRole (CreateRoleRequest request);
@@ -29,4 +39,6 @@ public interface AuthzService {
 
     List<PermissionDto> getUserPermissions(Integer userId);
     List<RoleDto>       getUserRoles      (Integer userId);
+
+
 }

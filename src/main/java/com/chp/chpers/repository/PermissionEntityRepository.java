@@ -3,6 +3,7 @@ package com.chp.chpers.repository;
 import com.chp.chpers.common.constant.OpEnum;
 import com.chp.chpers.entity.PermissionEntity;
 import com.chp.chpers.entity.UserPermissionEntity;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.repository.query.Param;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,7 +12,9 @@ import org.springframework.data.jpa.repository.Query;
 import java.util.List;
 import java.util.Optional;
 
-public interface PermissionEntityRepository extends JpaRepository<PermissionEntity, Integer> {
+public interface PermissionEntityRepository
+        extends JpaRepository<PermissionEntity, Integer>,
+        JpaSpecificationExecutor<PermissionEntity> {
 
     Optional<Object> findByName(@NotBlank String name);
 

@@ -6,13 +6,22 @@ import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.security.authz.PermissionCacheService;
 import com.chp.chpers.dto.authz.AuthzDTO.*;
 import com.chp.chpers.entity.*;
+import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.*;
 import com.chp.chpers.service.AuthzService;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -120,10 +129,6 @@ public class AuthzServiceImpl implements AuthzService {
                 new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy quyền ID " + id)));
     }
 
-    @Override
-    public List<PermissionDto> getAllPermissions() {
-        return permRepo.findAll().stream().map(this::toDto).toList();
-    }
 
     /* ------------------------------------------------------------------
      *  ROLE
@@ -329,5 +334,65 @@ public class AuthzServiceImpl implements AuthzService {
                     user.getRoles().add(r);
                     return r;
                 });
+    }
+
+    @Override
+    public PaginatedResponse<PermissionDto> getPermissions(
+            int page,
+            int size,
+            String sortBy,
+            String sortDir,
+            String resource,
+            OpEnum operation,
+            String keyword
+    ) {
+        // 1. Build Specification
+        Specification<PermissionEntity> spec = (root, query, cb) -> {
+            List<Predicate> preds = new ArrayList<>();
+
+            if (StringUtils.hasText(resource)) {
+                // join vào resource và filter code
+                Join<?, ?> resJoin = root.join("resource");
+                preds.add(cb.equal(resJoin.get("code"), resource));
+            }
+            if (operation != null) {
+                preds.add(cb.equal(root.get("operation"), operation));
+            }
+            if (StringUtils.hasText(keyword)) {
+                String likePattern = "%" + keyword.trim().toLowerCase() + "%";
+                Predicate pName = cb.like(cb.lower(root.get("name")), likePattern);
+                Predicate pDesc = cb.like(cb.lower(root.get("description")), likePattern);
+                preds.add(cb.or(pName, pDesc));
+            }
+            return cb.and(preds.toArray(new Predicate[0]));
+        };
+
+        // 2. Build Pageable + Sort
+        Sort sort = Sort.by(sortBy);
+        sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        // 3. Query
+        Page<PermissionEntity> pageRes = permRepo.findAll(spec, pageable);
+
+        // 4. Map to DTO
+        List<PermissionDto> dtos = pageRes.stream()
+                .map(e -> new PermissionDto(
+                        e.getId(),
+                        e.getResource().getCode(),
+                        e.getOperation().name(),
+                        e.getDescription(),
+                        e.getParent() != null ? e.getParent().getId() : null
+                ))
+                .toList();
+
+        // 5. Wrap into PaginatedResponse
+        return PaginatedResponse.<PermissionDto>builder()
+                .data(dtos)
+                .currentPage(pageRes.getNumber())
+                .pageSize(pageRes.getSize())
+                .totalItems(pageRes.getTotalElements())
+                .totalPages(pageRes.getTotalPages())
+                .build();
     }
 }
