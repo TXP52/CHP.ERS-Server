@@ -80,4 +80,5 @@ public interface PermissionEntityRepository extends JpaRepository<PermissionEnti
                                                     @Param("operation") com.chp.chpers.common.constant.OpEnum operation);
 
 
+    boolean existsByName(String name);
 }

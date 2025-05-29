@@ -5,7 +5,7 @@ import lombok.*;
 
 @Entity
 @Table(name = "resources")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class ResourceEntity {
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -16,4 +16,5 @@ public class ResourceEntity {
 
     @Column(length = 255)
     private String description;
+
 }

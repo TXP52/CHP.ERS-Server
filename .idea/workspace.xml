@@ -4,10 +4,13 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: implement Google login functionality; add Google ID token verification and user management">
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/3cf164d6-559f-4ced-ade9-41d5fa81376f.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/3cf164d6-559f-4ced-ade9-41d5fa81376f.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/3cf164d6-559f-4ced-ade9-41d5fa81376f/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.meta" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/3cf164d6-559f-4ced-ade9-41d5fa81376f/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.meta" afterDir="false" />
+    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="chore: update introspection state number and grants in metadata files; clean up workspace configuration">
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/common/constant/ResourceEnum.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/PermissionBootstrap.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/common/constant/OpEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/common/constant/OpEnum.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/ResourceEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/ResourceEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/PermissionEntityRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/PermissionEntityRepository.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -93,9 +96,9 @@
     &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
     &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
     &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;project.structure.last.edited&quot;: &quot;SDKs&quot;,
-    &quot;project.structure.proportion&quot;: &quot;0.0&quot;,
-    &quot;project.structure.side.proportion&quot;: &quot;0.2&quot;,
+    &quot;project.structure.last.edited&quot;: &quot;Project&quot;,
+    &quot;project.structure.proportion&quot;: &quot;0.15&quot;,
+    &quot;project.structure.side.proportion&quot;: &quot;0.35829493&quot;,
     &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;,
     &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
@@ -164,7 +167,9 @@
       <workItem from="1748354033017" duration="17000" />
       <workItem from="1748354059721" duration="2530000" />
       <workItem from="1748360056085" duration="3817000" />
-      <workItem from="1748440203574" duration="4772000" />
+      <workItem from="1748440203574" duration="5426000" />
+      <workItem from="1748489159310" duration="1458000" />
+      <workItem from="1748493257917" duration="1083000" />
     </task>
     <task id="LOCAL-00001" summary="feat: add code base">
       <option name="closed" value="true" />
@@ -406,7 +411,15 @@
       <option name="project" value="LOCAL" />
       <updated>1748432570743</updated>
     </task>
-    <option name="localTasksCounter" value="31" />
+    <task id="LOCAL-00031" summary="chore: update introspection state number and grants in metadata files; clean up workspace configuration">
+      <option name="closed" value="true" />
+      <created>1748445194252</created>
+      <option name="number" value="00031" />
+      <option name="presentableId" value="LOCAL-00031" />
+      <option name="project" value="LOCAL" />
+      <updated>1748445194252</updated>
+    </task>
+    <option name="localTasksCounter" value="32" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -424,7 +437,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="feat: implement Google OAuth2 login integration&#10;&#10;Added Google OAuth2 configuration in application.properties, created GoogleOAuth2UserService for user management, and updated SecurityConfig to support OAuth2 login. Introduced JwtSuccessHandler for token handling upon successful authentication. Added a new endpoint for Google login in AuthController." />
     <MESSAGE value="feat: add Google login endpoint and update OAuth2 configuration&#10;&#10;- Introduced a new endpoint for Google login in AuthController.&#10;- Updated SecurityConfig to permit access to the new Google login endpoint.&#10;- Adjusted redirect URI in application.properties for local development." />
     <MESSAGE value="feat: add Google login functionality and refactor user management&#10;&#10;- Introduced a new endpoint for Google login in AuthController.&#10;- Updated SecurityConfig to permit access to the new Google login endpoint.&#10;- Implemented JwtSuccessHandler to manage token generation and user creation.&#10;- Refactored UserEntity to use UserStatusEnum for user status management.&#10;- Adjusted application.properties for local development redirect URI." />
     <MESSAGE value="feat: update security configuration" />
@@ -449,7 +461,8 @@
     <MESSAGE value="chore: update Google OAuth2 redirect URI for deployment; comment out local redirect URI" />
     <MESSAGE value="chore: update database connection URL and Google OAuth2 client ID configuration" />
     <MESSAGE value="feat: implement Google login functionality; add Google ID token verification and user management" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat: implement Google login functionality; add Google ID token verification and user management" />
+    <MESSAGE value="chore: update introspection state number and grants in metadata files; clean up workspace configuration" />
+    <option name="LAST_COMMIT_MESSAGE" value="chore: update introspection state number and grants in metadata files; clean up workspace configuration" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />
