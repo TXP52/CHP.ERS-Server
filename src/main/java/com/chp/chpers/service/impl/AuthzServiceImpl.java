@@ -395,4 +395,9 @@ public class AuthzServiceImpl implements AuthzService {
                 .totalPages(pageRes.getTotalPages())
                 .build();
     }
+
+    @Override
+    public List<ResourceEntity> getAllResources() {
+        return resourceRepo.findAll();
+    }
 }

@@ -6,6 +6,7 @@ import com.chp.chpers.config.security.authz.annotations.resources.PermissionPerm
 import com.chp.chpers.config.security.authz.annotations.resources.RolePermissions;
 import com.chp.chpers.config.security.authz.annotations.resources.UserPermissions;
 import com.chp.chpers.dto.authz.AuthzDTO.*;
+import com.chp.chpers.entity.ResourceEntity;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.AuthzService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -189,5 +190,11 @@ public class AuthzController {
     public ResponseEntity<APIResponse<List<RoleDto>>> getUserRoles(
             @PathVariable Integer userId) {
         return APIResponse.build(authzService.getUserRoles(userId));
+    }
+
+    @GetMapping("/resources")
+    @Operation(summary = "Lấy danh sách tất cả tài nguyên (resources)")
+    public ResponseEntity<APIResponse<List<ResourceEntity>>> getAllResources() {
+        return APIResponse.build(authzService.getAllResources());
     }
 }
