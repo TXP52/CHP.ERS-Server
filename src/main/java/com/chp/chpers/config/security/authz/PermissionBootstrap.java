@@ -42,6 +42,17 @@
 //                    permRepo.save(p);
 //                }
 //            }
+//            // 3) bảo đảm ADMIN có quyền đầy đủ
+//            String adminPermName = "ROLE_ADMIN";
+//            if (!permRepo.existsByName(adminPermName)) {
+//                PermissionEntity adminPerm = new PermissionEntity();
+//                adminPerm.setResource(r);
+//                adminPerm.setOperation(OpEnum.ALL);
+//                adminPerm.setName(adminPermName);
+//                permRepo.save(adminPerm);
+//            }
+//
 //        }
 //    }
+//
 //}
