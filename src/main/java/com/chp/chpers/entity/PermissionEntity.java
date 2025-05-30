@@ -50,15 +50,6 @@ public class PermissionEntity {
     @Column(nullable = false, length = 20)
     private OpEnum operation;          // READ | CREATE | UPDATE | DELETE | EXPORT | CUSTOM
 
-    /* ==== Phân cấp permission (nếu dùng) ==== */
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "parent_id")
-    private PermissionEntity parent;   // Quyền cha (có thể null)
-
-    @OneToMany(mappedBy = "parent")
-    private Set<PermissionEntity> children = new HashSet<>();
-
     /* ==== Quan hệ với Role & User ==== */
 
     @ManyToMany(mappedBy = "permissions")

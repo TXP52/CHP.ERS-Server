@@ -34,8 +34,7 @@ public class ModelMapperConfig {
                     src.getId(),
                     src.getResource().getCode(),
                     src.getOperation().name(),
-                    src.getDescription(),
-                    src.getParent() == null ? null : src.getParent().getId()
+                    src.getDescription()
             );
         };
         mm.typeMap(PermissionEntity.class, PermissionDto.class)

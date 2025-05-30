@@ -15,8 +15,7 @@ public class AuthzDTO {
             Integer id,
             String resource,          // NEW
             String operation,         // NEW (READ/UPDATE/…)
-            String description,
-            Integer parentId
+            String description
     ) {}
 
     public record CreatePermissionRequest(
@@ -28,15 +27,13 @@ public class AuthzDTO {
             OpEnum operation,         // READ / CREATE …
 
             @Size(max = 255)
-            String description,
+            String description
 
-            Integer parentId
     ) {}
 
     public record UpdatePermissionRequest(
             @NotNull Integer id,
-            @Size(max = 255) String description,
-            Integer parentId
+            @Size(max = 255) String description
     ) {}
 
     // Role DTOs
@@ -100,4 +97,12 @@ public class AuthzDTO {
             @NotNull(message = "ID quyền không được để trống")
             Integer permissionId
     ) {}
+
+    public record ResourceWithPermDto(
+            Integer id,
+            String code,
+            String description,
+            Set<PermissionDto> permissions
+    ) {}
+
 }

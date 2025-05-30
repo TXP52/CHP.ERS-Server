@@ -67,13 +67,6 @@ public class AuthzServiceImpl implements AuthzService {
         p.setOperation(req.operation());
         p.setDescription(req.description());
 
-        // 4. Parent (optional)
-        if (req.parentId() != null) {
-            PermissionEntity parent = permRepo.findById(req.parentId())
-                    .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
-                            "Không tìm thấy quyền cha ID " + req.parentId()));
-            p.setParent(parent);
-        }
 
         PermissionEntity saved = permRepo.save(p);
         log.info("Tạo quyền {}:{}", res.getCode(), req.operation());
@@ -91,15 +84,6 @@ public class AuthzServiceImpl implements AuthzService {
 
         p.setDescription(req.description());
 
-        if (req.parentId() != null) {
-            if (req.parentId().equals(p.getId()))
-                throw new APIException(ErrorEnum.INVALID_REQUEST, "Không thể đặt quyền cha trùng chính nó");
-
-            PermissionEntity parent = permRepo.findById(req.parentId())
-                    .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
-                            "Không tìm thấy quyền cha ID " + req.parentId()));
-            p.setParent(parent);
-        } else p.setParent(null);
 
         return toDto(permRepo.save(p));
     }
@@ -115,9 +99,6 @@ public class AuthzServiceImpl implements AuthzService {
             throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED,
                     "Quyền đang gắn với vai trò, không thể xoá");
 
-        if (!p.getChildren().isEmpty())
-            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED,
-                    "Quyền có quyền con, không thể xoá");
 
         permRepo.delete(p);
         log.info("Đã xoá quyền {}:{}", p.getResource().getCode(), p.getOperation());
@@ -381,8 +362,7 @@ public class AuthzServiceImpl implements AuthzService {
                         e.getId(),
                         e.getResource().getCode(),
                         e.getOperation().name(),
-                        e.getDescription(),
-                        e.getParent() != null ? e.getParent().getId() : null
+                        e.getDescription()
                 ))
                 .toList();
 
@@ -400,4 +380,31 @@ public class AuthzServiceImpl implements AuthzService {
     public List<ResourceEntity> getAllResources() {
         return resourceRepo.findAll();
     }
+
+    @Override
+    public List<ResourceWithPermDto> getResourcesByRole(Integer roleId) {
+
+        RoleEntity role = fetchRole(roleId);                 // dùng helper đã có
+
+        // Gom các permission của role theo resource
+        Map<ResourceEntity, List<PermissionEntity>> grouped =
+                role.getPermissions()
+                        .stream()
+                        .collect(Collectors.groupingBy(PermissionEntity::getResource));
+
+        // Map sang DTO
+        return grouped.entrySet()
+                .stream()
+                .map(entry -> new ResourceWithPermDto(
+                        entry.getKey().getId(),
+                        entry.getKey().getCode(),
+                        entry.getKey().getDescription(),
+                        entry.getValue()
+                                .stream()
+                                .map(this::toDto)        // đã có sẵn toDto(PermissionEntity)
+                                .collect(Collectors.toSet())
+                ))
+                .toList();
+    }
+
 }
