@@ -26,7 +26,7 @@ public interface UserEntityRepository extends JpaRepository<UserEntity, Integer>
     @Query("SELECT u FROM UserEntity u LEFT JOIN FETCH u.userInfo WHERE u.username = :username")
     Optional<UserEntity> findByUsernameWithUserInfo(@Param("username") String username);
 
-    Optional<UserEntity> findById(Long userId);
+    Optional<UserEntity> findById(Integer userId);
 
     // ===== Queries tối ưu cho RBAC với better separation =====
     

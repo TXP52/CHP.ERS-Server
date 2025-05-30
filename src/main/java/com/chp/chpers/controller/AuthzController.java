@@ -1,13 +1,10 @@
 package com.chp.chpers.controller;
 
-import com.chp.chpers.common.constant.OpEnum;
 import com.chp.chpers.common.dto.APIResponse;
-import com.chp.chpers.config.security.authz.annotations.resources.PermissionPermissions;
 import com.chp.chpers.config.security.authz.annotations.resources.RolePermissions;
 import com.chp.chpers.config.security.authz.annotations.resources.UserPermissions;
-import com.chp.chpers.dto.authz.AuthzDTO.*;
+import com.chp.chpers.dto.AuthzDTO.*;
 import com.chp.chpers.entity.ResourceEntity;
-import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.AuthzService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

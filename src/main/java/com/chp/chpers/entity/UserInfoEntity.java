@@ -1,9 +1,7 @@
 package com.chp.chpers.entity;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -13,6 +11,8 @@ import java.time.LocalDateTime;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@Getter
+@Setter
 public class UserInfoEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -59,8 +59,10 @@ public class UserInfoEntity {
     
     @Column(name = "contact_rel")
     private String contactRel;
+
+    @Column(name = "gender")
+    private Boolean gender;
     
-    private String gender;
     private LocalDateTime createdAt;
     private String createdBy;
     private LocalDateTime updatedAt;
@@ -71,4 +73,6 @@ public class UserInfoEntity {
     private Integer version;
     
     private String history;
+
+
 }

@@ -1,8 +1,8 @@
 package com.chp.chpers.config;
 
-import com.chp.chpers.dto.authz.AuthzDTO;
-import com.chp.chpers.dto.authz.AuthzDTO.PermissionDto;
-import com.chp.chpers.dto.authz.AuthzDTO.RoleDto;
+import com.chp.chpers.dto.AuthzDTO;
+import com.chp.chpers.dto.AuthzDTO.PermissionDto;
+import com.chp.chpers.dto.AuthzDTO.RoleDto;
 import com.chp.chpers.entity.PermissionEntity;
 import com.chp.chpers.entity.RoleEntity;
 import org.modelmapper.Converter;

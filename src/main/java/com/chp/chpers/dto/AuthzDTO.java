@@ -1,4 +1,4 @@
-package com.chp.chpers.dto.authz;
+package com.chp.chpers.dto;
 
 import com.chp.chpers.common.constant.OpEnum;
 import jakarta.validation.constraints.NotBlank;

@@ -1,7 +1,7 @@
 package com.chp.chpers.service;
 
 import com.chp.chpers.common.constant.OpEnum;
-import com.chp.chpers.dto.authz.AuthzDTO.*;
+import com.chp.chpers.dto.AuthzDTO.*;
 import com.chp.chpers.entity.ResourceEntity;
 import com.chp.chpers.model.PaginatedResponse;
 
