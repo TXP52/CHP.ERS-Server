@@ -27,66 +27,6 @@ public class AuthzController {
     private final AuthzService authzService;
 
     /* ------------------------------------------------------------------
-     *  PERMISSION MANAGEMENT  (resource = "PERMISSION")
-     * ------------------------------------------------------------------ */
-    @PostMapping("/permissions")
-    @Operation(summary = "Tạo mới quyền")
-    @PermissionPermissions.CanCreate
-    public ResponseEntity<APIResponse<PermissionDto>> createPermission(
-            @Valid @RequestBody CreatePermissionRequest request) {
-        return APIResponse.build(authzService.createPermission(request));
-    }
-
-    @PutMapping("/permissions")
-    @Operation(summary = "Cập nhật quyền")
-    @PermissionPermissions.CanUpdate
-    public ResponseEntity<APIResponse<PermissionDto>> updatePermission(
-            @Valid @RequestBody UpdatePermissionRequest request) {
-        return APIResponse.build(authzService.updatePermission(request));
-    }
-
-    @DeleteMapping("/permissions/{id}")
-    @Operation(summary = "Xóa quyền")
-    @PermissionPermissions.CanDelete
-    public ResponseEntity<APIResponse<Void>> deletePermission(@PathVariable Integer id) {
-        authzService.deletePermission(id);
-        return APIResponse.<Void>build(null);
-    }
-
-    @GetMapping("/permissions/{id}")
-    @Operation(summary = "Lấy thông tin quyền")
-    @PermissionPermissions.CanRead
-    public ResponseEntity<APIResponse<PermissionDto>> getPermission(@PathVariable Integer id) {
-        return APIResponse.build(authzService.getPermission(id));
-    }
-
-    @GetMapping("/permissions")
-    @Operation(summary = "Danh sách quyền (phân trang, sort, filter, search)")
-    @PermissionPermissions.CanRead
-    public ResponseEntity<APIResponse<PaginatedResponse<PermissionDto>>> getPermissions(
-            @RequestParam(name = "page",    defaultValue = "0")       int page,
-            @RequestParam(name = "size",    defaultValue = "10")      int size,
-            @RequestParam(name = "sortBy",  defaultValue = "resource")String sortBy,
-            @RequestParam(name = "sortDir", defaultValue = "asc")     String sortDir,
-            @RequestParam(name = "resource", required = false)        String resourceCode,
-            @RequestParam(name = "operation", required = false) OpEnum operation,
-            @RequestParam(name = "keyword",  required = false)        String keyword
-    ) {
-        PaginatedResponse<PermissionDto> pageResult =
-                authzService.getPermissions(
-                        page,
-                        size,
-                        sortBy,
-                        sortDir,
-                        resourceCode,
-                        operation,
-                        keyword
-                );
-
-        return APIResponse.build(pageResult);
-    }
-
-    /* ------------------------------------------------------------------
      *  ROLE MANAGEMENT  (resource = "ROLE")
      * ------------------------------------------------------------------ */
     @PostMapping("/roles")
@@ -105,20 +45,14 @@ public class AuthzController {
         return APIResponse.build(authzService.updateRole(request));
     }
 
-    @DeleteMapping("/roles/{id}")
-    @Operation(summary = "Xóa vai trò")
-    @RolePermissions.CanDelete
-    public ResponseEntity<APIResponse<Void>> deleteRole(@PathVariable Integer id) {
-        authzService.deleteRole(id);
-        return APIResponse.<Void>build(null);
-    }
+//    @DeleteMapping("/roles/{id}")
+//    @Operation(summary = "Xóa vai trò")
+//    @RolePermissions.CanDelete
+//    public ResponseEntity<APIResponse<Void>> deleteRole(@PathVariable Integer id) {
+//        authzService.deleteRole(id);
+//        return APIResponse.<Void>build(null);
+//    }
 
-    @GetMapping("/roles/{id}")
-    @Operation(summary = "Lấy thông tin vai trò")
-    @RolePermissions.CanRead
-    public ResponseEntity<APIResponse<RoleDto>> getRole(@PathVariable Integer id) {
-        return APIResponse.build(authzService.getRole(id));
-    }
 
     @GetMapping("/roles")
     @Operation(summary = "Danh sách tất cả vai trò")
@@ -132,10 +66,15 @@ public class AuthzController {
     @RolePermissions.CanAssign
     public ResponseEntity<APIResponse<Void>> addPermissionsToRole(
             @PathVariable Integer roleId,
-            @RequestBody List<Integer> permissionIds) {
-        authzService.addPermissionsToRole(roleId, permissionIds);
+            @RequestBody List<AssignPermissionRequest> permissionRequests) {
+
+        // Duyệt qua từng permission request và thêm vào role
+        for (AssignPermissionRequest request : permissionRequests) {
+            authzService.assignPermission(request);
+        }
         return APIResponse.<Void>build(null);
     }
+
 
     /* ------------------------------------------------------------------
      *  USER ↔ ROLE / PERMISSION ASSIGNMENTS  (resource = "USER")
@@ -149,48 +88,40 @@ public class AuthzController {
         return APIResponse.<Void>build(null);
     }
 
-    @DeleteMapping("/users/roles")
-    @Operation(summary = "Thu hồi vai trò của người dùng")
-    @UserPermissions.CanUnassignRole
-    public ResponseEntity<APIResponse<Void>> revokeRole(
-            @Valid @RequestBody RevokeRoleRequest request) {
-        authzService.revokeRole(request);
+    @DeleteMapping("/roles/{roleId}/permissions")
+    @Operation(summary = "Gỡ quyền khỏi vai trò")
+    @RolePermissions.CanAssign
+    public ResponseEntity<APIResponse<Void>> revokePermissionsFromRole(
+            @PathVariable Integer roleId,
+            @RequestBody List<RevokePermissionRequest> permissionRequests) {
+
+        // Duyệt qua từng permission request và thu hồi từ role
+        for (RevokePermissionRequest request : permissionRequests) {
+            authzService.revokePermission(request);
+        }
         return APIResponse.<Void>build(null);
     }
+
 
     @PostMapping("/users/permissions")
     @Operation(summary = "Gán quyền trực tiếp cho người dùng")
     @UserPermissions.CanAssignPermission
-    public ResponseEntity<APIResponse<Void>> assignPermission(
+    public ResponseEntity<APIResponse<Void>> assignPermissionToUser(
             @Valid @RequestBody AssignPermissionRequest request) {
         authzService.assignPermission(request);
         return APIResponse.<Void>build(null);
     }
 
+
     @DeleteMapping("/users/permissions")
     @Operation(summary = "Thu hồi quyền trực tiếp của người dùng")
     @UserPermissions.CanUnassignPermission
-    public ResponseEntity<APIResponse<Void>> revokePermission(
+    public ResponseEntity<APIResponse<Void>> revokePermissionFromUser(
             @Valid @RequestBody RevokePermissionRequest request) {
         authzService.revokePermission(request);
         return APIResponse.<Void>build(null);
     }
 
-    @GetMapping("/users/{userId}/permissions")
-    @Operation(summary = "Lấy danh sách quyền của người dùng")
-    @UserPermissions.CanRead
-    public ResponseEntity<APIResponse<List<PermissionDto>>> getUserPermissions(
-            @PathVariable Integer userId) {
-        return APIResponse.build(authzService.getUserPermissions(userId));
-    }
-
-    @GetMapping("/users/{userId}/roles")
-    @Operation(summary = "Lấy danh sách vai trò của người dùng")
-    @UserPermissions.CanRead
-    public ResponseEntity<APIResponse<List<RoleDto>>> getUserRoles(
-            @PathVariable Integer userId) {
-        return APIResponse.build(authzService.getUserRoles(userId));
-    }
 
     @GetMapping("/resources")
     @Operation(summary = "Lấy danh sách tất cả tài nguyên (resources)")

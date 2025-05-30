@@ -32,7 +32,6 @@ public class ModelMapperConfig {
         Converter<PermissionEntity, PermissionDto> permissionConverter = ctx -> {
             PermissionEntity src = ctx.getSource();
             return new PermissionDto(
-                    src.getId(),
                     src.getResource().getCode(),
                     src.getOperation().name(),
                     src.getDescription()
@@ -50,8 +49,7 @@ public class ModelMapperConfig {
             return new RoleDto(
                     src.getId(),
                     src.getName(),
-                    src.getDescription(),
-                    perms
+                    src.getDescription()
             );
         };
         mm.typeMap(RoleEntity.class, RoleDto.class)

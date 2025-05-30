@@ -126,13 +126,6 @@ public class AuthzServiceImpl implements AuthzService {
         role.setName(req.name());
         role.setDescription(req.description());
 
-        if (req.permissionIds() != null && !req.permissionIds().isEmpty()) {
-            List<PermissionEntity> perms = permRepo.findAllById(req.permissionIds());
-            if (perms.size() != req.permissionIds().size())
-                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Một số quyền không tồn tại");
-            role.setPermissions(new HashSet<>(perms));
-        }
-
         return toDto(roleRepo.save(role));
     }
 
@@ -146,12 +139,6 @@ public class AuthzServiceImpl implements AuthzService {
 
         role.setDescription(req.description());
 
-        if (req.permissionIds() != null) {
-            List<PermissionEntity> perms = permRepo.findAllById(req.permissionIds());
-            if (perms.size() != req.permissionIds().size())
-                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Một số quyền không tồn tại");
-            role.setPermissions(new HashSet<>(perms));
-        }
         return toDto(roleRepo.save(role));
     }
 
@@ -228,38 +215,49 @@ public class AuthzServiceImpl implements AuthzService {
         log.info("Thu hồi role {} khỏi user {}", role.getName(), user.getUsername());
     }
 
-    @Transactional
     @Override
-    public void assignPermission(AssignPermissionRequest req) {
-        UserEntity user = fetchUser(req.userId());
-        PermissionEntity perm = fetchPerm(req.permissionId());
+    @Transactional
+    public void assignPermission(AssignPermissionRequest request) {
+        UserEntity user = fetchUser(request.userId());
 
-        RoleEntity personal = getOrCreatePersonalRole(user);
-        if (!personal.getPermissions().add(perm))
+        // Tìm Permission từ resource và operation
+        PermissionEntity permission = permRepo.findByResourceCodeAndOperation(request.resourceCode(), request.operation())
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy quyền cho resource: " + request.resourceCode() + " với operation: " + request.operation()));
+
+        // Gán quyền cho user
+        RoleEntity personalRole = getOrCreatePersonalRole(user);
+        if (!personalRole.getPermissions().add(permission)) {
             throw new APIException(ErrorEnum.DUPLICATE_ENTRY, "User đã có quyền này");
+        }
 
-        roleRepo.save(personal);
-        log.info("Gán quyền {}:{} cho user {}", perm.getResource().getCode(),
-                perm.getOperation(), user.getUsername());
+        roleRepo.save(personalRole);
+        log.info("Gán quyền {}:{} cho user {}", permission.getResource().getCode(), permission.getOperation(), user.getUsername());
     }
 
-    @Transactional
     @Override
-    public void revokePermission(RevokePermissionRequest req) {
-        UserEntity user = fetchUser(req.userId());
-        PermissionEntity perm = fetchPerm(req.permissionId());
+    @Transactional
+    public void revokePermission(RevokePermissionRequest request) {
+        UserEntity user = fetchUser(request.userId());
 
-        RoleEntity personal = getOrCreatePersonalRole(user);
-        if (!personal.getPermissions().remove(perm))
+        // Tìm Permission từ resource và operation
+        PermissionEntity permission = permRepo.findByResourceCodeAndOperation(request.resourceCode(), request.operation())
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy quyền cho resource: " + request.resourceCode() + " với operation: " + request.operation()));
+
+        // Thu hồi quyền của user
+        RoleEntity personalRole = getOrCreatePersonalRole(user);
+        if (!personalRole.getPermissions().remove(permission)) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User không có quyền này");
+        }
 
-        if (personal.getPermissions().isEmpty()) {
-            user.getRoles().remove(personal);
-            roleRepo.delete(personal);
-        } else roleRepo.save(personal);
+        // Nếu không còn quyền nào trong role, xóa role cá nhân của user
+        if (personalRole.getPermissions().isEmpty()) {
+            user.getRoles().remove(personalRole);
+            roleRepo.delete(personalRole);
+        } else {
+            roleRepo.save(personalRole);
+        }
 
-        log.info("Đã thu hồi quyền {}:{} khỏi user {}",
-                perm.getResource().getCode(), perm.getOperation(), user.getUsername());
+        log.info("Đã thu hồi quyền {}:{} khỏi user {}", permission.getResource().getCode(), permission.getOperation(), user.getUsername());
     }
 
     @Override
@@ -363,7 +361,6 @@ public class AuthzServiceImpl implements AuthzService {
         // 4. Map to DTO
         List<PermissionDto> dtos = pageRes.stream()
                 .map(e -> new PermissionDto(
-                        e.getId(),
                         e.getResource().getCode(),
                         e.getOperation().name(),
                         e.getDescription()

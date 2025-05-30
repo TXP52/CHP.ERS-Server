@@ -12,11 +12,11 @@ public class AuthzDTO {
 
     /* ---------- Permission DTO ---------- */
     public record PermissionDto(
-            Integer id,
-            String resource,          // NEW
-            String operation,         // NEW (READ/UPDATE/…)
-            String description
+            String resource,      // Mã tài nguyên (e.g., "USER", "ROLE")
+            String operation,     // Operation (e.g., "READ", "CREATE")
+            String description    // Mô tả quyền (optional)
     ) {}
+
 
     public record CreatePermissionRequest(
             @NotBlank(message = "Mã tài nguyên không được trống")
@@ -40,8 +40,7 @@ public class AuthzDTO {
     public record RoleDto(
             Integer id,
             String name,
-            String description,
-            Set<PermissionDto> permissions
+            String description
     ) {}
 
 
@@ -57,19 +56,21 @@ public class AuthzDTO {
             String name,
 
             @Size(max = 255, message = "Mô tả không quá 255 ký tự")
-            String description,
+            String description
 
-            List<Integer> permissionIds
     ) {}
 
     public record UpdateRoleRequest(
             @NotNull(message = "ID vai trò không được để trống")
             Integer id,
 
-            @Size(max = 255, message = "Mô tả không quá 255 ký tự")
-            String description,
+            @NotBlank(message = "Tên vai trò không được để trống")
+            @Size(max = 50, message = "Tên vai trò không quá 50 ký tự")
 
-            List<Integer> permissionIds
+            @Size(max = 255, message = "Mô tả không quá 255 ký tự")
+            String description
+
+
     ) {}
 
     // User Authorization DTOs
@@ -89,21 +90,6 @@ public class AuthzDTO {
             Integer roleId
     ) {}
 
-    public record AssignPermissionRequest(
-            @NotNull(message = "ID người dùng không được để trống")
-            Integer userId,
-
-            @NotNull(message = "ID quyền không được để trống")
-            Integer permissionId
-    ) {}
-
-    public record RevokePermissionRequest(
-            @NotNull(message = "ID người dùng không được để trống")
-            Integer userId,
-
-            @NotNull(message = "ID quyền không được để trống")
-            Integer permissionId
-    ) {}
 
     public record ResourceWithPermDto(
             Integer id,
@@ -122,6 +108,28 @@ public class AuthzDTO {
             Integer userId,                          // ID người dùng
             String username,                         // Tên người dùng
             Set<RoleWithResourceDto> roles           // Các vai trò của người dùng, mỗi vai trò chứa permissions và resources
+    ) {}
+
+    public record AssignPermissionRequest(
+            @NotNull(message = "ID người dùng không được để trống")
+            Integer userId,
+
+            @NotBlank(message = "Mã tài nguyên không được để trống")
+            String resourceCode,
+
+            @NotNull(message = "Operation không được để trống")
+            OpEnum operation
+    ) {}
+
+    public record RevokePermissionRequest(
+            @NotNull(message = "ID người dùng không được để trống")
+            Integer userId,
+
+            @NotBlank(message = "Mã tài nguyên không được để trống")
+            String resourceCode,
+
+            @NotNull(message = "Operation không được để trống")
+            OpEnum operation
     ) {}
 
 

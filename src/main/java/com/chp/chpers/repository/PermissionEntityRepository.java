@@ -79,7 +79,7 @@ public interface PermissionEntityRepository
         INNER JOIN p.resource r
         WHERE r.code = :resourceCode AND p.operation = :operation
         """)
-    PermissionEntity findByResourceCodeAndOperation(@Param("resourceCode") String resourceCode,
+    Optional<PermissionEntity> findByResourceCodeAndOperation(@Param("resourceCode") String resourceCode,
                                                     @Param("operation") com.chp.chpers.common.constant.OpEnum operation);
 
 
