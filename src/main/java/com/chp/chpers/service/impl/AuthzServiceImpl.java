@@ -176,8 +176,8 @@ public class AuthzServiceImpl implements AuthzService {
     }
 
     @Override
-    public List<RoleDto> getAllRoles() {
-        return roleRepo.findAll().stream().map(this::toDto).toList();
+    public List<RoleDtoForList> getAllRoles() {
+        return roleRepo.findAll().stream().map(this::toDto2).toList();
     }
 
     @Transactional
@@ -286,6 +286,10 @@ public class AuthzServiceImpl implements AuthzService {
 
     private RoleDto toDto(RoleEntity r) {
         return mapper.map(r, RoleDto.class);
+    }
+
+    private RoleDtoForList toDto2(RoleEntity r) {
+        return mapper.map(r, RoleDtoForList.class);
     }
 
     private UserEntity fetchUser(Integer id) {
@@ -406,5 +410,48 @@ public class AuthzServiceImpl implements AuthzService {
                 ))
                 .toList();
     }
+
+    @Override
+    public UserResourceWithRoleDto getResourcesByUser(Integer userId) {
+
+        // Lấy thông tin user
+        UserEntity user = fetchUser(userId);
+
+        // Lấy các roles của user
+        Set<RoleEntity> userRoles = user.getRoles();  // Các vai trò mà user đang có
+
+        // Tạo danh sách resources kèm permissions theo từng role
+        Set<RoleWithResourceDto> roleWithResources = userRoles.stream()
+                .map(role -> {
+                    Set<PermissionDto> rolePermissions = role.getPermissions().stream()
+                            .map(this::toDto) // Chuyển các PermissionEntity thành PermissionDto
+                            .collect(Collectors.toSet());
+
+                    // Tạo danh sách resources kèm permissions
+                    List<ResourceWithPermDto> roleResources = role.getPermissions().stream()
+                            .collect(Collectors.groupingBy(PermissionEntity::getResource))
+                            .entrySet().stream()
+                            .map(entry -> new ResourceWithPermDto(
+                                    entry.getKey().getId(),
+                                    entry.getKey().getCode(),
+                                    entry.getKey().getDescription(),
+                                    entry.getValue().stream().map(this::toDto).collect(Collectors.toSet())
+                            ))
+                            .collect(Collectors.toList());
+
+                    // Trả về RoleWithResourceDto
+                    return new RoleWithResourceDto(
+                            role.getId(),
+                            role.getName(),
+                            roleResources
+                    );
+                })
+                .collect(Collectors.toSet());
+
+        // Tạo kết quả trả về, bao gồm thông tin người dùng và các role
+        return new UserResourceWithRoleDto(userId, user.getUsername(), roleWithResources);
+    }
+
+
 
 }
