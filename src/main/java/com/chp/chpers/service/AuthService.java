@@ -1,6 +1,6 @@
 package com.chp.chpers.service;
 
-import com.chp.chpers.dto.auth.*;
+import com.chp.chpers.dto.AuthDTO;
 
 public interface AuthService {
 

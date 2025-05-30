@@ -1,0 +1,29 @@
+package com.chp.chpers.service;
+
+import com.chp.chpers.dto.UsersDTO;
+import com.chp.chpers.dto.UsersDTO.UserDTO;
+import com.chp.chpers.dto.UsersDTO.UserListDTO;
+import com.chp.chpers.model.PaginatedResponse;
+
+public interface UserService {
+
+    // Lấy chi tiết thông tin người dùng
+    UserDTO getUserDetail(Integer userId);
+
+    // Lấy danh sách người dùng với filter, sort, search theo role, company, department
+    PaginatedResponse<UserListDTO> getUserList(
+            String role,
+            String department,
+            String company,
+            String sortBy,
+            String sortDir,
+            int page,
+            int size
+    );
+
+    // Cập nhật thông tin người dùng
+    void updateUser(Integer userId, UserDTO userDTO);
+
+    // Cập nhật thông tin hợp đồng của người dùng
+    void updateUserContract(Integer userId, UsersDTO.EmployeeContractDTO employeeContractDTO);
+}

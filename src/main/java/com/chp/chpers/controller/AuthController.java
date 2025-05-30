@@ -1,16 +1,12 @@
 package com.chp.chpers.controller;
 
 import com.chp.chpers.common.dto.APIResponse;
-import com.chp.chpers.dto.auth.*;
+import com.chp.chpers.dto.AuthDTO;
 import com.chp.chpers.service.AuthService;
-import jakarta.servlet.http.HttpServletResponse; // Chỉ còn dùng cho googleLogin
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.io.IOException;
 
 @RestController
 @RequiredArgsConstructor
