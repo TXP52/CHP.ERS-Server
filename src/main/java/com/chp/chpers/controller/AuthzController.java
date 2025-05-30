@@ -123,7 +123,7 @@ public class AuthzController {
     @GetMapping("/roles")
     @Operation(summary = "Danh sách tất cả vai trò")
     @RolePermissions.CanRead
-    public ResponseEntity<APIResponse<List<RoleDto>>> getAllRoles() {
+    public ResponseEntity<APIResponse<List<RoleDtoForList>>> getAllRoles() {
         return APIResponse.build(authzService.getAllRoles());
     }
 
@@ -206,5 +206,15 @@ public class AuthzController {
 
         return APIResponse.build(authzService.getResourcesByRole(roleId));
     }
+
+    @GetMapping("/users/{userId}/resources")
+    @Operation(summary = "Lấy danh sách resource, permission và các role của người dùng")
+    public ResponseEntity<APIResponse<UserResourceWithRoleDto>> getResourcesByUser(
+            @PathVariable Integer userId) {
+
+        return APIResponse.build(authzService.getResourcesByUser(userId));
+    }
+
+
 
 }

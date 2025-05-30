@@ -29,7 +29,7 @@ public interface AuthzService {
     RoleDto updateRole (UpdateRoleRequest request);
     void    deleteRole (Integer id);
     RoleDto getRole    (Integer id);
-    List<RoleDto> getAllRoles();
+    List<RoleDtoForList> getAllRoles();
     void addPermissionsToRole(Integer roleId, List<Integer> permissionIds);
 
     /* ===== User ↔ Role / Permission ===== */
@@ -44,6 +44,9 @@ public interface AuthzService {
     List<ResourceEntity> getAllResources();
 
     List<ResourceWithPermDto> getResourcesByRole(Integer roleId);
+
+    UserResourceWithRoleDto getResourcesByUser(Integer userId);
+
 
 
 }

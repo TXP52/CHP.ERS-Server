@@ -1,5 +1,6 @@
 package com.chp.chpers.config;
 
+import com.chp.chpers.dto.authz.AuthzDTO;
 import com.chp.chpers.dto.authz.AuthzDTO.PermissionDto;
 import com.chp.chpers.dto.authz.AuthzDTO.RoleDto;
 import com.chp.chpers.entity.PermissionEntity;
@@ -55,6 +56,19 @@ public class ModelMapperConfig {
         };
         mm.typeMap(RoleEntity.class, RoleDto.class)
                 .setConverter(roleConverter);
+
+        // Converter: RoleEntity -> RoleDtoForList
+        Converter<RoleEntity, AuthzDTO.RoleDtoForList> roleForListConverter = ctx -> {
+            RoleEntity src = ctx.getSource();
+            return new AuthzDTO.RoleDtoForList(
+                    src.getId(),
+                    src.getName(),
+                    src.getDescription()
+            );
+        };
+        mm.typeMap(RoleEntity.class, AuthzDTO.RoleDtoForList.class)
+                .setConverter(roleForListConverter);
+
 
         return mm;
     }

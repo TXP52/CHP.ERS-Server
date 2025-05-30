@@ -44,6 +44,13 @@ public class AuthzDTO {
             Set<PermissionDto> permissions
     ) {}
 
+
+    public record RoleDtoForList(
+            Integer id,
+            String name,
+            String description
+    ) {}
+
     public record CreateRoleRequest(
             @NotBlank(message = "Tên vai trò không được để trống")
             @Size(max = 50, message = "Tên vai trò không quá 50 ký tự")
@@ -104,5 +111,19 @@ public class AuthzDTO {
             String description,
             Set<PermissionDto> permissions
     ) {}
+
+    public record RoleWithResourceDto(
+            Integer roleId,                           // ID vai trò
+            String roleName,                          // Tên vai trò
+            List<ResourceWithPermDto> resources       // Resources với permissions của vai trò
+    ) {}
+
+    public record UserResourceWithRoleDto(
+            Integer userId,                          // ID người dùng
+            String username,                         // Tên người dùng
+            Set<RoleWithResourceDto> roles           // Các vai trò của người dùng, mỗi vai trò chứa permissions và resources
+    ) {}
+
+
 
 }
