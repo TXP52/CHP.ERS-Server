@@ -197,4 +197,14 @@ public class AuthzController {
     public ResponseEntity<APIResponse<List<ResourceEntity>>> getAllResources() {
         return APIResponse.build(authzService.getAllResources());
     }
+
+    @RolePermissions.CanRead
+    @GetMapping("/roles/{roleId}/resources")
+    @Operation(summary = "Lấy danh sách resource + permission theo role")
+    public ResponseEntity<APIResponse<List<ResourceWithPermDto>>> getResourcesByRole(
+            @PathVariable Integer roleId) {
+
+        return APIResponse.build(authzService.getResourcesByRole(roleId));
+    }
+
 }

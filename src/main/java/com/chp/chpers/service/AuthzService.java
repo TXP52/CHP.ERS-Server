@@ -43,5 +43,7 @@ public interface AuthzService {
 
     List<ResourceEntity> getAllResources();
 
+    List<ResourceWithPermDto> getResourcesByRole(Integer roleId);
+
 
 }
