@@ -151,8 +151,9 @@ public class AuthzServiceImpl implements AuthzService {
         if (!role.getUsers().isEmpty())
             throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED,
                     "Role đang gán cho người dùng, không thể xoá");
+        role.setIsDeleted(true);
+        roleRepo.save(role);
 
-        roleRepo.delete(role);
         log.info("Đã xoá role {}", role.getName());
     }
 

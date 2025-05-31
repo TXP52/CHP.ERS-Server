@@ -47,10 +47,11 @@ public class SecurityConfig {
         http.cors(corsConfigurer -> corsConfigurer.configurationSource(request -> {
             CorsConfiguration configuration = new CorsConfiguration();
             configuration.setAllowedOriginPatterns(List.of(
-                "http://localhost:3000",
-                "http://localhost:8080", 
-                "https://springboot-app-564382984534.asia-southeast1.run.app", 
-                "https://client-capstone-git-main-hungba9b2003s-projects.vercel.app"
+                    "http://localhost:3000",
+                    "http://localhost:8080",
+                    "https://springboot-app-564382984534.asia-southeast1.run.app",
+                    "https://client-capstone-git-main-hungba9b2003s-projects.vercel.app",
+                    "https://chp-ers.io.vn/"
             ));
             configuration.setAllowedHeaders(
                     Arrays.asList("Accept", "Content-Type", "Authorization"));
