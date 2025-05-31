@@ -84,6 +84,16 @@ public class AuthzController {
         return APIResponse.<Void>build(null);
     }
 
+    @DeleteMapping("/users/roles")
+    @Operation(summary = "Gỡ role khỏi người dùng")
+    @RolePermissions.CanDelete
+    public ResponseEntity<APIResponse<Void>> remoteRole(
+            @Valid @RequestBody AssignRoleRequest request) {
+        authzService.revokeRole(request);
+        return APIResponse.<Void>build(null);
+    }
+
+
     @DeleteMapping("/roles/permissions")
     @Operation(summary = "Gỡ quyền khỏi vai trò")
     @RolePermissions.CanCreate

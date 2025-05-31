@@ -36,7 +36,7 @@ public interface AuthzService {
 
     /* ===== User ↔ Role / Permission ===== */
     void assignRole       (AssignRoleRequest request);
-    void revokeRole       (RevokeRoleRequest request);
+    void revokeRole       (AssignRoleRequest request);
     void assignPermission (AssignPermissionRequest request);
     void revokePermission (PermissionRequest request);
 
