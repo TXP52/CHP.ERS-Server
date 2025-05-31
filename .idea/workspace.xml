@@ -4,12 +4,11 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: update workspace configuration; adjust task summaries and improve permission loading logic in security components">
+    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: update workspace configuration; enhance permission handling and improve error management in security components">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/AuthzPermissionEvaluator.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/AuthzPermissionEvaluator.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/PermissionCacheService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/PermissionCacheService.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/PermissionChecker.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/PermissionChecker.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/config/JwtValidatingFilter.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/config/JwtValidatingFilter.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/common/util/CommonUtil.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/common/util/CommonUtil.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/AuthzDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/AuthzDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthzServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthzServiceImpl.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -178,7 +177,7 @@
       <workItem from="1748699745809" duration="3888000" />
       <workItem from="1748707165497" duration="190000" />
       <workItem from="1748707371776" duration="685000" />
-      <workItem from="1748708077477" duration="2701000" />
+      <workItem from="1748708077477" duration="4539000" />
     </task>
     <task id="LOCAL-00001" summary="feat: add code base">
       <option name="closed" value="true" />
@@ -500,7 +499,15 @@
       <option name="project" value="LOCAL" />
       <updated>1748709750253</updated>
     </task>
-    <option name="localTasksCounter" value="41" />
+    <task id="LOCAL-00041" summary="feat: update workspace configuration; enhance permission handling and improve error management in security components">
+      <option name="closed" value="true" />
+      <created>1748710911698</created>
+      <option name="number" value="00041" />
+      <option name="presentableId" value="LOCAL-00041" />
+      <option name="project" value="LOCAL" />
+      <updated>1748710911698</updated>
+    </task>
+    <option name="localTasksCounter" value="42" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -518,7 +525,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="feat: update GitHub Actions workflow for improved deployment process" />
     <MESSAGE value="feat: enhance GitHub Actions workflow with Google Cloud authentication" />
     <MESSAGE value="Retry deploy with docker auth configured" />
     <MESSAGE value="feat: update configuration files for improved deployment and security settings" />
@@ -543,18 +549,8 @@
     <MESSAGE value="feat: add role revocation functionality; implement remoteRole method in AuthzController and update AuthzService to use AssignRoleRequest" />
     <MESSAGE value="feat: update workspace configuration; modify last commit message and adjust task summary in AuthServiceImpl" />
     <MESSAGE value="feat: update workspace configuration; adjust task summaries and improve permission loading logic in security components" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat: update workspace configuration; adjust task summaries and improve permission loading logic in security components" />
-  </component>
-  <component name="XDebuggerManager">
-    <breakpoint-manager>
-      <breakpoints>
-        <line-breakpoint enabled="true" type="java-line">
-          <url>file://$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/PermissionCacheService.java</url>
-          <line>31</line>
-          <option name="timeStamp" value="5" />
-        </line-breakpoint>
-      </breakpoints>
-    </breakpoint-manager>
+    <MESSAGE value="feat: update workspace configuration; enhance permission handling and improve error management in security components" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: update workspace configuration; enhance permission handling and improve error management in security components" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />

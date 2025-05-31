@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.Enumeration;
 import java.util.UUID;
 
@@ -196,6 +197,13 @@ public class CommonUtil {
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("Invalid duration format: " + duration);
         }
+    }
+
+    public static Long parseLocalDateTimeToLong(LocalDateTime localDateTime){
+        if (localDateTime == null) {
+            return null;
+        }
+        return localDateTime.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
     }
 
 }
