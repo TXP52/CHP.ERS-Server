@@ -58,16 +58,15 @@ public class AuthzController {
         return APIResponse.build(authzService.getAllRoles());
     }
 
-    @PostMapping("/roles/{roleId}/permissions")
+    @PostMapping("/roles/permissions")
     @Operation(summary = "Thêm quyền vào vai trò")
-    @RolePermissions.CanAssign
+    @RolePermissions.CanCreate
     public ResponseEntity<APIResponse<Void>> addPermissionsToRole(
-            @PathVariable Integer roleId,
-            @RequestBody List<AssignPermissionRequest> permissionRequests) {
+            @RequestBody List<RolePermissisonRequest> permissionRequests) {
 
         // Duyệt qua từng permission request và thêm vào role
-        for (AssignPermissionRequest request : permissionRequests) {
-            authzService.assignPermission(request);
+        for (RolePermissisonRequest request : permissionRequests) {
+            authzService.addPermissionsToRole(request);
         }
         return APIResponse.<Void>build(null);
     }
@@ -78,23 +77,21 @@ public class AuthzController {
      * ------------------------------------------------------------------ */
     @PostMapping("/users/roles")
     @Operation(summary = "Gán vai trò cho người dùng")
-    @UserPermissions.CanAssignRole
+    @UserPermissions.CanCreate
     public ResponseEntity<APIResponse<Void>> assignRole(
             @Valid @RequestBody AssignRoleRequest request) {
         authzService.assignRole(request);
         return APIResponse.<Void>build(null);
     }
 
-    @DeleteMapping("/roles/{roleId}/permissions")
+    @DeleteMapping("/roles/permissions")
     @Operation(summary = "Gỡ quyền khỏi vai trò")
-    @RolePermissions.CanAssign
+    @RolePermissions.CanCreate
     public ResponseEntity<APIResponse<Void>> revokePermissionsFromRole(
-            @PathVariable Integer roleId,
-            @RequestBody List<RevokePermissionRequest> permissionRequests) {
-
+            @RequestBody List<RolePermissisonRequest> permissionRequests) {
         // Duyệt qua từng permission request và thu hồi từ role
-        for (RevokePermissionRequest request : permissionRequests) {
-            authzService.revokePermission(request);
+        for (RolePermissisonRequest request : permissionRequests) {
+            authzService.revokePermissionFromRole(request);
         }
         return APIResponse.<Void>build(null);
     }
@@ -102,7 +99,7 @@ public class AuthzController {
 
     @PostMapping("/users/permissions")
     @Operation(summary = "Gán quyền trực tiếp cho người dùng")
-    @UserPermissions.CanAssignPermission
+    @UserPermissions.CanCreate
     public ResponseEntity<APIResponse<Void>> assignPermissionToUser(
             @Valid @RequestBody AssignPermissionRequest request) {
         authzService.assignPermission(request);
@@ -112,9 +109,9 @@ public class AuthzController {
 
     @DeleteMapping("/users/permissions")
     @Operation(summary = "Thu hồi quyền trực tiếp của người dùng")
-    @UserPermissions.CanUnassignPermission
+    @UserPermissions.CanCreate
     public ResponseEntity<APIResponse<Void>> revokePermissionFromUser(
-            @Valid @RequestBody RevokePermissionRequest request) {
+            @Valid @RequestBody PermissionRequest request) {
         authzService.revokePermission(request);
         return APIResponse.<Void>build(null);
     }

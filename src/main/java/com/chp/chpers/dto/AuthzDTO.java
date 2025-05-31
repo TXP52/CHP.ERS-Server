@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
@@ -114,8 +115,33 @@ public class AuthzDTO {
             @NotNull(message = "ID người dùng không được để trống")
             Integer userId,
 
-            @NotBlank(message = "Mã tài nguyên không được để trống")
-            String resourceCode,
+            @NotNull(message = "ID tài nguyên không được để trống")
+            Integer resourceId,
+
+            @NotNull(message = "Operation không được để trống")
+            OpEnum operation,
+
+            LocalDateTime expirationDate // Ngày hết hạn quyền, có thể null nếu không có hạn chế
+    ) {}
+
+    public record PermissionRequest(
+            @NotNull(message = "ID người dùng không được để trống")
+            Integer userId,
+
+            @NotNull(message = "ID tài nguyên không được để trống")
+            Integer resourceId,
+
+            @NotNull(message = "Operation không được để trống")
+            OpEnum operation
+    ) {}
+
+
+    public record RolePermissisonRequest(
+            @NotNull(message = "ID vai trò không được để trống")
+            Integer roleId,
+
+            @NotNull(message = "ID tài nguyên không được để trống")
+            Integer resourceId,
 
             @NotNull(message = "Operation không được để trống")
             OpEnum operation

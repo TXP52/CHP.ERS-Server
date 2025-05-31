@@ -6,7 +6,14 @@
   <component name="ChangeListManager">
     <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: add user management functionality; implement UserController, UserService, and related DTOs for user details and listing">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserInfoEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserInfoEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/annotations/resources/RolePermissions.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/annotations/resources/RolePermissions.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/annotations/resources/UserPermissions.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/annotations/resources/UserPermissions.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/AuthzController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/AuthzController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/AuthzDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/AuthzDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/PermissionEntityRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/PermissionEntityRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/AuthzService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/AuthzService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthzServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthzServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/application.properties" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -171,7 +178,7 @@
       <workItem from="1748493257917" duration="2639000" />
       <workItem from="1748583960808" duration="6969000" />
       <workItem from="1748602034554" duration="3188000" />
-      <workItem from="1748650664211" duration="367000" />
+      <workItem from="1748650664211" duration="3869000" />
     </task>
     <task id="LOCAL-00001" summary="feat: add code base">
       <option name="closed" value="true" />
@@ -453,7 +460,15 @@
       <option name="project" value="LOCAL" />
       <updated>1748617035655</updated>
     </task>
-    <option name="localTasksCounter" value="36" />
+    <task id="LOCAL-00036" summary="feat: add user management functionality; implement UserController, UserService, and related DTOs for user details and listing">
+      <option name="closed" value="true" />
+      <created>1748651324892</created>
+      <option name="number" value="00036" />
+      <option name="presentableId" value="LOCAL-00036" />
+      <option name="project" value="LOCAL" />
+      <updated>1748651324892</updated>
+    </task>
+    <option name="localTasksCounter" value="37" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">

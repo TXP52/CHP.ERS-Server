@@ -83,5 +83,14 @@ public interface PermissionEntityRepository
                                                     @Param("operation") com.chp.chpers.common.constant.OpEnum operation);
 
 
+    @Query("""
+        SELECT p FROM PermissionEntity p
+        INNER JOIN p.resource r
+        WHERE r.id = :resourceId AND p.operation = :operation
+        """)
+    Optional<PermissionEntity> findByResourceIdAndOperation(@Param("resourceId") Integer resourceId,
+                                                              @Param("operation") com.chp.chpers.common.constant.OpEnum operation);
+
+
     boolean existsByName(String name);
 }

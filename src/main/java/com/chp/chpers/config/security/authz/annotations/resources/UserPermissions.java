@@ -37,29 +37,4 @@ public class UserPermissions implements PermissionAnnotations {
     @PreAuthorize("@perm.check('" + RESOURCE + "', T(com.chp.chpers.common.constant.OpEnum).DELETE)")
     public @interface CanDelete {}
 
-    // User-specific operations cho role assignments
-    @Target(ElementType.METHOD)
-    @Retention(RetentionPolicy.RUNTIME)
-    @Documented
-    @PreAuthorize("@perm.check('" + RESOURCE + "', T(com.chp.chpers.common.constant.OpEnum).ASSIGN)")
-    public @interface CanAssignRole {}
-
-    @Target(ElementType.METHOD)
-    @Retention(RetentionPolicy.RUNTIME)
-    @Documented
-    @PreAuthorize("@perm.check('" + RESOURCE + "', T(com.chp.chpers.common.constant.OpEnum).UNASSIGN)")
-    public @interface CanUnassignRole {}
-
-    // User-specific operations cho permission assignments
-    @Target(ElementType.METHOD)
-    @Retention(RetentionPolicy.RUNTIME)
-    @Documented
-    @PreAuthorize("@perm.check('" + RESOURCE + "_PERMISSION', T(com.chp.chpers.common.constant.OpEnum).ASSIGN)")
-    public @interface CanAssignPermission {}
-
-    @Target(ElementType.METHOD)
-    @Retention(RetentionPolicy.RUNTIME)
-    @Documented
-    @PreAuthorize("@perm.check('" + RESOURCE + "_PERMISSION', T(com.chp.chpers.common.constant.OpEnum).UNASSIGN)")
-    public @interface CanUnassignPermission {}
 }
