@@ -10,6 +10,7 @@ import com.chp.chpers.entity.*;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.*;
 import com.chp.chpers.service.AuthzService;
+import com.chp.chpers.util.CommonUtils;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -210,6 +211,14 @@ public class AuthzServiceImpl implements AuthzService {
     public void revokeRole(AssignRoleRequest req) {
         UserEntity user = fetchUser(req.userId());
         RoleEntity role = fetchRole(req.roleId());
+        Integer currentUserId = Math.toIntExact(CommonUtils.getCurrentUserId());
+
+        if(user.getId().equals(currentUserId)){
+            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Không thể thu hồi role khỏi chính mình");
+        }
+
+
+
 
         if (!user.getRoles().remove(role))
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User không có role này");
