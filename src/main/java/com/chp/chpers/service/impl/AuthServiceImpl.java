@@ -51,7 +51,7 @@ public class AuthServiceImpl implements AuthService {
     private String jwtExpiration;
 
     @Override
-    @Transactional
+//    @Transactional
     public AuthDTO.LoginResponse googleLogin(AuthDTO.GoogleLoginRequest request) {
         try {
             // 1. Verify Google ID token
@@ -70,11 +70,11 @@ public class AuthServiceImpl implements AuthService {
             UserEntity user = userEntityRepository.findByEmailWithUserInfo(email)
                     .orElseGet(() -> createGoogleUser(email, googleId, avatar, name));
 
-            // 3. Validate user status (same as normal login)
-            validateUserStatus(user);
-
             // 4. Cập nhật thông tin Google nếu cần
             updateGoogleUserInfo(user, googleId, avatar);
+
+            // 3. Validate user status (same as normal login)
+            validateUserStatus(user);
 
             // 5. Tạo mock Authentication cho consistency với normal login
             Authentication googleAuth = createGoogleAuthentication(user);
