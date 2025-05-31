@@ -204,7 +204,7 @@ public class AuthzServiceImpl implements AuthzService {
 
     @Transactional
     @Override
-    public void revokeRole(RevokeRoleRequest req) {
+    public void revokeRole(AssignRoleRequest req) {
         UserEntity user = fetchUser(req.userId());
         RoleEntity role = fetchRole(req.roleId());
 
