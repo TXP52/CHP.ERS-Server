@@ -48,7 +48,6 @@ public class AuthzPermissionEvaluator implements PermissionEvaluator {
                     .orElse(null);
         }
 
-        log.warn("Unknown principal type: {}", principal.getClass());
         return null;
     }
 

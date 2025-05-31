@@ -1,5 +1,7 @@
 package com.chp.chpers.config.security.config;
 
+import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.constant.AuthConstant;
 import com.chp.chpers.constant.ClaimConstant;
 import com.chp.chpers.service.JwtService;
@@ -26,7 +28,7 @@ public class JwtValidatingFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response, 
+                                    HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
         final String headerAuthorization = request.getHeader(HttpHeaders.AUTHORIZATION);
 
@@ -35,20 +37,17 @@ public class JwtValidatingFilter extends OncePerRequestFilter {
             final String jwtToken = headerAuthorization.substring(AuthConstant.BEARER.length());
 
             try {
-                final Claims claims = jwtService.extractAllClaims(jwtToken); // ✅ Sửa method name
+                final Claims claims = jwtService.extractAllClaims(jwtToken);
 
                 final String tokenType = claims.get(ClaimConstant.TOKEN_TYPE, String.class);
                 if (!ClaimConstant.ACCESS_TOKEN.equals(tokenType)) {
-                    log.warn("Invalid token type: {}", tokenType);
                     filterChain.doFilter(request, response);
                     return;
                 }
 
-                // ✅ Sử dụng instance method
                 securityUtils.authenticateFromJwtClaims(claims);
             } catch (Exception e) {
-                log.error("JWT validation failed", e);
-                // Không set authentication, để Spring Security từ chối
+                throw new APIException(ErrorEnum.ACCESS_DENIED);
             }
         }
 

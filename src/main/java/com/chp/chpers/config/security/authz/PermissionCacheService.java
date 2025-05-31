@@ -29,8 +29,8 @@ public class PermissionCacheService {
         
         try {
             // 1. Load permissions từ roles của user
-            Set<String> rolePermissions = loadPermissions(userId);
-            allPermissions.addAll(rolePermissions);
+            Set<String> permissions = loadPermissions(userId);
+            allPermissions.addAll(permissions);
             
             return allPermissions;
             
