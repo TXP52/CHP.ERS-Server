@@ -50,21 +50,9 @@ public class UserInfoEntity {
     
     @Column(name = "tax_id")
     private String taxId;
-    
-    @Column(name = "contact_name")
-    private String contactName;
-    
-    @Column(name = "contact_phone")
-    private String contactPhone;
-    
-    @Column(name = "contact_rel")
-    private String contactRel;
 
-    @Column(name = "gender")
     private Boolean gender;
-    
-    private LocalDateTime createdAt;
-    private String createdBy;
+
     private LocalDateTime updatedAt;
     private String updatedBy;
     private Boolean isDeleted;

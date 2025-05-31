@@ -169,13 +169,15 @@ public class AuthzServiceImpl implements AuthzService {
 
     @Transactional
     @Override
-    public void addPermissionsToRole(Integer roleId, List<Integer> permIds) {
-        RoleEntity role = roleRepo.findById(roleId).orElseThrow(() ->
-                new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy role ID " + roleId));
+    public void addPermissionsToRole(RolePermissisonRequest request) {
+        RoleEntity role = roleRepo.findById(request.roleId()).orElseThrow(() ->
+                new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy role ID " + request.roleId()));
 
-        List<PermissionEntity> perms = permRepo.findAllById(permIds);
-        if (perms.size() != permIds.size())
-            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Một số quyền không tồn tại");
+        List<PermissionEntity> perms = Collections.singletonList(permRepo.findByResourceIdAndOperation(request.resourceId(), request.operation())
+                .orElseThrow(() -> new APIException(
+                        ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy quyền cho resourceId=" + request.resourceId() + " và operation=" + request.operation()
+                )));
 
         role.getPermissions().addAll(perms);
         roleRepo.save(role);
@@ -218,46 +220,110 @@ public class AuthzServiceImpl implements AuthzService {
     @Override
     @Transactional
     public void assignPermission(AssignPermissionRequest request) {
+        // 1. Lấy User và Permission
         UserEntity user = fetchUser(request.userId());
+        PermissionEntity permission = permRepo.findByResourceIdAndOperation(
+                request.resourceId(),
+                request.operation()
+        ).orElseThrow(() -> new APIException(
+                ErrorEnum.RESOURCE_NOT_FOUND,
+                "Không tìm thấy quyền " + request.resourceId() + ":" + request.operation()
+        ));
 
-        // Tìm Permission từ resource và operation
-        PermissionEntity permission = permRepo.findByResourceCodeAndOperation(request.resourceCode(), request.operation())
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy quyền cho resource: " + request.resourceCode() + " với operation: " + request.operation()));
-
-        // Gán quyền cho user
-        RoleEntity personalRole = getOrCreatePersonalRole(user);
-        if (!personalRole.getPermissions().add(permission)) {
-            throw new APIException(ErrorEnum.DUPLICATE_ENTRY, "User đã có quyền này");
+        // 2. Kiểm tra xem user đã có UserPermissionEntity với permission này chưa
+        boolean alreadyHas = user.getUserPermissions()
+                .stream()
+                .anyMatch(up -> up.getPermission().getId().equals(permission.getId()));
+        if (alreadyHas) {
+            throw new APIException(
+                    ErrorEnum.DUPLICATE_ENTRY,
+                    "User đã được gán quyền này rồi"
+            );
         }
 
-        roleRepo.save(personalRole);
-        log.info("Gán quyền {}:{} cho user {}", permission.getResource().getCode(), permission.getOperation(), user.getUsername());
+        // 3. Tạo mới một UserPermissionEntity, thiết lập user và permission
+        UserPermissionEntity up = new UserPermissionEntity();
+        up.setUser(user);
+        up.setPermission(permission);
+        up.setExpiresAt(request.expirationDate());
+
+
+        // 4. Thêm vào tập userPermissions của user (cascade = ALL nên khi save user sẽ tự động persist UP)
+        user.getUserPermissions().add(up);
+
+        // 5. Lưu lại user (với cascade ALL, Hibernate sẽ tự thêm record trong bảng user_permissions)
+        userRepo.save(user);
+
+        log.info("Gán trực tiếp quyền {}:{} cho user {}",
+                permission.getResource().getCode(),
+                permission.getOperation(),
+                user.getUsername()
+        );
     }
+
 
     @Override
     @Transactional
-    public void revokePermission(RevokePermissionRequest request) {
+    public void revokePermission(PermissionRequest request) {
+        // 1. Lấy User và Permission
         UserEntity user = fetchUser(request.userId());
+        PermissionEntity permission = permRepo.findByResourceIdAndOperation(
+                request.resourceId(),
+                request.operation()
+        ).orElseThrow(() -> new APIException(
+                ErrorEnum.RESOURCE_NOT_FOUND,
+                "Không tìm thấy quyền " + request.resourceId() + ":" + request.operation()
+        ));
 
-        // Tìm Permission từ resource và operation
-        PermissionEntity permission = permRepo.findByResourceCodeAndOperation(request.resourceCode(), request.operation())
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy quyền cho resource: " + request.resourceCode() + " với operation: " + request.operation()));
+        UserPermissionEntity targetUP = user.getUserPermissions()
+                .stream()
+                .filter(up -> up.getPermission().getId().equals(permission.getId()))
+                .findFirst()
+                .orElseThrow(() -> new APIException(
+                        ErrorEnum.RESOURCE_NOT_FOUND,
+                        "User không có quyền này"
+                ));
 
-        // Thu hồi quyền của user
-        RoleEntity personalRole = getOrCreatePersonalRole(user);
-        if (!personalRole.getPermissions().remove(permission)) {
-            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User không có quyền này");
+        // 3. Xóa targetUP khỏi collection; Hibernate sẽ xóa record trong DB khi save(user) do orphanRemoval=true
+        user.getUserPermissions().remove(targetUP);
+
+        // 4. Lưu lại user để Hibernate đẩy các thay đổi (delete UserPermissionEntity) vào DB
+        userRepo.save(user);
+
+        log.info("Đã thu hồi trực tiếp quyền {}:{} khỏi user {}",
+                permission.getResource().getCode(),
+                permission.getOperation(),
+                user.getUsername()
+        );
+    }
+
+
+    @Override
+    @Transactional
+    public void revokePermissionFromRole(RolePermissisonRequest request) {
+        RoleEntity role = fetchRole(request.roleId());
+        PermissionEntity permission = permRepo.findByResourceIdAndOperation(
+                request.resourceId(), request.operation()
+        ).orElseThrow(() -> new APIException(
+                ErrorEnum.RESOURCE_NOT_FOUND,
+                "Không tìm thấy quyền cho resourceId="
+                        + request.resourceId() + " và operation=" + request.operation()
+        ));
+
+        if (!role.getPermissions().remove(permission)) {
+            throw new APIException(
+                    ErrorEnum.RESOURCE_NOT_FOUND,
+                    "Role không có quyền này"
+            );
         }
+        // Cập nhật hai chiều
+        permission.getRoles().remove(role);
+        roleRepo.save(role);
 
-        // Nếu không còn quyền nào trong role, xóa role cá nhân của user
-        if (personalRole.getPermissions().isEmpty()) {
-            user.getRoles().remove(personalRole);
-            roleRepo.delete(personalRole);
-        } else {
-            roleRepo.save(personalRole);
-        }
-
-        log.info("Đã thu hồi quyền {}:{} khỏi user {}", permission.getResource().getCode(), permission.getOperation(), user.getUsername());
+        log.info("Đã thu hồi quyền {}:{} khỏi role {}",
+                permission.getResource().getCode(),
+                permission.getOperation(),
+                role.getName());
     }
 
     @Override
