@@ -4,12 +4,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: update workspace configuration; enhance resource permission handling and improve user role retrieval in AuthzService">
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/3cf164d6-559f-4ced-ade9-41d5fa81376f.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/3cf164d6-559f-4ced-ade9-41d5fa81376f.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/3cf164d6-559f-4ced-ade9-41d5fa81376f/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.meta" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/3cf164d6-559f-4ced-ade9-41d5fa81376f/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.meta" afterDir="false" />
+    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: update workspace configuration; enhance role and user management responses with success messages in AuthzController and UserController">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/config/OpenApiConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/config/OpenApiConfig.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthzServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthzServiceImpl.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -183,7 +180,7 @@
       <workItem from="1748707165497" duration="190000" />
       <workItem from="1748707371776" duration="685000" />
       <workItem from="1748708077477" duration="5155000" />
-      <workItem from="1748713295052" duration="968000" />
+      <workItem from="1748713295052" duration="2778000" />
     </task>
     <task id="LOCAL-00001" summary="feat: add code base">
       <option name="closed" value="true" />
@@ -521,7 +518,23 @@
       <option name="project" value="LOCAL" />
       <updated>1748712936254</updated>
     </task>
-    <option name="localTasksCounter" value="43" />
+    <task id="LOCAL-00043" summary="feat: update workspace configuration; adjust introspection state numbers and enhance user entity handling in AuthServiceImpl">
+      <option name="closed" value="true" />
+      <created>1748714398495</created>
+      <option name="number" value="00043" />
+      <option name="presentableId" value="LOCAL-00043" />
+      <option name="project" value="LOCAL" />
+      <updated>1748714398495</updated>
+    </task>
+    <task id="LOCAL-00044" summary="feat: update workspace configuration; enhance role and user management responses with success messages in AuthzController and UserController">
+      <option name="closed" value="true" />
+      <created>1748714648928</created>
+      <option name="number" value="00044" />
+      <option name="presentableId" value="LOCAL-00044" />
+      <option name="project" value="LOCAL" />
+      <updated>1748714648928</updated>
+    </task>
+    <option name="localTasksCounter" value="45" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -539,8 +552,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="Retry deploy with docker auth configured" />
-    <MESSAGE value="feat: update configuration files for improved deployment and security settings" />
     <MESSAGE value="feat: enhance OAuth2 login flow with user status validation and error handling" />
     <MESSAGE value="feat: enhance OAuth2 login flow with user status validation and cookie-based token management" />
     <MESSAGE value="feat: enhance authentication logic with user status validation and password verification" />
@@ -564,7 +575,9 @@
     <MESSAGE value="feat: update workspace configuration; adjust task summaries and improve permission loading logic in security components" />
     <MESSAGE value="feat: update workspace configuration; enhance permission handling and improve error management in security components" />
     <MESSAGE value="feat: update workspace configuration; enhance resource permission handling and improve user role retrieval in AuthzService" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat: update workspace configuration; enhance resource permission handling and improve user role retrieval in AuthzService" />
+    <MESSAGE value="feat: update workspace configuration; adjust introspection state numbers and enhance user entity handling in AuthServiceImpl" />
+    <MESSAGE value="feat: update workspace configuration; enhance role and user management responses with success messages in AuthzController and UserController" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: update workspace configuration; enhance role and user management responses with success messages in AuthzController and UserController" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />
