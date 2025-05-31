@@ -47,7 +47,7 @@ public interface AuthzService {
 
     List<ResourceWithPermDto> getResourcesByRole(Integer roleId);
 
-    UserResourceWithRoleDto getResourcesByUser(Integer userId);
+    ResourceWithPermissionDto getResourcesByUser(Integer userId);
 
 
 

@@ -3,6 +3,7 @@ package com.chp.chpers.service.impl;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.OpEnum;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.security.authz.PermissionCacheService;
 import com.chp.chpers.dto.AuthzDTO.*;
 import com.chp.chpers.entity.*;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -151,8 +153,9 @@ public class AuthzServiceImpl implements AuthzService {
         if (!role.getUsers().isEmpty())
             throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED,
                     "Role đang gán cho người dùng, không thể xoá");
+        role.setIsDeleted(true);
+        roleRepo.save(role);
 
-        roleRepo.delete(role);
         log.info("Đã xoá role {}", role.getName());
     }
 
@@ -475,34 +478,36 @@ public class AuthzServiceImpl implements AuthzService {
     }
 
     @Override
-    public UserResourceWithRoleDto getResourcesByUser(Integer userId) {
-
-        // Lấy thông tin user
+    public ResourceWithPermissionDto getResourcesByUser(Integer userId) {
+        // 1. Lấy thông tin user (nếu không tìm thấy, fetchUser sẽ ném APIException)
         UserEntity user = fetchUser(userId);
 
-        // Lấy các roles của user
-        Set<RoleEntity> userRoles = user.getRoles();  // Các vai trò mà user đang có
+        // 2. Lấy các roles của user
+        Set<RoleEntity> userRoles = user.getRoles();
 
-        // Tạo danh sách resources kèm permissions theo từng role
+        // 3. Xây dựng phần RoleWithResourceDto (Role → Resource → PermissionDto)
         Set<RoleWithResourceDto> roleWithResources = userRoles.stream()
                 .map(role -> {
-                    Set<PermissionDto> rolePermissions = role.getPermissions().stream()
-                            .map(this::toDto) // Chuyển các PermissionEntity thành PermissionDto
-                            .collect(Collectors.toSet());
-
-                    // Tạo danh sách resources kèm permissions
+                    // (3.1) Gom nhóm permission của từng role theo ResourceEntity và build ResourceWithPermDto
                     List<ResourceWithPermDto> roleResources = role.getPermissions().stream()
                             .collect(Collectors.groupingBy(PermissionEntity::getResource))
                             .entrySet().stream()
-                            .map(entry -> new ResourceWithPermDto(
-                                    entry.getKey().getId(),
-                                    entry.getKey().getCode(),
-                                    entry.getKey().getDescription(),
-                                    entry.getValue().stream().map(this::toDto).collect(Collectors.toSet())
-                            ))
+                            .map(entry -> {
+                                ResourceEntity res = entry.getKey();
+                                Set<PermissionDto> permsOfThisResource = entry.getValue().stream()
+                                        .map(this::toDto)   // toDto: PermissionEntity → PermissionDto
+                                        .collect(Collectors.toSet());
+
+                                return new ResourceWithPermDto(
+                                        res.getId(),
+                                        res.getCode(),
+                                        res.getDescription(),
+                                        permsOfThisResource
+                                );
+                            })
                             .collect(Collectors.toList());
 
-                    // Trả về RoleWithResourceDto
+                    // Trả về RoleWithResourceDto cho mỗi role
                     return new RoleWithResourceDto(
                             role.getId(),
                             role.getName(),
@@ -511,9 +516,49 @@ public class AuthzServiceImpl implements AuthzService {
                 })
                 .collect(Collectors.toSet());
 
-        // Tạo kết quả trả về, bao gồm thông tin người dùng và các role
-        return new UserResourceWithRoleDto(userId, user.getUsername(), roleWithResources);
+        // 4. Xây dựng phần “quyền cấp trực tiếp” (UserPermissionEntity) → ResourceWithPermDto2
+        //    - Nhóm các UserPermissionEntity theo ResourceEntity, rồi gom PermissionForUserDto (có expirationDate) vào 1 tập
+        Set<ResourceWithPermDto2> directResourcePerms = user.getUserPermissions().stream()
+                // Lọc những UserPermission chưa hết hạn (nếu muốn, bạn có thể kiểm tra expiresAt > now ở đây;
+                .collect(Collectors.groupingBy(up -> up.getPermission().getResource()))
+                .entrySet().stream()
+                .map(entry -> {
+                    ResourceEntity res = entry.getKey();
+                    // Với mỗi resource, gom các PermissionForUserDto
+                    Set<PermissionForUserDto> permsForUser = entry.getValue().stream()
+                            .map(up -> {
+                                PermissionEntity p = up.getPermission();
+                                Long expirationMillis = (up.getExpiresAt() == null)
+                                        ? null
+                                        : CommonUtil.parseLocalDateTimeToLong(up.getExpiresAt());
+                                return new PermissionForUserDto(
+                                        p.getResource().getCode(),   // resource code (chuỗi)
+                                        p.getOperation().name(),     // operation (chuỗi)
+                                        p.getDescription(),          // mô tả quyền (có thể null)
+                                        expirationMillis            // expirationDate (Long, có thể null)
+                                );
+                            })
+                            .collect(Collectors.toSet());
+
+                    return new ResourceWithPermDto2(
+                            res.getId(),
+                            res.getCode(),
+                            res.getDescription(),
+                            permsForUser
+                    );
+                })
+                .collect(Collectors.toSet());
+
+        // 5. Trả về DTO tổng hợp
+        return new ResourceWithPermissionDto(
+                userId,
+                user.getUsername(),
+                roleWithResources,
+                directResourcePerms
+        );
     }
+
+
 
 
 

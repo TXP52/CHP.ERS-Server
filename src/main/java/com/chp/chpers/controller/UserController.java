@@ -13,8 +13,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/users")
 @RequiredArgsConstructor
@@ -23,7 +21,7 @@ public class UserController {
 
     private final UserService userService;
 
-    // Lấy chi tiết thông tin người dùng, bao gồm user, userInfo, hợp đồng, vai trò, phòng ban, công ty
+    // 1. Lấy chi tiết thông tin người dùng, bao gồm user, userInfo, hợp đồng, vai trò, phòng ban, công ty
     @GetMapping("/{userId}")
     @Operation(summary = "Lấy thông tin chi tiết của người dùng")
     public ResponseEntity<APIResponse<UserDTO>> getUserDetail(@PathVariable Integer userId) {
@@ -31,7 +29,7 @@ public class UserController {
         return APIResponse.build(userDetail);
     }
 
-    // Lấy danh sách người dùng với filter, sort, search theo role, company, department
+    // 2. Lấy danh sách người dùng với filter, sort, search theo role, company, department
     @GetMapping("/list")
     @Operation(summary = "Danh sách người dùng với filter, sort, search")
     public ResponseEntity<APIResponse<PaginatedResponse<UserListDTO>>> getUserList(
@@ -47,25 +45,33 @@ public class UserController {
         return APIResponse.build(userList);
     }
 
-    // Cập nhật thông tin người dùng (user và userInfo)
+    // 3. Cập nhật thông tin người dùng (user và userInfo)
     @PutMapping("/{userId}")
     @Operation(summary = "Cập nhật thông tin người dùng")
-    public ResponseEntity<APIResponse<Void>> updateUser(
+    public ResponseEntity<APIResponse<String>> updateUser(
             @PathVariable Integer userId,
             @Valid @RequestBody UserDTO userDTO
     ) {
         userService.updateUser(userId, userDTO);
-        return APIResponse.build(null);
+
+        APIResponse<String> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Cập nhật thông tin người dùng thành công");
+        return ResponseEntity.ok(resp);
     }
 
-    // Cập nhật thông tin hợp đồng của người dùng
+    // 4. Cập nhật thông tin hợp đồng của người dùng
     @PutMapping("/{userId}/contracts")
     @Operation(summary = "Cập nhật thông tin hợp đồng của người dùng")
-    public ResponseEntity<APIResponse<Void>> updateUserContract(
+    public ResponseEntity<APIResponse<String>> updateUserContract(
             @PathVariable Integer userId,
             @Valid @RequestBody UsersDTO.EmployeeContractDTO employeeContract
     ) {
         userService.updateUserContract(userId, employeeContract);
-        return APIResponse.build(null);
+
+        APIResponse<String> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Cập nhật thông tin hợp đồng thành công");
+        return ResponseEntity.ok(resp);
     }
 }

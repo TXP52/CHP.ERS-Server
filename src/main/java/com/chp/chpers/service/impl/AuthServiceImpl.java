@@ -9,6 +9,7 @@ import com.chp.chpers.dto.AuthDTO;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.entity.UserInfoEntity;
 import com.chp.chpers.repository.UserEntityRepository;
+import com.chp.chpers.repository.UserInfoEntityRepository;
 import com.chp.chpers.service.AuthService;
 import com.chp.chpers.service.JwtService;
 import com.chp.chpers.util.TokenClaimsBuilder;
@@ -43,6 +44,7 @@ public class AuthServiceImpl implements AuthService {
     private final UserEntityRepository userEntityRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationProvider authProvider;
+    private final UserInfoEntityRepository userInfoRepository;
     
     @Value("${google.client.id}")
     private String googleClientId;
@@ -51,7 +53,7 @@ public class AuthServiceImpl implements AuthService {
     private String jwtExpiration;
 
     @Override
-    @Transactional
+//    @Transactional
     public AuthDTO.LoginResponse googleLogin(AuthDTO.GoogleLoginRequest request) {
         try {
             // 1. Verify Google ID token
@@ -70,11 +72,11 @@ public class AuthServiceImpl implements AuthService {
             UserEntity user = userEntityRepository.findByEmailWithUserInfo(email)
                     .orElseGet(() -> createGoogleUser(email, googleId, avatar, name));
 
-            // 3. Validate user status (same as normal login)
-            validateUserStatus(user);
-
             // 4. Cập nhật thông tin Google nếu cần
             updateGoogleUserInfo(user, googleId, avatar);
+
+            // 3. Validate user status (same as normal login)
+            validateUserStatus(user);
 
             // 5. Tạo mock Authentication cho consistency với normal login
             Authentication googleAuth = createGoogleAuthentication(user);
@@ -210,26 +212,46 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private UserEntity createGoogleUser(String email, String googleId, String avatar, String name) {
+        // 1. Khởi tạo UserEntity mới
         UserEntity user = new UserEntity();
         user.setEmail(email);
         user.setGoogleId(googleId);
         user.setAvatarUrl(avatar);
-        user.setStatus(UserStatusEnum.INACTIVE); // Google users active ngay
+        user.setStatus(UserStatusEnum.INACTIVE); // hoặc ACTIVE tùy nghiệp vụ
         user.setCreatedAt(LocalDateTime.now());
         user.setIsDeleted(false);
 
-        // Tạo username từ email
-        String username = email.split("@")[0];
-        // Đảm bảo username unique
+        // 2. Tạo username từ phần trước ký tự '@' trong email, đảm bảo duy nhất
+        String baseUsername = email.split("@")[0];
+        String usernameCandidate = baseUsername;
         int counter = 1;
-        String originalUsername = username;
-        while (userEntityRepository.existsByUsername(username)) {
-            username = originalUsername + counter++;
+        while (userEntityRepository.existsByUsername(usernameCandidate)) {
+            usernameCandidate = baseUsername + counter++;
         }
-        user.setUsername(username);
+        user.setUsername(usernameCandidate);
 
-        return userEntityRepository.save(user);
+        // 3. Lưu user vào database trước (để có ID sinh ra)
+        UserEntity savedUser = userEntityRepository.save(user);
+
+        // 4. Tạo một UserInfoEntity rỗng, gán mối quan hệ OneToOne với user vừa lưu
+        UserInfoEntity userInfo = new UserInfoEntity();
+        userInfo.setUser(savedUser);
+
+        // Mặc định các trường còn lại (firstName, lastName, address,...) đều để null
+        // Bạn có thể gán isDeleted, version, history, ... tùy chính sách
+        userInfo.setIsDeleted(false);
+
+
+        // 5. Lưu UserInfoEntity vào database
+        UserInfoEntity savedUserInfo = userInfoRepository.save(userInfo);
+
+        // 6. Gán lại về cho đối tượng user (nếu cần giữ quan hệ hai chiều)
+        savedUser.setUserInfo(savedUserInfo);
+
+        // 7. Trả về UserEntity đã bao gồm cả userInfo
+        return savedUser;
     }
+
 
     private void updateGoogleUserInfo(UserEntity user, String googleId, String avatar) {
         boolean needUpdate = false;

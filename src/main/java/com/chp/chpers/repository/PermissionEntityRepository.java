@@ -53,12 +53,14 @@ public interface PermissionEntityRepository
      * Tìm permissions của user qua roles
      */
     @Query("""
-        SELECT DISTINCT p FROM PermissionEntity p
-        INNER JOIN p.roles r
-        INNER JOIN r.users u
-        WHERE u.id = :userId
-        """)
+    SELECT DISTINCT p FROM PermissionEntity p
+    INNER JOIN p.roles r
+    INNER JOIN r.users u
+    WHERE u.id = :userId
+      AND r.isDeleted = false
+""")
     List<PermissionEntity> findAllByUserIdThroughRoles(@Param("userId") Integer userId);
+
 
     /**
      * Tìm permissions trực tiếp của user (có thể có expiration)
@@ -68,8 +70,25 @@ public interface PermissionEntityRepository
         INNER JOIN FETCH up.permission p
         INNER JOIN FETCH p.resource
         WHERE up.user.id = :userId
+            AND (up.expiresAt > CURRENT_TIMESTAMP)
         """)
     List<UserPermissionEntity> findAllDirectByUserId(@Param("userId") Integer userId);
+
+    @Query("""
+        SELECT DISTINCT p
+        FROM PermissionEntity p
+            LEFT JOIN p.roles r
+            LEFT JOIN r.users u
+            LEFT JOIN UserPermissionEntity up
+                ON up.permission = p
+                   AND up.user.id = :userId
+                   AND up.expiresAt > CURRENT_TIMESTAMP
+        WHERE 
+            (u.id = :userId AND r.isDeleted = false)
+            OR 
+            (up.user.id = :userId)
+    """)
+    List<PermissionEntity> findAllEffectivePermissionsByUserId(@Param("userId") Integer userId);
 
     /**
      * Tìm permission theo resource và operation

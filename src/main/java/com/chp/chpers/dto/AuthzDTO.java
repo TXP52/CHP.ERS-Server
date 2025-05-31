@@ -99,16 +99,33 @@ public class AuthzDTO {
             Set<PermissionDto> permissions
     ) {}
 
+    public record ResourceWithPermDto2(
+            Integer id,
+            String code,
+            String description,
+            Set<PermissionForUserDto> permissions
+    ) {}
+
     public record RoleWithResourceDto(
             Integer roleId,                           // ID vai trò
             String roleName,                          // Tên vai trò
             List<ResourceWithPermDto> resources       // Resources với permissions của vai trò
     ) {}
 
-    public record UserResourceWithRoleDto(
+    public record ResourceWithPermissionDto(
             Integer userId,                          // ID người dùng
             String username,                         // Tên người dùng
-            Set<RoleWithResourceDto> roles           // Các vai trò của người dùng, mỗi vai trò chứa permissions và resources
+            Set<RoleWithResourceDto> roles,           // Các vai trò của người dùng, mỗi vai trò chứa permissions và resources
+            Set<ResourceWithPermDto2> permissions          // Các quyền trực tiếp của người dùng (nếu có)
+
+    ) {}
+
+    public record PermissionForUserDto(
+            String resource,      // Mã tài nguyên (e.g., "USER", "ROLE")
+            String operation,     // Operation (e.g., "READ", "CREATE")
+            String description,    // Mô tả quyền (optional)
+            Long expirationDate // Ngày hết hạn quyền, có thể null nếu không có hạn chế
+
     ) {}
 
     public record AssignPermissionRequest(

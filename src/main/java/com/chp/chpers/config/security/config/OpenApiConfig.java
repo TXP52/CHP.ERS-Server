@@ -23,13 +23,7 @@ import org.springframework.context.annotation.Configuration;
         type = SecuritySchemeType.HTTP,
         bearerFormat = "JWT",
         in = SecuritySchemeIn.HEADER)
-@SecurityScheme(
-        name = "google-oauth",
-        type = SecuritySchemeType.OAUTH2,
-        flows = @OAuthFlows( authorizationCode =
-        @OAuthFlow(
-                authorizationUrl = "https://accounts.google.com/o/oauth2/v2/auth",
-                tokenUrl         = "https://oauth2.googleapis.com/token")))
+
 
 public class OpenApiConfig {
 }

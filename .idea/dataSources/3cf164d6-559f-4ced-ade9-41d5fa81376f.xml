@@ -11,7 +11,7 @@
 5||-9223372036854775808|T|G
 5||16384|T|G
 5||16588|T|G</Grants>
-      <IntrospectionStateNumber>5226</IntrospectionStateNumber>
+      <IntrospectionStateNumber>5388</IntrospectionStateNumber>
       <ServerVersion>15.8</ServerVersion>
       <StartupTime>1748239450</StartupTime>
       <TimeZones>true ACDT
@@ -1461,7 +1461,7 @@ false posix/Zulu
 16638||10|U|G
 16638||16473|U|G
 16638||16384|U|O</Grants>
-      <IntrospectionStateNumber>5226</IntrospectionStateNumber>
+      <IntrospectionStateNumber>5388</IntrospectionStateNumber>
       <ObjectId>5</ObjectId>
       <OwnerName>postgres</OwnerName>
     </database>
@@ -5513,8 +5513,8 @@ log_statement=none</Config>
 46133||16471|w|G
 46133||16472|w|G
 46133||16473|w|G</Grants>
-      <IntrospectionStateNumber>5226</IntrospectionStateNumber>
-      <LastIntrospectionLocalTimestamp>2025-05-31.00:22:04</LastIntrospectionLocalTimestamp>
+      <IntrospectionStateNumber>5388</IntrospectionStateNumber>
+      <LastIntrospectionLocalTimestamp>2025-05-31.17:51:21</LastIntrospectionLocalTimestamp>
       <ObjectId>2200</ObjectId>
       <StateNumber>748</StateNumber>
       <OwnerName>pg_database_owner</OwnerName>
@@ -5702,7 +5702,7 @@ log_statement=none</Config>
     </table>
     <table id="311" parent="283" name="user_info">
       <ObjectId>46114</ObjectId>
-      <StateNumber>5224</StateNumber>
+      <StateNumber>5398</StateNumber>
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>postgres</OwnerName>
     </table>
@@ -6428,95 +6428,95 @@ permission_id</ColNames>
       <StoredType>varchar(255)|0s</StoredType>
       <TypeId>1043</TypeId>
     </column>
-    <column id="419" parent="311" name="gender">
-      <Position>10</Position>
-      <StateNumber>5224</StateNumber>
-      <StoredType>bit|0s</StoredType>
-      <TypeId>1560</TypeId>
-    </column>
-    <column id="420" parent="311" name="history">
+    <column id="419" parent="311" name="history">
       <Position>11</Position>
       <StateNumber>5055</StateNumber>
       <StoredType>varchar(255)|0s</StoredType>
       <TypeId>1043</TypeId>
     </column>
-    <column id="421" parent="311" name="identification">
+    <column id="420" parent="311" name="identification">
       <Position>12</Position>
       <StateNumber>5055</StateNumber>
       <StoredType>varchar(255)|0s</StoredType>
       <TypeId>1043</TypeId>
     </column>
-    <column id="422" parent="311" name="identification_expiry_date">
+    <column id="421" parent="311" name="identification_expiry_date">
       <Position>13</Position>
       <StateNumber>5055</StateNumber>
       <StoredType>date|0s</StoredType>
       <TypeId>1082</TypeId>
     </column>
-    <column id="423" parent="311" name="identification_issue_date">
+    <column id="422" parent="311" name="identification_issue_date">
       <Position>14</Position>
       <StateNumber>5055</StateNumber>
       <StoredType>date|0s</StoredType>
       <TypeId>1082</TypeId>
     </column>
-    <column id="424" parent="311" name="identification_issue_place">
+    <column id="423" parent="311" name="identification_issue_place">
       <Position>15</Position>
       <StateNumber>5055</StateNumber>
       <StoredType>varchar(255)|0s</StoredType>
       <TypeId>1043</TypeId>
     </column>
-    <column id="425" parent="311" name="insurance_id">
+    <column id="424" parent="311" name="insurance_id">
       <Position>16</Position>
       <StateNumber>5055</StateNumber>
       <StoredType>varchar(255)|0s</StoredType>
       <TypeId>1043</TypeId>
     </column>
-    <column id="426" parent="311" name="is_deleted">
+    <column id="425" parent="311" name="is_deleted">
       <Position>17</Position>
       <StateNumber>5055</StateNumber>
       <StoredType>boolean|0s</StoredType>
       <TypeId>16</TypeId>
     </column>
-    <column id="427" parent="311" name="last_name">
+    <column id="426" parent="311" name="last_name">
       <Position>18</Position>
       <StateNumber>5055</StateNumber>
       <StoredType>varchar(255)|0s</StoredType>
       <TypeId>1043</TypeId>
     </column>
-    <column id="428" parent="311" name="phone">
+    <column id="427" parent="311" name="phone">
       <Position>19</Position>
       <StateNumber>5055</StateNumber>
       <StoredType>varchar(255)|0s</StoredType>
       <TypeId>1043</TypeId>
     </column>
-    <column id="429" parent="311" name="tax_id">
+    <column id="428" parent="311" name="tax_id">
       <Position>20</Position>
       <StateNumber>5055</StateNumber>
       <StoredType>varchar(255)|0s</StoredType>
       <TypeId>1043</TypeId>
     </column>
-    <column id="430" parent="311" name="updated_at">
+    <column id="429" parent="311" name="updated_at">
       <Position>21</Position>
       <StateNumber>5055</StateNumber>
       <StoredType>timestamp(6)|0s</StoredType>
       <TypeId>1114</TypeId>
     </column>
-    <column id="431" parent="311" name="updated_by">
+    <column id="430" parent="311" name="updated_by">
       <Position>22</Position>
       <StateNumber>5055</StateNumber>
       <StoredType>varchar(255)|0s</StoredType>
       <TypeId>1043</TypeId>
     </column>
-    <column id="432" parent="311" name="version">
+    <column id="431" parent="311" name="version">
       <Position>23</Position>
       <StateNumber>5055</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="433" parent="311" name="user_id">
+    <column id="432" parent="311" name="user_id">
       <Position>24</Position>
       <StateNumber>5055</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
+    </column>
+    <column id="433" parent="311" name="gender">
+      <Position>25</Position>
+      <StateNumber>5398</StateNumber>
+      <StoredType>boolean|0s</StoredType>
+      <TypeId>16</TypeId>
     </column>
     <foreign-key id="434" parent="311" name="fkr1b96ca4asuvrhwoqkdmbo7nj">
       <ColNames>user_id</ColNames>

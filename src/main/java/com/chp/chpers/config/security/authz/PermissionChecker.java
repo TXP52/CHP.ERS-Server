@@ -1,6 +1,8 @@
 package com.chp.chpers.config.security.authz;
 
+import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.OpEnum;
+import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.security.user.UserDetailsImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,28 +18,25 @@ public class PermissionChecker {
     private final PermissionCacheService cacheService;
 
     public boolean check(String resource, OpEnum op) {
-        log.debug("Checking permission - resource: {}, op: {}", resource, op);
-        
+
         if (resource == null || op == null) {
-            log.warn("Permission check failed: resource or operation is null");
-            return false;
+            throw new  APIException(ErrorEnum.ACCESS_DENIED);
         }
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated()) {
-            log.warn("Permission check failed: no authenticated user");
-            return false;
+            throw new APIException(ErrorEnum.ACCESS_DENIED);
         }
 
         try {
             Integer userId = ((UserDetailsImpl) auth.getPrincipal()).getId();
             String want = resource + ":" + op.name();
             boolean hasPermission = cacheService.loadPermissionsForUser(userId).contains(want);
+            if (!hasPermission) {
+                throw new  APIException(ErrorEnum.ACCESS_DENIED);
+            }
             
-            log.debug("User {} {} permission '{}' for resource '{}'", 
-                     userId, hasPermission ? "has" : "lacks", op.name(), resource);
-            
-            return hasPermission;
+            return true;
         } catch (ClassCastException e) {
             log.error("Failed to get user details from authentication principal", e);
             return false;
