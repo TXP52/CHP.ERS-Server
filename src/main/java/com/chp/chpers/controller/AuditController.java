@@ -74,6 +74,19 @@ public class AuditController {
         return APIResponse.build(history);
     }
 
+    @GetMapping("/contracts/{contractId}")
+    @Operation(summary = "Lấy lịch sử thay đổi hợp đồng của nhân viên")
+    public ResponseEntity<APIResponse<JsonNode>> getContractHistory(
+            @PathVariable Integer contractId) {
+
+        JsonNode history = auditService.getHistoryForEmployeeContract(contractId);
+        if (history == null) {
+            history = CommonUtils.MAPPER.createObjectNode();
+        }
+
+        return APIResponse.build(history);
+    }
+
 
 
 }
