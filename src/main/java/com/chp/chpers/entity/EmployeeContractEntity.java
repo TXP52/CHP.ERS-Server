@@ -42,15 +42,7 @@ public class EmployeeContractEntity {
     
     @Column(name = "sign_date")
     private LocalDate signDate;
-    
-    @Column(name = "sign_by")
-    private String signBy;
-    
-    @Column(name = "basic_salary")
-    private BigDecimal basicSalary;
-    
-    private BigDecimal allowance;
-    
+
     @Column(name = "file_url")
     private String fileUrl;
     

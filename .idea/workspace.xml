@@ -5,21 +5,15 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: update workspace configuration; enhance role revocation logic and improve current user identification in AuthzServiceImpl">
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/AuditController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/AuditDTO.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/log/RolePermissionLogEntity.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/log/UserRoleLogEntity.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/RolePermissionLogRepository.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/UserRoleLogRepository.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/AuditService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuditServiceImpl.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/dataSources/3cf164d6-559f-4ced-ade9-41d5fa81376f.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/3cf164d6-559f-4ced-ade9-41d5fa81376f.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/3cf164d6-559f-4ced-ade9-41d5fa81376f/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.meta" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/3cf164d6-559f-4ced-ade9-41d5fa81376f/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.meta" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/pom.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/AuthzDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/AuthzDTO.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserPermissionEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserPermissionEntity.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthzServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthzServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/UserController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/UserController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/UsersDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/UsersDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/EmployeeContractEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/EmployeeContractEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserInfoEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserInfoEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/UserService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/UserService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/UserServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/UserServiceImpl.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/util/CommonUtils.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/util/CommonUtils.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/application.properties" afterDir="false" />
     </list>
@@ -47,7 +41,7 @@
   <component name="Git.Settings">
     <option name="RECENT_BRANCH_BY_REPOSITORY">
       <map>
-        <entry key="$PROJECT_DIR$" value="thanhdq" />
+        <entry key="$PROJECT_DIR$" value="deploy_ver01" />
       </map>
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
@@ -105,7 +99,7 @@
     "RunOnceActivity.git.unshallow": "true",
     "SHARE_PROJECT_CONFIGURATION_FILES": "true",
     "Spring Boot.ChpErsApplication.executor": "Debug",
-    "git-widget-placeholder": "thanhdq2",
+    "git-widget-placeholder": "thanhdq",
     "junie.onboarding.icon.badge.shown": "true",
     "kotlin-language-version-configured": "true",
     "last_opened_file_path": "D:/CHP-ERS/CHP-ERS.Server/src/main/resources",
@@ -607,6 +601,17 @@
     <MESSAGE value="feat: update workspace configuration; enhance role and user management responses with success messages in AuthzController and UserController" />
     <MESSAGE value="feat: update workspace configuration; enhance role revocation logic and improve current user identification in AuthzServiceImpl" />
     <option name="LAST_COMMIT_MESSAGE" value="feat: update workspace configuration; enhance role revocation logic and improve current user identification in AuthzServiceImpl" />
+  </component>
+  <component name="XDebuggerManager">
+    <breakpoint-manager>
+      <breakpoints>
+        <line-breakpoint enabled="true" type="java-line">
+          <url>file://$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/UserServiceImpl.java</url>
+          <line>195</line>
+          <option name="timeStamp" value="3" />
+        </line-breakpoint>
+      </breakpoints>
+    </breakpoint-manager>
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />

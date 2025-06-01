@@ -50,10 +50,9 @@ public class UserController {
     @Operation(summary = "Cập nhật thông tin người dùng")
     public ResponseEntity<APIResponse<String>> updateUser(
             @PathVariable Integer userId,
-            @Valid @RequestBody UserDTO userDTO
+            @Valid @RequestBody UsersDTO.UserInfoDTO userDTO
     ) {
         userService.updateUser(userId, userDTO);
-
         APIResponse<String> resp = new APIResponse<>();
         resp.setSuccess(true);
         resp.setMessage("Cập nhật thông tin người dùng thành công");

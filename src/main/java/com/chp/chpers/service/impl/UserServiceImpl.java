@@ -11,6 +11,9 @@ import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.EmployeeContractEntityRepository;
 import com.chp.chpers.repository.UserEntityRepository;
 import com.chp.chpers.service.UserService;
+import com.chp.chpers.util.CommonUtils;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -18,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -55,17 +59,7 @@ public class UserServiceImpl implements UserService {
                         user.getUserInfo().getGender(),
                         user.getUserInfo().getUpdatedAt(),
                         user.getUserInfo().getUpdatedBy()
-                ),
-                employeeContractRepository.findByUser(user).stream()
-                        .map(contract -> new UsersDTO.EmployeeContractDTO(
-                                contract.getContractNo(),
-                                contract.getEffectiveDate(),
-                                contract.getExpiryDate(),
-                                contract.getSignBy(),
-                                contract.getBasicSalary(),
-                                contract.getFileUrl()
-                        ))
-                        .collect(Collectors.toSet())
+                )
         );
     }
 
@@ -196,20 +190,38 @@ public class UserServiceImpl implements UserService {
         );
     }
 
-
-    // Cập nhật thông tin người dùng
+    @Transactional
     @Override
-    public void updateUser(Integer userId, UsersDTO.UserDTO userDTO) {
+    public void updateUser(Integer userId, UsersDTO.UserInfoDTO userDTO) {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID " + userId));
 
-        user.setUsername(userDTO.username());
-        user.setEmail(userDTO.email());
-        user.getUserInfo().setFirstName(userDTO.userInfo().firstName());
-        user.getUserInfo().setLastName(userDTO.userInfo().lastName());
-        user.getUserInfo().setAddress(userDTO.userInfo().address());
-        user.getUserInfo().setPhone(userDTO.userInfo().phone());
+
+        user.getUserInfo().setFirstName(userDTO.firstName());
+        user.getUserInfo().setLastName(userDTO.lastName());
+        user.getUserInfo().setAddress(userDTO.address());
+        user.getUserInfo().setPhone(userDTO.phone());
+        user.getUserInfo().setDateOfBirth(userDTO.dateOfBirth());
+        user.getUserInfo().setIdentification(userDTO.identification());
+        user.getUserInfo().setIdentificationIssueDate(userDTO.identificationIssueDate());
+        user.getUserInfo().setIdentificationIssuePlace(userDTO.identificationIssuePlace());
+        user.getUserInfo().setIdentificationExpiryDate(userDTO.identificationExpiryDate());
+        user.getUserInfo().setInsuranceId(userDTO.insuranceId());
+        user.getUserInfo().setTaxId(userDTO.taxId());
+        user.getUserInfo().setGender(userDTO.gender());
+        user.getUserInfo().setUpdatedAt(LocalDateTime.now());
+        user.getUserInfo().setUpdatedBy(CommonUtils.getCurrentUserName());
+        String existingHistory = user.getUserInfo().getHistory();
+
+        ObjectNode snapshotNode = CommonUtils.toUserInfoSnapshot(user.getUserInfo());
+
+        String newHistoryJson = CommonUtils.appendHistory(existingHistory, snapshotNode);
+        user.getUserInfo().setHistory(newHistoryJson);
+
         userRepository.save(user);
+
+
+
     }
 
     // Cập nhật thông tin hợp đồng của người dùng
@@ -223,8 +235,6 @@ public class UserServiceImpl implements UserService {
         contract.setContractNo(employeeContractDTO.contractNo());
         contract.setEffectiveDate(employeeContractDTO.effectiveDate());
         contract.setExpiryDate(employeeContractDTO.expiryDate());
-        contract.setSignBy(employeeContractDTO.signBy());
-        contract.setBasicSalary(employeeContractDTO.basicSalary());
         contract.setFileUrl(employeeContractDTO.fileUrl());
 
         employeeContractRepository.save(contract);

@@ -45,7 +45,7 @@ public class UsersDTO {
             @NotBlank(message = "Mã số thuế không được để trống")
             String taxId,
 
-            @NotBlank(message = "Giới tính không được để trống")
+            @NotNull(message = "Giới tính không được để trống")
             Boolean gender,
 
             LocalDateTime updatedAt,
@@ -92,9 +92,8 @@ public class UsersDTO {
 
             Set<RoleDTO> roles,
 
-            UserInfoDTO userInfo,
+            UserInfoDTO userInfo
 
-            Set<EmployeeContractDTO> contracts
     ) {}
 
     public record UserListDTO(

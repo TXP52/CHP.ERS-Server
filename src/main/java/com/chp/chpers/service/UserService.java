@@ -22,7 +22,7 @@ public interface UserService {
     );
 
     // Cập nhật thông tin người dùng
-    void updateUser(Integer userId, UserDTO userDTO);
+    void updateUser(Integer userId, UsersDTO.UserInfoDTO userDTO);
 
     // Cập nhật thông tin hợp đồng của người dùng
     void updateUserContract(Integer userId, UsersDTO.EmployeeContractDTO employeeContractDTO);
