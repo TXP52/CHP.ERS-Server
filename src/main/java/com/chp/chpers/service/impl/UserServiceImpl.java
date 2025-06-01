@@ -211,12 +211,14 @@ public class UserServiceImpl implements UserService {
         user.getUserInfo().setGender(userDTO.gender());
         user.getUserInfo().setUpdatedAt(LocalDateTime.now());
         user.getUserInfo().setUpdatedBy(CommonUtils.getCurrentUserName());
+
         String existingHistory = user.getUserInfo().getHistory();
 
         ObjectNode snapshotNode = CommonUtils.toUserInfoSnapshot(user.getUserInfo());
 
         String newHistoryJson = CommonUtils.appendHistory(existingHistory, snapshotNode);
         user.getUserInfo().setHistory(newHistoryJson);
+
 
         userRepository.save(user);
 

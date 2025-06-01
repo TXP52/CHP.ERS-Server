@@ -52,21 +52,23 @@ public class UsersDTO {
             String updatedBy
     ) {}
 
-    // Record for Employee Contract
     public record EmployeeContractDTO(
             @NotBlank(message = "Số hợp đồng không được để trống")
             String contractNo,
 
-            @FutureOrPresent(message = "Ngày hiệu lực phải là ngày hiện tại hoặc ngày trong tương lai")
+            @NotNull(message = "Loại hợp đồng không được để trống")
+            Byte contractType,
+
+            @NotNull(message = "Ngày hiệu lực phải là ngày hiện tại hoặc tương lai")
+            @FutureOrPresent(message = "Ngày hiệu lực phải là ngày hiện tại hoặc tương lai")
             LocalDate effectiveDate,
 
+            @NotNull(message = "Ngày hết hạn phải là ngày trong tương lai")
             @Future(message = "Ngày hết hạn phải là ngày trong tương lai")
             LocalDate expiryDate,
 
-            String signBy,
-
-            @PositiveOrZero(message = "Lương cơ bản phải là số dương hoặc 0")
-            BigDecimal basicSalary,
+            @NotNull(message = "Ngày ký hợp đồng không được để trống")
+            LocalDate signDate,
 
             @URL(message = "URL file hợp đồng không hợp lệ")
             String fileUrl

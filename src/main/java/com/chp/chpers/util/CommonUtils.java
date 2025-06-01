@@ -3,6 +3,7 @@ package com.chp.chpers.util;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.security.user.UserDetailsImpl;
+import com.chp.chpers.entity.EmployeeContractEntity;
 import com.chp.chpers.entity.UserInfoEntity;
 import com.chp.chpers.model.CredentialPayload;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -14,6 +15,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+
+import java.time.LocalDateTime;
 
 public class CommonUtils {
 
@@ -124,6 +127,23 @@ public class CommonUtils {
         node.put("version", ui.getVersion() != null ? ui.getVersion() : 0);
         return node;
     }
+
+
+    public static ObjectNode toContractSnapshot(EmployeeContractEntity ec){
+        ObjectNode n = MAPPER.createObjectNode();
+        n.put("contractNo", ec.getContractNo());
+        n.put("contractType", ec.getContractType());
+        n.put("effectiveDate", ec.getEffectiveDate()!=null?ec.getEffectiveDate().toString():null);
+        n.put("expiryDate",    ec.getExpiryDate()!=null?ec.getExpiryDate().toString():null);
+        n.put("signDate",      ec.getSignDate()!=null?ec.getSignDate().toString():null);
+        n.put("fileUrl", ec.getFileUrl());
+        n.put("companyId", ec.getCompany()!=null?ec.getCompany().getId():null);
+        n.put("updatedAt", LocalDateTime.now().toString());
+        n.put("updatedBy", getCurrentUserName());
+        n.put("version", ec.getVersion());
+        return n;
+    }
+
 
 
 
