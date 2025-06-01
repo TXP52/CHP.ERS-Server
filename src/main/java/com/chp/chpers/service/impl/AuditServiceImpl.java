@@ -1,0 +1,174 @@
+package com.chp.chpers.service.impl;
+
+import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.util.CommonUtil;
+import com.chp.chpers.dto.AuditDTO.*;
+import com.chp.chpers.dto.AuthzDTO;
+import com.chp.chpers.entity.UserEntity;
+import com.chp.chpers.entity.RoleEntity;
+import com.chp.chpers.entity.PermissionEntity;
+import com.chp.chpers.entity.UserPermissionEntity;
+import com.chp.chpers.entity.log.RolePermissionLogEntity;
+import com.chp.chpers.entity.log.UserRoleLogEntity;
+import com.chp.chpers.repository.*;
+import com.chp.chpers.service.AuditService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class AuditServiceImpl implements AuditService {
+
+    private final UserRoleLogRepository        userRoleLogRepo;
+    private final RolePermissionLogRepository  rolePermLogRepo;
+    private final UserEntityRepository         userRepo;
+    private final RoleEntityRepository         roleRepo;
+    private final PermissionEntityRepository   permRepo;
+
+    @Override
+    public List<UserRoleLogDto> getUserRoleLogs(Integer userId) {
+        List<UserRoleLogEntity> entities = (userId == null)
+                ? userRoleLogRepo.findAllByOrderByChangedAtDesc()
+                : userRoleLogRepo.findByUserIdOrderByChangedAtDesc(userId);
+
+        return entities.stream()
+                .map(this::toDtoUserRole)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<UserRoleLogDto> getAllUserRoleLogs() {
+        return getUserRoleLogs(null);
+    }
+
+    @Override
+    public List<RolePermissionLogDto> getRolePermissionLogs(Integer roleId) {
+        List<RolePermissionLogEntity> entities = (roleId == null)
+                ? rolePermLogRepo.findAllByOrderByChangedAtDesc()
+                : rolePermLogRepo.findByRoleIdOrderByChangedAtDesc(roleId);
+
+        return entities.stream()
+                .map(this::toDtoRolePerm)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<RolePermissionLogDto> getAllRolePermissionLogs() {
+        return getRolePermissionLogs(null);
+    }
+
+    /**
+     * Chuyển từ entity UserRoleLogEntity → DTO, kèm thêm userName + roleName
+     */
+    private UserRoleLogDto toDtoUserRole(UserRoleLogEntity e) {
+        // Lookup userName
+        String userName = userRepo.findById(e.getUserId())
+                .map(UserEntity::getUsername)
+                .orElse("<Unknown User>");
+
+        // Lookup roleName
+        String roleName = roleRepo.findById(e.getRoleId())
+                .map(RoleEntity::getName)
+                .orElse("<Unknown Role>");
+
+        return new UserRoleLogDto(
+                e.getId(),
+                e.getUserId(),
+                userName,
+                e.getRoleId(),
+                roleName,
+                e.getAction(),
+                e.getChangedAt(),
+                e.getChangedBy()
+        );
+    }
+
+    /**
+     * Chuyển từ entity RolePermissionLogEntity → DTO, kèm thêm roleName + permissionResource/operation
+     */
+    private RolePermissionLogDto toDtoRolePerm(RolePermissionLogEntity e) {
+        // Lookup roleName
+        String roleName = roleRepo.findById(e.getRoleId())
+                .map(RoleEntity::getName)
+                .orElse("<Unknown Role>");
+
+        // Lookup permission info
+        PermissionEntity perm = permRepo.findById(e.getPermissionId())
+                .orElse(null);
+
+        String permissionResource = (perm != null && perm.getResource() != null)
+                ? perm.getResource().getCode()
+                : "<Unknown Resource>";
+
+        String permissionOperation = (perm != null && perm.getOperation() != null)
+                ? perm.getOperation().name()
+                : "<Unknown Operation>";
+
+        return new RolePermissionLogDto(
+                e.getId(),
+                e.getRoleId(),
+                roleName,
+                e.getPermissionId(),
+                permissionResource,
+                permissionOperation,
+                e.getAction(),
+                e.getChangedAt(),
+                e.getChangedBy()
+        );
+    }
+
+    @Override
+    public List<AuthzDTO.PermissionForUserDto> getResourcesByUser(Integer userId) {
+        // 1. Lấy UserEntity; nếu không tìm thấy, ném exception
+        UserEntity user = userRepo.findById(userId)
+                .orElseThrow(() -> new APIException(
+                        ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy user ID " + userId
+                ));
+
+        // 2. Lấy tập UserPermissionEntity (direct permissions) – nếu null, trả list rỗng
+        Set<UserPermissionEntity> userPerms = user.getUserPermissions();
+        if (userPerms == null || userPerms.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        // 3. Map từng UserPermissionEntity sang PermissionForUserDto
+        return userPerms.stream()
+                .map(up -> {
+                    PermissionEntity p = up.getPermission();
+                    // resource code
+                    String resourceCode = p.getResource().getCode();
+                    // operation name
+                    String operationName = p.getOperation().name();
+                    // mô tả quyền
+                    String description = p.getDescription();
+                    // expiration date (epoch millis) hoặc null
+                    Long expirationDate = up.getExpiresAt() == null
+                            ? null
+                            : CommonUtil.parseLocalDateTimeToLong(up.getExpiresAt());
+                    // createdBy (có thể null nếu chưa set)
+                    String createdBy = up.getCreatedBy();
+                    // createdAt (epoch millis) hoặc null nếu createdAt null
+                    Long createdAt = up.getCreatedAt() == null
+                            ? null
+                            : CommonUtil.parseLocalDateTimeToLong(up.getCreatedAt());
+
+                    return new AuthzDTO.PermissionForUserDto(
+                            resourceCode,
+                            operationName,
+                            description,
+                            expirationDate,
+                            createdBy,
+                            createdAt
+                    );
+                })
+                .collect(Collectors.toList());
+    }
+
+}

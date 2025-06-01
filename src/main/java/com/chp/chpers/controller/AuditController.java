@@ -1,0 +1,61 @@
+package com.chp.chpers.controller;
+
+import com.chp.chpers.common.dto.APIResponse;
+import com.chp.chpers.dto.AuditDTO.UserRoleLogDto;
+import com.chp.chpers.dto.AuditDTO.RolePermissionLogDto;
+import com.chp.chpers.dto.AuthzDTO;
+import com.chp.chpers.service.AuditService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("authz/logs")
+@RequiredArgsConstructor
+@Tag(name = "Audit", description = "API lấy lịch sử thay đổi user-role và role-permission")
+public class AuditController {
+
+    private final AuditService auditService;
+
+    @GetMapping("/user-roles")
+    @Operation(summary = "Lấy toàn bộ lịch sử gán/gỡ Role của Users")
+    public ResponseEntity<APIResponse<List<UserRoleLogDto>>> getAllUserRoleLogs() {
+        List<UserRoleLogDto> logs = auditService.getAllUserRoleLogs();
+        return APIResponse.build(logs);
+    }
+
+    @GetMapping("/user-roles/{userId}")
+    @Operation(summary = "Lấy lịch sử gán/gỡ Role của một User cụ thể")
+    public ResponseEntity<APIResponse<List<UserRoleLogDto>>> getUserRoleLogs(
+            @PathVariable Integer userId) {
+        List<UserRoleLogDto> logs = auditService.getUserRoleLogs(userId);
+        return APIResponse.build(logs);
+    }
+
+    @GetMapping("/role-permissions")
+    @Operation(summary = "Lấy toàn bộ lịch sử gán/gỡ Permission của Roles")
+    public ResponseEntity<APIResponse<List<RolePermissionLogDto>>> getAllRolePermissionLogs() {
+        List<RolePermissionLogDto> logs = auditService.getAllRolePermissionLogs();
+        return APIResponse.build(logs);
+    }
+
+    @GetMapping("/role-permissions/{roleId}")
+    @Operation(summary = "Lấy lịch sử gán/gỡ Permission của một Role cụ thể")
+    public ResponseEntity<APIResponse<List<RolePermissionLogDto>>> getRolePermissionLogs(
+            @PathVariable Integer roleId) {
+        List<RolePermissionLogDto> logs = auditService.getRolePermissionLogs(roleId);
+        return APIResponse.build(logs);
+    }
+
+    @GetMapping("/users/{userId}/direct-permissions")
+    @Operation(summary = "Lấy danh sách quyền trực tiếp (direct permissions) của một user")
+    public ResponseEntity<APIResponse<List<AuthzDTO.PermissionForUserDto>>> getDirectPermissionsOfUser(
+            @PathVariable Integer userId) {
+        List<AuthzDTO.PermissionForUserDto> perms = auditService.getResourcesByUser(userId);
+        return APIResponse.build(perms);
+    }
+}
