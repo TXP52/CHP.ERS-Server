@@ -5756,19 +5756,19 @@ log_statement=none</Config>
     </sequence>
     <table id="306" parent="283" name="companies">
       <ObjectId>46064</ObjectId>
-      <StateNumber>5071</StateNumber>
+      <StateNumber>5482</StateNumber>
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>postgres</OwnerName>
     </table>
     <table id="307" parent="283" name="departments">
       <ObjectId>46072</ObjectId>
-      <StateNumber>5072</StateNumber>
+      <StateNumber>5488</StateNumber>
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>postgres</OwnerName>
     </table>
     <table id="308" parent="283" name="employee_contracts">
       <ObjectId>46080</ObjectId>
-      <StateNumber>5073</StateNumber>
+      <StateNumber>5493</StateNumber>
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>postgres</OwnerName>
     </table>
@@ -5828,7 +5828,7 @@ log_statement=none</Config>
     </table>
     <table id="318" parent="283" name="users">
       <ObjectId>46133</ObjectId>
-      <StateNumber>5071</StateNumber>
+      <StateNumber>5497</StateNumber>
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>postgres</OwnerName>
     </table>
@@ -5873,9 +5873,9 @@ log_statement=none</Config>
     </column>
     <column id="325" parent="306" name="history">
       <Position>7</Position>
-      <StateNumber>5048</StateNumber>
-      <StoredType>varchar(255)|0s</StoredType>
-      <TypeId>1043</TypeId>
+      <StateNumber>5482</StateNumber>
+      <StoredType>jsonb|0s</StoredType>
+      <TypeId>3802</TypeId>
     </column>
     <column id="326" parent="306" name="industry">
       <Position>8</Position>
@@ -5932,8 +5932,9 @@ log_statement=none</Config>
       <TypeId>1043</TypeId>
     </column>
     <column id="335" parent="306" name="version">
+      <DefaultExpression>0</DefaultExpression>
       <Position>17</Position>
-      <StateNumber>5048</StateNumber>
+      <StateNumber>5485</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
@@ -5961,7 +5962,7 @@ log_statement=none</Config>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>46069</ObjectId>
       <Primary>1</Primary>
-      <StateNumber>5048</StateNumber>
+      <StateNumber>5482</StateNumber>
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
     </index>
@@ -6013,9 +6014,9 @@ log_statement=none</Config>
     </column>
     <column id="347" parent="307" name="history">
       <Position>7</Position>
-      <StateNumber>5049</StateNumber>
-      <StoredType>varchar(255)|0s</StoredType>
-      <TypeId>1043</TypeId>
+      <StateNumber>5488</StateNumber>
+      <StoredType>jsonb|0s</StoredType>
+      <TypeId>3802</TypeId>
     </column>
     <column id="348" parent="307" name="is_deleted">
       <Position>8</Position>
@@ -6042,8 +6043,9 @@ log_statement=none</Config>
       <TypeId>1043</TypeId>
     </column>
     <column id="352" parent="307" name="version">
+      <DefaultExpression>0</DefaultExpression>
       <Position>12</Position>
-      <StateNumber>5049</StateNumber>
+      <StateNumber>5489</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
@@ -6065,7 +6067,7 @@ log_statement=none</Config>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>46077</ObjectId>
       <Primary>1</Primary>
-      <StateNumber>5049</StateNumber>
+      <StateNumber>5488</StateNumber>
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
     </index>
@@ -6141,9 +6143,9 @@ log_statement=none</Config>
     </column>
     <column id="367" parent="308" name="history">
       <Position>11</Position>
-      <StateNumber>5050</StateNumber>
-      <StoredType>varchar(255)|0s</StoredType>
-      <TypeId>1043</TypeId>
+      <StateNumber>5493</StateNumber>
+      <StoredType>jsonb|0s</StoredType>
+      <TypeId>3802</TypeId>
     </column>
     <column id="368" parent="308" name="is_deleted">
       <Position>12</Position>
@@ -6176,8 +6178,9 @@ log_statement=none</Config>
       <TypeId>1043</TypeId>
     </column>
     <column id="373" parent="308" name="version">
+      <DefaultExpression>0</DefaultExpression>
       <Position>17</Position>
-      <StateNumber>5050</StateNumber>
+      <StateNumber>5494</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
@@ -6212,7 +6215,7 @@ log_statement=none</Config>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>46085</ObjectId>
       <Primary>1</Primary>
-      <StateNumber>5050</StateNumber>
+      <StateNumber>5493</StateNumber>
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
     </index>
@@ -6954,9 +6957,9 @@ role_id</ColNames>
     </column>
     <column id="483" parent="318" name="history">
       <Position>6</Position>
-      <StateNumber>5058</StateNumber>
-      <StoredType>varchar(255)|0s</StoredType>
-      <TypeId>1043</TypeId>
+      <StateNumber>5497</StateNumber>
+      <StoredType>jsonb|0s</StoredType>
+      <TypeId>3802</TypeId>
     </column>
     <column id="484" parent="318" name="is_deleted">
       <Position>7</Position>
@@ -7007,8 +7010,9 @@ role_id</ColNames>
       <TypeId>1043</TypeId>
     </column>
     <column id="492" parent="318" name="version">
+      <DefaultExpression>0</DefaultExpression>
       <Position>15</Position>
-      <StateNumber>5058</StateNumber>
+      <StateNumber>5498</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
@@ -7030,7 +7034,7 @@ role_id</ColNames>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>46139</ObjectId>
       <Primary>1</Primary>
-      <StateNumber>5058</StateNumber>
+      <StateNumber>5497</StateNumber>
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
     </index>

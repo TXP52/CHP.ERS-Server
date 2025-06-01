@@ -2,6 +2,8 @@ package com.chp.chpers.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -51,9 +53,12 @@ public class EmployeeContractEntity {
     private LocalDateTime updatedAt;
     private String updatedBy;
     private Boolean isDeleted;
-    
+
     @Version
-    private Integer version;
-    
+    @Column(name = "version", nullable = false)
+    private Integer version = 0;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "history", columnDefinition = "jsonb")
     private String history;
 }
