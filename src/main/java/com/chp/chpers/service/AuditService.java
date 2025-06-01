@@ -32,4 +32,9 @@ public interface AuditService {
     JsonNode getHistoryforUserInfo(Integer userId);
 
     JsonNode getHistoryForEmployeeContract(Integer contractId);
+
+    JsonNode getDepartmentHistory(Integer id);
+
+    JsonNode getCompanyHistory(Integer id);
+
 }

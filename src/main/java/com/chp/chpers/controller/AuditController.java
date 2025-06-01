@@ -87,6 +87,20 @@ public class AuditController {
         return APIResponse.build(history);
     }
 
+    @GetMapping("/departments/{id}")
+    @Operation(summary = "Lấy lịch sử thay đổi của phòng ban")
+    public ResponseEntity<APIResponse<JsonNode>> getDepartmentHistory(@PathVariable Integer id) {
+        JsonNode history = auditService.getDepartmentHistory(id);
+        return APIResponse.build(history);
+    }
+
+    @GetMapping("/companies/{id}")
+    @Operation(summary = "Lấy lịch sử thay đổi của công ty")
+    public ResponseEntity<APIResponse<JsonNode>> getCompanyHistory(@PathVariable Integer id) {
+        JsonNode history = auditService.getCompanyHistory(id);
+        return APIResponse.build(history);
+    }
+
 
 
 }

@@ -4,15 +4,22 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: update workspace configuration; implement user information history tracking and enhance auditing capabilities">
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/CompanyEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/CompanyEntity.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/DepartmentEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/DepartmentEntity.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/EmployeeContractEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/EmployeeContractEntity.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/RoleEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/RoleEntity.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserEntity.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserInfoEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserInfoEntity.java" afterDir="false" />
+    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: update workspace configuration; add endpoint to retrieve employee contract change history">
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/CompanyController.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/DepartmentController.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/CompanyDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/DepartmentDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/CompanyService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/DepartmentService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/CompanyServiceImpl.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/DepartmentServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/AuditController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/AuditController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/CompanyEntityRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/CompanyEntityRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/DepartmentEntityRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/DepartmentEntityRepository.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/AuditService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/AuditService.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuditServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuditServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/util/CommonUtils.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/util/CommonUtils.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -193,22 +200,6 @@
       <workItem from="1748708077477" duration="5155000" />
       <workItem from="1748713295052" duration="4275000" />
       <workItem from="1748745545085" duration="9187000" />
-    </task>
-    <task id="LOCAL-00001" summary="feat: add code base">
-      <option name="closed" value="true" />
-      <created>1742212079419</created>
-      <option name="number" value="00001" />
-      <option name="presentableId" value="LOCAL-00001" />
-      <option name="project" value="LOCAL" />
-      <updated>1742212079419</updated>
-    </task>
-    <task id="LOCAL-00002" summary="test">
-      <option name="closed" value="true" />
-      <created>1742212513445</created>
-      <option name="number" value="00002" />
-      <option name="presentableId" value="LOCAL-00002" />
-      <option name="project" value="LOCAL" />
-      <updated>1742212513445</updated>
     </task>
     <task id="LOCAL-00003" summary="feat: add new entity classes for Comment, Settings, DocumentFile, UserTask, SkillCategory, UserSkill, ApprovalPermission, AuditLog, NotificationUser, and update existing entities; refactor user role handling and improve user entity structure">
       <option name="closed" value="true" />
@@ -586,7 +577,23 @@
       <option name="project" value="LOCAL" />
       <updated>1748777968640</updated>
     </task>
-    <option name="localTasksCounter" value="50" />
+    <task id="LOCAL-00050" summary="feat: update workspace configuration; enhance user information history tracking and versioning in entities">
+      <option name="closed" value="true" />
+      <created>1748778325704</created>
+      <option name="number" value="00050" />
+      <option name="presentableId" value="LOCAL-00050" />
+      <option name="project" value="LOCAL" />
+      <updated>1748778325705</updated>
+    </task>
+    <task id="LOCAL-00051" summary="feat: update workspace configuration; add endpoint to retrieve employee contract change history">
+      <option name="closed" value="true" />
+      <created>1748778442003</created>
+      <option name="number" value="00051" />
+      <option name="presentableId" value="LOCAL-00051" />
+      <option name="project" value="LOCAL" />
+      <updated>1748778442003</updated>
+    </task>
+    <option name="localTasksCounter" value="52" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -604,8 +611,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="chore: remove commented-out Redis configuration from application properties" />
-    <MESSAGE value="delete: delete unnecessary Entity in this Phase" />
     <MESSAGE value="feat: add ModelMapper and permission management classes; enhance security with CheckPermission annotation" />
     <MESSAGE value="feat: implement permission management with annotations; add caching for user permissions" />
     <MESSAGE value="chore: update Google OAuth2 redirect URI for deployment; comment out local redirect URI" />
@@ -629,7 +634,9 @@
     <MESSAGE value="feat: update workspace configuration; enhance entity versioning and history tracking in Company, Department, EmployeeContract, and User entities" />
     <MESSAGE value="feat: update workspace configuration; implement contract management API with create, update, disable, and list functionalities" />
     <MESSAGE value="feat: update workspace configuration; implement user information history tracking and enhance auditing capabilities" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat: update workspace configuration; implement user information history tracking and enhance auditing capabilities" />
+    <MESSAGE value="feat: update workspace configuration; enhance user information history tracking and versioning in entities" />
+    <MESSAGE value="feat: update workspace configuration; add endpoint to retrieve employee contract change history" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: update workspace configuration; add endpoint to retrieve employee contract change history" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />

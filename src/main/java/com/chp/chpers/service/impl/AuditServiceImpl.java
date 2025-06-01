@@ -10,6 +10,7 @@ import com.chp.chpers.entity.log.RolePermissionLogEntity;
 import com.chp.chpers.entity.log.UserRoleLogEntity;
 import com.chp.chpers.repository.*;
 import com.chp.chpers.service.AuditService;
+import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,8 @@ public class AuditServiceImpl implements AuditService {
     private final RoleEntityRepository         roleRepo;
     private final PermissionEntityRepository   permRepo;
     private final EmployeeContractEntityRepository contractRepo;
+    private final DepartmentEntityRepository   deptRepo;
+    private final CompanyEntityRepository      companyRepo;
 
     @Override
     public List<UserRoleLogDto> getUserRoleLogs(Integer userId) {
@@ -190,6 +193,28 @@ public class AuditServiceImpl implements AuditService {
                 ));
         return ec.getHistory();
 
+    }
+
+    @Override
+    public JsonNode getDepartmentHistory(Integer id) {
+        DepartmentEntity dept = deptRepo.findByIdAndIsDeletedFalse(id);
+        if (dept == null) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                    "Không tìm thấy phòng ban id: " + id);
+        }
+        JsonNode hist = dept.getHistory();
+        return hist != null ? hist : CommonUtils.MAPPER.createArrayNode();
+    }
+
+    @Override
+    public JsonNode getCompanyHistory(Integer id) {
+        CompanyEntity c = companyRepo.findByIdAndIsDeletedFalse(id);
+        if (c == null) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                    "Không tìm thấy công ty với id: " + id);
+        }
+        JsonNode hist = c.getHistory();
+        return hist != null ? hist : CommonUtils.MAPPER.createArrayNode();
     }
 
 }
