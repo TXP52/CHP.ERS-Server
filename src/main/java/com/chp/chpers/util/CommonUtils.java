@@ -3,6 +3,8 @@ package com.chp.chpers.util;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.security.user.UserDetailsImpl;
+import com.chp.chpers.entity.CompanyEntity;
+import com.chp.chpers.entity.DepartmentEntity;
 import com.chp.chpers.entity.EmployeeContractEntity;
 import com.chp.chpers.entity.UserInfoEntity;
 import com.chp.chpers.model.CredentialPayload;
@@ -122,6 +124,43 @@ public class CommonUtils {
         n.put("updatedAt", LocalDateTime.now().toString());
         n.put("updatedBy", getCurrentUserName());
         n.put("version", ec.getVersion());
+        return n;
+    }
+
+    public static ObjectNode toCompanySnapshot(CompanyEntity c) {
+        ObjectNode n = MAPPER.createObjectNode();
+        if (c == null) return n;
+        n.put("name", c.getName());
+        n.put("taxCode", c.getTaxCode());
+        n.put("address", c.getAddress());
+        n.put("phone", c.getPhone());
+        n.put("email", c.getEmail());
+        n.put("logo", c.getLogo());
+        n.put("representativeName", c.getRepresentativeName());
+        n.put("establishedDate", c.getEstablishedDate() != null ? c.getEstablishedDate().toString() : null);
+        n.put("industry", c.getIndustry());
+        n.put("website", c.getWebsite());
+        n.put("directorId", c.getDirector() != null ? c.getDirector().getId() : null);
+        n.put("updatedAt", LocalDateTime.now().toString());
+        n.put("updatedBy", getCurrentUserName());
+        n.put("version", c.getVersion());
+        return n;
+    }
+
+    /**
+     * Tạo snapshot JSON của DepartmentEntity (chỉ gồm field cơ bản)
+     */
+    public static ObjectNode toDepartmentSnapshot(DepartmentEntity d) {
+        ObjectNode n = MAPPER.createObjectNode();
+        if (d == null) return n;
+        n.put("departmentCode", d.getDepartmentCode());
+        n.put("name", d.getName());
+        n.put("description", d.getDescription());
+        n.put("establishedDate", d.getEstablishedDate() != null ? d.getEstablishedDate().toString() : null);
+        n.put("departmentHeadId", d.getDepartmentHead() != null ? d.getDepartmentHead().getId() : null);
+        n.put("updatedAt", LocalDateTime.now().toString());
+        n.put("updatedBy", getCurrentUserName());
+        n.put("version", d.getVersion());
         return n;
     }
 

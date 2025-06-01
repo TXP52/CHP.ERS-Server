@@ -1,0 +1,139 @@
+package com.chp.chpers.service.impl;
+
+import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.dto.DepartmentDTO;
+import com.chp.chpers.entity.DepartmentEntity;
+import com.chp.chpers.entity.UserEntity;
+import com.chp.chpers.repository.DepartmentEntityRepository;
+import com.chp.chpers.repository.UserEntityRepository;
+import com.chp.chpers.service.DepartmentService;
+import com.chp.chpers.util.CommonUtils;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class DepartmentServiceImpl implements DepartmentService {
+
+    private final DepartmentEntityRepository deptRepo;
+    private final UserEntityRepository userRepo;
+
+    @Transactional
+    @Override
+    public Integer createDepartment(DepartmentDTO.CreateRequest dto) {
+        UserEntity head = userRepo.findById(dto.departmentHeadId())
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy departmentHeadId: " + dto.departmentHeadId()));
+
+        DepartmentEntity dept = new DepartmentEntity();
+        copyCreateFields(dto, dept);
+        dept.setDepartmentHead(head);
+        dept.setCreatedAt(LocalDateTime.now());
+        dept.setCreatedBy(CommonUtils.getCurrentUserName());
+        dept.setIsDeleted(false);
+        dept.setHistory(CommonUtils.MAPPER.createArrayNode());
+
+        deptRepo.save(dept);
+        return dept.getId();
+    }
+
+    @Transactional
+    @Override
+    public void updateDepartment(Integer id, DepartmentDTO.UpdateRequest dto) {
+        DepartmentEntity dept = deptRepo.findByIdAndIsDeletedFalse(id);
+        if (dept == null) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                    "Không tìm thấy phòng ban id: " + id);
+        }
+
+        UserEntity head = userRepo.findById(dto.departmentHeadId())
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy departmentHeadId: " + dto.departmentHeadId()));
+
+        // 1. Snapshot cũ
+        ObjectNode snap = CommonUtils.toDepartmentSnapshot(dept);
+        ArrayNode newHistory = CommonUtils.appendHistory(dept.getHistory(), snap);
+        dept.setHistory(newHistory);
+
+        // 2. Cập nhật field
+        copyUpdateFields(dto, dept);
+        dept.setDepartmentHead(head);
+        dept.setUpdatedAt(LocalDateTime.now());
+        dept.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+        deptRepo.save(dept);
+    }
+
+    @Transactional
+    @Override
+    public void disableDepartment(Integer id) {
+        DepartmentEntity dept = deptRepo.findByIdAndIsDeletedFalse(id);
+        if (dept == null) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                    "Không tìm thấy phòng ban id: " + id);
+        }
+        dept.setIsDeleted(true);
+        dept.setUpdatedAt(LocalDateTime.now());
+        dept.setUpdatedBy(CommonUtils.getCurrentUserName());
+        deptRepo.save(dept);
+    }
+
+    @Override
+    public DepartmentDTO.Detail getDepartmentDetail(Integer id) {
+        DepartmentEntity dept = deptRepo.findByIdAndIsDeletedFalse(id);
+        if (dept == null) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                    "Không tìm thấy phòng ban id: " + id);
+        }
+        String headFullName = "";
+        if (dept.getDepartmentHead() != null && dept.getDepartmentHead().getUserInfo() != null) {
+            headFullName = dept.getDepartmentHead().getUserInfo().getFirstName()
+                    + " " + dept.getDepartmentHead().getUserInfo().getLastName();
+        }
+        return new DepartmentDTO.Detail(
+                dept.getId(),
+                dept.getDepartmentHead() != null ? dept.getDepartmentHead().getId() : null,
+                headFullName,
+                dept.getDepartmentCode(),
+                dept.getName(),
+                dept.getDescription(),
+                dept.getEstablishedDate()
+        );
+    }
+
+    @Override
+    public DepartmentDTO.ListResponse listDepartments() {
+        var list = deptRepo.findByIsDeletedFalse().stream()
+                .map(d -> new DepartmentDTO.ListItem(
+                        d.getId(),
+                        d.getDepartmentCode(),
+                        d.getName()
+                ))
+                .collect(Collectors.toList());
+        return new DepartmentDTO.ListResponse(list);
+    }
+
+
+    /*--------- Helper copy fields ----------*/
+    private static void copyCreateFields(DepartmentDTO.CreateRequest src, DepartmentEntity dst) {
+        dst.setDepartmentCode(src.departmentCode());
+        dst.setName(src.name());
+        dst.setDescription(src.description());
+        dst.setEstablishedDate(src.establishedDate());
+    }
+
+    private static void copyUpdateFields(DepartmentDTO.UpdateRequest src, DepartmentEntity dst) {
+        dst.setDepartmentCode(src.departmentCode());
+        dst.setName(src.name());
+        dst.setDescription(src.description());
+        dst.setEstablishedDate(src.establishedDate());
+    }
+}
