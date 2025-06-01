@@ -1,7 +1,10 @@
 package com.chp.chpers.entity;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -58,9 +61,11 @@ public class UserInfoEntity {
     private Boolean isDeleted;
     
     @Version
-    private Integer version;
-    
-    private String history;
+    @Column(name = "version", nullable = false)
+    private Integer version = 1;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "history", columnDefinition = "jsonb")
+    private JsonNode history;
 
 }

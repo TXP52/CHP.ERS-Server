@@ -32,10 +32,6 @@ public class RoleEntity {
     private String updatedBy;
     private Boolean isDeleted;
 
-    @Version
-    private Integer version;
-
-    private String history;
 
     // Role ↔ User
     @ManyToMany(mappedBy = "roles", fetch = FetchType.LAZY)

@@ -3,7 +3,9 @@ package com.chp.chpers.entity;
 import com.chp.chpers.common.constant.UserStatusEnum;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.proxy.HibernateProxy;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -55,8 +57,11 @@ public class UserEntity {
     private Boolean isDeleted;
 
     @Version
-    private Integer version;
+    @Column(name = "version", nullable = false)
+    private Integer version = 1;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "history", columnDefinition = "jsonb")
     private String history;
 
     @OneToMany(mappedBy = "director", fetch = FetchType.LAZY)

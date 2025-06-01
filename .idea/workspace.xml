@@ -4,24 +4,15 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: update workspace configuration; enhance role revocation logic and improve current user identification in AuthzServiceImpl">
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/AuditController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/AuditDTO.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/log/RolePermissionLogEntity.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/log/UserRoleLogEntity.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/RolePermissionLogRepository.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/UserRoleLogRepository.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/AuditService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuditServiceImpl.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/3cf164d6-559f-4ced-ade9-41d5fa81376f.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/3cf164d6-559f-4ced-ade9-41d5fa81376f.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/3cf164d6-559f-4ced-ade9-41d5fa81376f/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.meta" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/3cf164d6-559f-4ced-ade9-41d5fa81376f/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.meta" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/pom.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/AuthzDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/AuthzDTO.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserPermissionEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserPermissionEntity.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthzServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthzServiceImpl.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/util/CommonUtils.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/util/CommonUtils.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/application.properties" afterDir="false" />
+    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: update workspace configuration; implement user information history tracking and enhance auditing capabilities">
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/CompanyEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/CompanyEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/DepartmentEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/DepartmentEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/EmployeeContractEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/EmployeeContractEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/RoleEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/RoleEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserInfoEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/UserInfoEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/AuditService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/AuditService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuditServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuditServiceImpl.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -47,7 +38,7 @@
   <component name="Git.Settings">
     <option name="RECENT_BRANCH_BY_REPOSITORY">
       <map>
-        <entry key="$PROJECT_DIR$" value="thanhdq" />
+        <entry key="$PROJECT_DIR$" value="deploy_ver01" />
       </map>
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
@@ -105,7 +96,7 @@
     "RunOnceActivity.git.unshallow": "true",
     "SHARE_PROJECT_CONFIGURATION_FILES": "true",
     "Spring Boot.ChpErsApplication.executor": "Debug",
-    "git-widget-placeholder": "thanhdq2",
+    "git-widget-placeholder": "thanhdq",
     "junie.onboarding.icon.badge.shown": "true",
     "kotlin-language-version-configured": "true",
     "last_opened_file_path": "D:/CHP-ERS/CHP-ERS.Server/src/main/resources",
@@ -563,7 +554,39 @@
       <option name="project" value="LOCAL" />
       <updated>1748716234245</updated>
     </task>
-    <option name="localTasksCounter" value="46" />
+    <task id="LOCAL-00046" summary="feat: update workspace configuration; enhance user information management and history tracking in UserServiceImpl and UserInfoEntity">
+      <option name="closed" value="true" />
+      <created>1748773907645</created>
+      <option name="number" value="00046" />
+      <option name="presentableId" value="LOCAL-00046" />
+      <option name="project" value="LOCAL" />
+      <updated>1748773907645</updated>
+    </task>
+    <task id="LOCAL-00047" summary="feat: update workspace configuration; enhance entity versioning and history tracking in Company, Department, EmployeeContract, and User entities">
+      <option name="closed" value="true" />
+      <created>1748774251552</created>
+      <option name="number" value="00047" />
+      <option name="presentableId" value="LOCAL-00047" />
+      <option name="project" value="LOCAL" />
+      <updated>1748774251552</updated>
+    </task>
+    <task id="LOCAL-00048" summary="feat: update workspace configuration; implement contract management API with create, update, disable, and list functionalities">
+      <option name="closed" value="true" />
+      <created>1748776522091</created>
+      <option name="number" value="00048" />
+      <option name="presentableId" value="LOCAL-00048" />
+      <option name="project" value="LOCAL" />
+      <updated>1748776522091</updated>
+    </task>
+    <task id="LOCAL-00049" summary="feat: update workspace configuration; implement user information history tracking and enhance auditing capabilities">
+      <option name="closed" value="true" />
+      <created>1748777968640</created>
+      <option name="number" value="00049" />
+      <option name="presentableId" value="LOCAL-00049" />
+      <option name="project" value="LOCAL" />
+      <updated>1748777968640</updated>
+    </task>
+    <option name="localTasksCounter" value="50" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -581,10 +604,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="feat: enhance OAuth2 login flow with user status validation and cookie-based token management" />
-    <MESSAGE value="feat: enhance authentication logic with user status validation and password verification" />
-    <MESSAGE value="fix: remove unnecessary prepareThreshold parameter from PostgreSQL datasource URL to deploy" />
-    <MESSAGE value="chore: comment out debug logging for Spring Security in application properties" />
     <MESSAGE value="chore: remove commented-out Redis configuration from application properties" />
     <MESSAGE value="delete: delete unnecessary Entity in this Phase" />
     <MESSAGE value="feat: add ModelMapper and permission management classes; enhance security with CheckPermission annotation" />
@@ -606,7 +625,11 @@
     <MESSAGE value="feat: update workspace configuration; adjust introspection state numbers and enhance user entity handling in AuthServiceImpl" />
     <MESSAGE value="feat: update workspace configuration; enhance role and user management responses with success messages in AuthzController and UserController" />
     <MESSAGE value="feat: update workspace configuration; enhance role revocation logic and improve current user identification in AuthzServiceImpl" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat: update workspace configuration; enhance role revocation logic and improve current user identification in AuthzServiceImpl" />
+    <MESSAGE value="feat: update workspace configuration; enhance user information management and history tracking in UserServiceImpl and UserInfoEntity" />
+    <MESSAGE value="feat: update workspace configuration; enhance entity versioning and history tracking in Company, Department, EmployeeContract, and User entities" />
+    <MESSAGE value="feat: update workspace configuration; implement contract management API with create, update, disable, and list functionalities" />
+    <MESSAGE value="feat: update workspace configuration; implement user information history tracking and enhance auditing capabilities" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: update workspace configuration; implement user information history tracking and enhance auditing capabilities" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />
