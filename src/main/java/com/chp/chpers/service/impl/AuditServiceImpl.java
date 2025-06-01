@@ -5,10 +5,7 @@ import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.dto.AuditDTO.*;
 import com.chp.chpers.dto.AuthzDTO;
-import com.chp.chpers.entity.UserEntity;
-import com.chp.chpers.entity.RoleEntity;
-import com.chp.chpers.entity.PermissionEntity;
-import com.chp.chpers.entity.UserPermissionEntity;
+import com.chp.chpers.entity.*;
 import com.chp.chpers.entity.log.RolePermissionLogEntity;
 import com.chp.chpers.entity.log.UserRoleLogEntity;
 import com.chp.chpers.repository.*;
@@ -31,6 +28,7 @@ public class AuditServiceImpl implements AuditService {
     private final UserEntityRepository         userRepo;
     private final RoleEntityRepository         roleRepo;
     private final PermissionEntityRepository   permRepo;
+    private final EmployeeContractEntityRepository contractRepo;
 
     @Override
     public List<UserRoleLogDto> getUserRoleLogs(Integer userId) {
@@ -180,6 +178,18 @@ public class AuditServiceImpl implements AuditService {
                         "Không tìm thấy user ID " + userId
                 ));
         return user.getUserInfo().getHistory();
+    }
+
+    @Override
+    public JsonNode getHistoryForEmployeeContract(Integer contractId) {
+        EmployeeContractEntity ec = contractRepo
+                .findById(contractId)
+                .orElseThrow(() -> new APIException(
+                        ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy hợp đồng ID " + contractId
+                ));
+        return ec.getHistory();
+
     }
 
 }

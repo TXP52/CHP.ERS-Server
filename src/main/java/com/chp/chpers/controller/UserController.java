@@ -59,18 +59,4 @@ public class UserController {
         return ResponseEntity.ok(resp);
     }
 
-    // 4. Cập nhật thông tin hợp đồng của người dùng
-    @PutMapping("/{userId}/contracts")
-    @Operation(summary = "Cập nhật thông tin hợp đồng của người dùng")
-    public ResponseEntity<APIResponse<String>> updateUserContract(
-            @PathVariable Integer userId,
-            @Valid @RequestBody UsersDTO.EmployeeContractDTO employeeContract
-    ) {
-        userService.updateUserContract(userId, employeeContract);
-
-        APIResponse<String> resp = new APIResponse<>();
-        resp.setSuccess(true);
-        resp.setMessage("Cập nhật thông tin hợp đồng thành công");
-        return ResponseEntity.ok(resp);
-    }
 }

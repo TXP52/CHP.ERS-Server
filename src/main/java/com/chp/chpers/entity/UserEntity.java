@@ -58,7 +58,7 @@ public class UserEntity {
 
     @Version
     @Column(name = "version", nullable = false)
-    private Integer version = 0;
+    private Integer version = 1;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "history", columnDefinition = "jsonb")

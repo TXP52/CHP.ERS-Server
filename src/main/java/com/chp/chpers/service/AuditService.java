@@ -30,4 +30,6 @@ public interface AuditService {
     List<AuthzDTO.PermissionForUserDto> getResourcesByUser(Integer userId);
 
     JsonNode getHistoryforUserInfo(Integer userId);
+
+    JsonNode getHistoryForEmployeeContract(Integer contractId);
 }
