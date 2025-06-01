@@ -22,12 +22,18 @@ public class CommonUtils {
 
 
     public static String getCurrentUserName() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.isAuthenticated()
-                && authentication.getCredentials() instanceof CredentialPayload payload) {
-            return payload.getUsername();
-        }
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) return null;
 
+        Object principal = auth.getPrincipal();
+
+        if (principal instanceof UserDetailsImpl u) {
+            return u.getUsername();
+        } else if (principal instanceof String username) {
+            return username;
+        }
+        // Nếu principal không phải là UserDetailsImpl hoặc String
         return null;
+
     }
 }

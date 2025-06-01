@@ -21,7 +21,12 @@ public class UserPermissionEntity {
     @ManyToOne @JoinColumn(name = "permission_id", nullable = false)
     private PermissionEntity permission;
 
-    // Expiration for this specific user-permission
     @Column(name = "expires_at")
     private LocalDateTime expiresAt;
+
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt = LocalDateTime.now();
+
+    @Column(name = "created_by", updatable = false)
+    private String createdBy;
 }
