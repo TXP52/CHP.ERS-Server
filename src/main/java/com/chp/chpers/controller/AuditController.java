@@ -5,6 +5,8 @@ import com.chp.chpers.dto.AuditDTO.UserRoleLogDto;
 import com.chp.chpers.dto.AuditDTO.RolePermissionLogDto;
 import com.chp.chpers.dto.AuthzDTO;
 import com.chp.chpers.service.AuditService;
+import com.chp.chpers.util.CommonUtils;
+import com.fasterxml.jackson.databind.JsonNode;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -14,9 +16,9 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("authz/logs")
+@RequestMapping("/logs")
 @RequiredArgsConstructor
-@Tag(name = "Audit", description = "API lấy lịch sử thay đổi user-role và role-permission")
+@Tag(name = "Audit", description = "API lấy lịch sử thay đổi")
 public class AuditController {
 
     private final AuditService auditService;
@@ -58,4 +60,20 @@ public class AuditController {
         List<AuthzDTO.PermissionForUserDto> perms = auditService.getResourcesByUser(userId);
         return APIResponse.build(perms);
     }
+
+    @GetMapping("/usersInfo/{userId}")
+    @Operation(summary = "Lấy lịch sử thay đổi thông tin cá nhân")
+    public ResponseEntity<APIResponse<JsonNode>> getUserInfoHistory(
+            @PathVariable Integer userId) {
+
+        JsonNode history = auditService.getHistoryforUserInfo(userId);
+        if (history == null) {
+            history = CommonUtils.MAPPER.createObjectNode();
+        }
+
+        return APIResponse.build(history);
+    }
+
+
+
 }

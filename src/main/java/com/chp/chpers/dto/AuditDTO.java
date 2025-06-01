@@ -29,4 +29,8 @@ public class AuditDTO {
             LocalDateTime changedAt,
             String changedBy
     ) {}
+
+    public record History(
+         String hisotry
+    ){}
 }

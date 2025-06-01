@@ -1,5 +1,6 @@
 package com.chp.chpers.entity;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -56,7 +57,7 @@ public class CompanyEntity {
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "history", columnDefinition = "jsonb")
-    private String history;
+    private JsonNode history;
     
     @OneToMany(mappedBy = "company")
     private Set<EmployeeContractEntity> employeeContracts = new HashSet<>();

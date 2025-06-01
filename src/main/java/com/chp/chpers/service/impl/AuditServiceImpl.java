@@ -13,6 +13,7 @@ import com.chp.chpers.entity.log.RolePermissionLogEntity;
 import com.chp.chpers.entity.log.UserRoleLogEntity;
 import com.chp.chpers.repository.*;
 import com.chp.chpers.service.AuditService;
+import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -169,6 +170,16 @@ public class AuditServiceImpl implements AuditService {
                     );
                 })
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public JsonNode getHistoryforUserInfo(Integer userId) {
+        UserEntity user = userRepo.findById(userId)
+                .orElseThrow(() -> new APIException(
+                        ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy user ID " + userId
+                ));
+        return user.getUserInfo().getHistory();
     }
 
 }

@@ -20,43 +20,24 @@ import java.time.LocalDateTime;
 
 public class CommonUtils {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    public static final ObjectMapper MAPPER = new ObjectMapper()
+            .registerModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
-    static {
-        // Đăng ký module để Jackson hiểu các kiểu LocalDate/LocalDateTime
-        MAPPER.registerModule(new JavaTimeModule());
-        // Không serialize date thành timestamp, mà serialize dạng chuỗi ISO
-        MAPPER.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-    }
+    /* ------ Append snapshot vào lịch sử (JsonNode) ------ */
+    public static ArrayNode appendHistory(JsonNode existing, ObjectNode snapshot) {
+        ArrayNode arr;
 
-    /**
-     * Append một snapshot của objectToSnapshot vào mảng JSON existingHistory.
-     */
-    public static String appendHistory(String existingHistory, Object objectToSnapshot) {
-        try {
-            JsonNode snapshotNode = MAPPER.valueToTree(objectToSnapshot);
-
-            if (existingHistory == null || existingHistory.isBlank()) {
-                ArrayNode newArray = MAPPER.createArrayNode();
-                newArray.add(snapshotNode);
-                return MAPPER.writeValueAsString(newArray);
-            }
-
-            JsonNode rootNode = MAPPER.readTree(existingHistory);
-            if (!rootNode.isArray()) {
-                ArrayNode newArray = MAPPER.createArrayNode();
-                newArray.add(rootNode);
-                newArray.add(snapshotNode);
-                return MAPPER.writeValueAsString(newArray);
-            }
-
-            ArrayNode arrayNode = (ArrayNode) rootNode;
-            arrayNode.add(snapshotNode);
-            return MAPPER.writeValueAsString(arrayNode);
-
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException("Lỗi khi xử lý JSON History", e);
+        if (existing == null || existing.isNull()) {
+            arr = MAPPER.createArrayNode();
+        } else if (existing.isArray()) {
+            arr = (ArrayNode) existing.deepCopy();   // clone để tránh mutate entity trước khi set
+        } else {                                     // nếu lỡ lưu object đơn
+            arr = MAPPER.createArrayNode();
+            arr.add(existing);
         }
+        arr.add(snapshot);
+        return arr;
     }
 
 

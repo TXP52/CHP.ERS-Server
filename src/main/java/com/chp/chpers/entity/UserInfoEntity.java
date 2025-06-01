@@ -1,5 +1,6 @@
 package com.chp.chpers.entity;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -65,6 +66,6 @@ public class UserInfoEntity {
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "history", columnDefinition = "jsonb")
-    private String history;
+    private JsonNode history;
 
 }

@@ -2,6 +2,7 @@ package com.chp.chpers.service;
 
 import com.chp.chpers.dto.AuditDTO.*;
 import com.chp.chpers.dto.AuthzDTO;
+import com.fasterxml.jackson.databind.JsonNode;
 
 import java.util.List;
 
@@ -27,4 +28,6 @@ public interface AuditService {
     List<RolePermissionLogDto> getAllRolePermissionLogs();
 
     List<AuthzDTO.PermissionForUserDto> getResourcesByUser(Integer userId);
+
+    JsonNode getHistoryforUserInfo(Integer userId);
 }

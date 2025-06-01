@@ -3,15 +3,13 @@ package com.chp.chpers.service.impl;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.UsersDTO;
-import com.chp.chpers.entity.CompanyEntity;
-import com.chp.chpers.entity.EmployeeContractEntity;
-import com.chp.chpers.entity.RoleEntity;
-import com.chp.chpers.entity.UserEntity;
+import com.chp.chpers.entity.*;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.EmployeeContractEntityRepository;
 import com.chp.chpers.repository.UserEntityRepository;
 import com.chp.chpers.service.UserService;
 import com.chp.chpers.util.CommonUtils;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -192,39 +190,39 @@ public class UserServiceImpl implements UserService {
 
     @Transactional
     @Override
-    public void updateUser(Integer userId, UsersDTO.UserInfoDTO userDTO) {
+    public void updateUser(Integer userId, UsersDTO.UserInfoDTO dto) {
+
         UserEntity user = userRepository.findById(userId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID " + userId));
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy user ID " + userId));
 
+        UserInfoEntity ui = user.getUserInfo();
+        if (ui == null) throw new APIException(ErrorEnum.INVALID_REQUEST,"User chưa có UserInfo");
 
-        user.getUserInfo().setFirstName(userDTO.firstName());
-        user.getUserInfo().setLastName(userDTO.lastName());
-        user.getUserInfo().setAddress(userDTO.address());
-        user.getUserInfo().setPhone(userDTO.phone());
-        user.getUserInfo().setDateOfBirth(userDTO.dateOfBirth());
-        user.getUserInfo().setIdentification(userDTO.identification());
-        user.getUserInfo().setIdentificationIssueDate(userDTO.identificationIssueDate());
-        user.getUserInfo().setIdentificationIssuePlace(userDTO.identificationIssuePlace());
-        user.getUserInfo().setIdentificationExpiryDate(userDTO.identificationExpiryDate());
-        user.getUserInfo().setInsuranceId(userDTO.insuranceId());
-        user.getUserInfo().setTaxId(userDTO.taxId());
-        user.getUserInfo().setGender(userDTO.gender());
-        user.getUserInfo().setUpdatedAt(LocalDateTime.now());
-        user.getUserInfo().setUpdatedBy(CommonUtils.getCurrentUserName());
+        /*---- 1. Lưu snapshot vào history (JsonNode) ----*/
+        ObjectNode snap = CommonUtils.toUserInfoSnapshot(ui);
+        ArrayNode newHistory = CommonUtils.appendHistory(ui.getHistory(), snap);
+        ui.setHistory(newHistory);          // set trực tiếp JsonNode
 
-        String existingHistory = user.getUserInfo().getHistory();
+        /*---- 2. Cập nhật field ----*/
+        ui.setFirstName(dto.firstName());
+        ui.setLastName(dto.lastName());
+        ui.setAddress(dto.address());
+        ui.setPhone(dto.phone());
+        ui.setDateOfBirth(dto.dateOfBirth());
+        ui.setIdentification(dto.identification());
+        ui.setIdentificationIssueDate(dto.identificationIssueDate());
+        ui.setIdentificationIssuePlace(dto.identificationIssuePlace());
+        ui.setIdentificationExpiryDate(dto.identificationExpiryDate());
+        ui.setInsuranceId(dto.insuranceId());
+        ui.setTaxId(dto.taxId());
+        ui.setGender(dto.gender());
+        ui.setUpdatedAt(LocalDateTime.now());
+        ui.setUpdatedBy(CommonUtils.getCurrentUserName());
 
-        ObjectNode snapshotNode = CommonUtils.toUserInfoSnapshot(user.getUserInfo());
-
-        String newHistoryJson = CommonUtils.appendHistory(existingHistory, snapshotNode);
-        user.getUserInfo().setHistory(newHistoryJson);
-
-
-        userRepository.save(user);
-
-
-
+        userRepository.save(user);          // Hibernate sẽ flush JsonNode → jsonb
     }
+
 
     // Cập nhật thông tin hợp đồng của người dùng
     @Override
