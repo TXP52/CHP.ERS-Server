@@ -5,8 +5,11 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: update workspace configuration; enhance role and user management responses with success messages in AuthzController and UserController">
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/chp/chpers/service/AuthServiceImplTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/chp/chpers/service/AuthzServiceImplTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/chp/chpers/service/UserServiceImplTest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthzServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthzServiceImpl.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -56,17 +59,16 @@
   <component name="JpbToolWindowState">
     <option name="isToolWindowVisible" value="false" />
   </component>
-  <component name="KubernetesApiPersistence"><![CDATA[{}]]></component>
-  <component name="KubernetesApiProvider"><![CDATA[{
-  "isMigrated": true
-}]]></component>
+  <component name="KubernetesApiPersistence">{}</component>
+  <component name="KubernetesApiProvider">{
+  &quot;isMigrated&quot;: true
+}</component>
   <component name="MavenImportPreferences">
     <option name="generalSettings">
       <MavenGeneralSettings>
         <option name="mavenHomeTypeForPersistence" value="WRAPPER" />
       </MavenGeneralSettings>
     </option>
-    <option name="explicitlyEnabledProfiles" value="native,nativeTest" />
   </component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 4
@@ -82,6 +84,12 @@
   <component name="PropertiesComponent">{
   &quot;keyToString&quot;: {
     &quot;ASKED_SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
+    &quot;JUnit.AuthServiceImplTest.executor&quot;: &quot;Run&quot;,
+    &quot;JUnit.AuthServiceImplTest.refresh_shouldThrow_whenInvalidToken.executor&quot;: &quot;Run&quot;,
+    &quot;JUnit.AuthzServiceImplTest.executor&quot;: &quot;Run&quot;,
+    &quot;JUnit.AuthzServiceImplTest.revokePermission_whenValid_thenRevoke.executor&quot;: &quot;Debug&quot;,
+    &quot;JUnit.UserServiceImplTest.executor&quot;: &quot;Debug&quot;,
+    &quot;JUnit.service in CHP-ERS.executor&quot;: &quot;Run&quot;,
     &quot;RequestMappingsPanelOrder0&quot;: &quot;0&quot;,
     &quot;RequestMappingsPanelOrder1&quot;: &quot;1&quot;,
     &quot;RequestMappingsPanelWidth0&quot;: &quot;75&quot;,
@@ -90,7 +98,7 @@
     &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
     &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
     &quot;Spring Boot.ChpErsApplication.executor&quot;: &quot;Debug&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;thanhdq2&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;khailq&quot;,
     &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
     &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
     &quot;last_opened_file_path&quot;: &quot;D:/CHP-ERS/CHP-ERS.Server/src/main/resources&quot;,
@@ -115,7 +123,76 @@
       <recent name="D:\CHP\CHP-ERS\src\main\java\com\chp\chpers" />
     </key>
   </component>
-  <component name="RunManager">
+  <component name="RunManager" selected="JUnit.service in CHP-ERS">
+    <configuration name="AuthServiceImplTest" type="JUnit" factoryName="JUnit" temporary="true" nameIsGenerated="true">
+      <module name="CHP-ERS" />
+      <extension name="coverage">
+        <pattern>
+          <option name="PATTERN" value="com.chp.chpers.service.*" />
+          <option name="ENABLED" value="true" />
+        </pattern>
+      </extension>
+      <option name="PACKAGE_NAME" value="com.chp.chpers.service" />
+      <option name="MAIN_CLASS_NAME" value="com.chp.chpers.service.AuthServiceImplTest" />
+      <option name="TEST_OBJECT" value="class" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="AuthServiceImplTest.refresh_shouldThrow_whenInvalidToken" type="JUnit" factoryName="JUnit" temporary="true" nameIsGenerated="true">
+      <module name="CHP-ERS" />
+      <extension name="coverage">
+        <pattern>
+          <option name="PATTERN" value="com.chp.chpers.service.*" />
+          <option name="ENABLED" value="true" />
+        </pattern>
+      </extension>
+      <option name="PACKAGE_NAME" value="com.chp.chpers.service" />
+      <option name="MAIN_CLASS_NAME" value="com.chp.chpers.service.AuthServiceImplTest" />
+      <option name="METHOD_NAME" value="refresh_shouldThrow_whenInvalidToken" />
+      <option name="TEST_OBJECT" value="method" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="AuthzServiceImplTest" type="JUnit" factoryName="JUnit" temporary="true" nameIsGenerated="true">
+      <module name="CHP-ERS" />
+      <extension name="coverage">
+        <pattern>
+          <option name="PATTERN" value="com.chp.chpers.service.*" />
+          <option name="ENABLED" value="true" />
+        </pattern>
+      </extension>
+      <option name="PACKAGE_NAME" value="com.chp.chpers.service" />
+      <option name="MAIN_CLASS_NAME" value="com.chp.chpers.service.AuthzServiceImplTest" />
+      <option name="TEST_OBJECT" value="class" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="UserServiceImplTest" type="JUnit" factoryName="JUnit" temporary="true" nameIsGenerated="true">
+      <module name="CHP-ERS" />
+      <extension name="coverage">
+        <pattern>
+          <option name="PATTERN" value="com.chp.chpers.service.*" />
+          <option name="ENABLED" value="true" />
+        </pattern>
+      </extension>
+      <option name="PACKAGE_NAME" value="com.chp.chpers.service" />
+      <option name="MAIN_CLASS_NAME" value="com.chp.chpers.service.UserServiceImplTest" />
+      <option name="TEST_OBJECT" value="class" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="service in CHP-ERS" type="JUnit" factoryName="JUnit" temporary="true" nameIsGenerated="true">
+      <module name="CHP-ERS" />
+      <option name="TEST_OBJECT" value="directory" />
+      <dir value="$PROJECT_DIR$/src/test/java/com/chp/chpers/service" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
     <configuration name="ChpErsApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" nameIsGenerated="true">
       <module name="CHP-ERS" />
       <option name="SPRING_BOOT_MAIN_CLASS" value="com.chp.chpers.ChpErsApplication" />
@@ -123,6 +200,15 @@
         <option name="Make" enabled="true" />
       </method>
     </configuration>
+    <recent_temporary>
+      <list>
+        <item itemvalue="JUnit.service in CHP-ERS" />
+        <item itemvalue="JUnit.UserServiceImplTest" />
+        <item itemvalue="JUnit.AuthzServiceImplTest" />
+        <item itemvalue="JUnit.AuthServiceImplTest.refresh_shouldThrow_whenInvalidToken" />
+        <item itemvalue="JUnit.AuthServiceImplTest" />
+      </list>
+    </recent_temporary>
   </component>
   <component name="SharedIndexes">
     <attachedChunks>
@@ -181,6 +267,8 @@
       <workItem from="1748707371776" duration="685000" />
       <workItem from="1748708077477" duration="5155000" />
       <workItem from="1748713295052" duration="2778000" />
+      <workItem from="1748730846752" duration="6420000" />
+      <workItem from="1748772985785" duration="4686000" />
     </task>
     <task id="LOCAL-00001" summary="feat: add code base">
       <option name="closed" value="true" />
@@ -578,6 +666,17 @@
     <MESSAGE value="feat: update workspace configuration; adjust introspection state numbers and enhance user entity handling in AuthServiceImpl" />
     <MESSAGE value="feat: update workspace configuration; enhance role and user management responses with success messages in AuthzController and UserController" />
     <option name="LAST_COMMIT_MESSAGE" value="feat: update workspace configuration; enhance role and user management responses with success messages in AuthzController and UserController" />
+  </component>
+  <component name="XDebuggerManager">
+    <breakpoint-manager>
+      <breakpoints>
+        <line-breakpoint enabled="true" type="java-line">
+          <url>file://$PROJECT_DIR$/src/main/java/com/chp/chpers/config/security/authz/PermissionCacheService.java</url>
+          <line>27</line>
+          <option name="timeStamp" value="1" />
+        </line-breakpoint>
+      </breakpoints>
+    </breakpoint-manager>
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />
