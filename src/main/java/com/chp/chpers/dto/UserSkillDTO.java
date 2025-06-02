@@ -10,7 +10,7 @@ import java.util.List;
 public class UserSkillDTO {
 
     /* ========== CreateRequest (userId, skillId, isVerified, description) ========== */
-    public record CreateRequest(
+    public record CreateUSRequest(
             @NotNull(message = "UserId không được để trống")
             Integer userId,
 
@@ -24,7 +24,7 @@ public class UserSkillDTO {
     ) {}
 
     /* ========== UpdateRequest (chỉ cập nhật isVerified và description) ========== */
-    public record UpdateRequest(
+    public record UpdateUSRequest(
             @NotNull(message = "isVerified không được để trống")
             Boolean isVerified,
 
@@ -33,7 +33,7 @@ public class UserSkillDTO {
 
     /* ========== Detail (trả hết metadata + version + history) ========== */
     @Getter @Setter @AllArgsConstructor @NoArgsConstructor @Builder
-    public static class Detail {
+    public static class USDetail {
         private Integer id;
         private Integer userId;
         private Integer skillId;
@@ -49,7 +49,7 @@ public class UserSkillDTO {
 
     /* ========== ListItem ========== */
     @Getter @Setter @AllArgsConstructor @NoArgsConstructor @Builder
-    public static class ListItem {
+    public static class USListItem {
         private Integer id;
         private Integer skillId;
         private String skillName;
@@ -57,5 +57,5 @@ public class UserSkillDTO {
         private String description;
     }
 
-    // ListResponse dùng PaginatedResponse<UserSkillDTO.ListItem>
+    // ListResponse dùng PaginatedResponse<UserSkillDTO.USListItem>
 }

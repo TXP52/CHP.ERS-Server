@@ -10,7 +10,7 @@ import java.util.List;
 public class ContractsDTO {
 
     /* --- Dùng khi tạo hợp đồng mới --- */
-    public record CreateRequest(
+    public record CreateContractRequest(
             @NotNull(message = "CompanyId không được để trống")
             Integer companyId,
 
@@ -36,7 +36,7 @@ public class ContractsDTO {
     ) {}
 
     /* --- Dùng khi update hợp đồng --- */
-    public record UpdateRequest(
+    public record UpdateContractRequest(
             @NotNull(message = "ContractId không được để trống")
             Integer contractId,
 
@@ -62,7 +62,7 @@ public class ContractsDTO {
     ) {}
 
     /* --- DTO trả về cho /detail --- */
-    public record Detail(
+    public record ContractDetail(
             Integer contractId,
             String contractNo,
             Byte contractType,
@@ -75,7 +75,7 @@ public class ContractsDTO {
     ) {}
 
     /* --- DTO list (danh sách theo user) --- */
-    public record ListItem(
+    public record ContractListItem(
             Integer contractId,
             String contractNo,
             Byte contractType,
@@ -85,7 +85,7 @@ public class ContractsDTO {
     ) {}
 
     /* --- Tổng hợp list có phân trang (nếu cần) --- */
-    public record ListResponse(
-            List<ListItem> contracts
+    public record ContractListResponse(
+            List<ContractListItem> contracts
     ){}
 }

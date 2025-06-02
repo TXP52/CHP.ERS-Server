@@ -23,7 +23,7 @@ public class SkillController {
     @PostMapping
     @Operation(summary = "Tạo mới kỹ năng")
     public ResponseEntity<APIResponse<Integer>> createSkill(
-            @Valid @RequestBody SkillDTO.CreateRequest req) {
+            @Valid @RequestBody SkillDTO.CreateSkillRequest req) {
 
         Integer id = skillService.createSkill(req);
         APIResponse<Integer> resp = new APIResponse<>();
@@ -38,7 +38,7 @@ public class SkillController {
     @Operation(summary = "Cập nhật kỹ năng")
     public ResponseEntity<APIResponse<String>> updateSkill(
             @PathVariable Integer id,
-            @Valid @RequestBody SkillDTO.UpdateRequest req) {
+            @Valid @RequestBody SkillDTO.UpdateSkillRequest req) {
 
         skillService.updateSkill(id, req);
         APIResponse<String> resp = new APIResponse<>();
@@ -61,22 +61,22 @@ public class SkillController {
     /*---------- 4. Chi tiết kỹ năng ----------*/
     @GetMapping("/{id}")
     @Operation(summary = "Chi tiết kỹ năng")
-    public ResponseEntity<APIResponse<SkillDTO.Detail>> getSkillDetail(@PathVariable Integer id) {
-        SkillDTO.Detail detail = skillService.getSkillDetail(id);
+    public ResponseEntity<APIResponse<SkillDTO.SkillDetail>> getSkillDetail(@PathVariable Integer id) {
+        SkillDTO.SkillDetail detail = skillService.getSkillDetail(id);
         return APIResponse.build(detail);
     }
 
     /*---------- 5. Danh sách kỹ năng (phân trang/sort/filter theo tên) ----------*/
     @GetMapping("/list")
     @Operation(summary = "Danh sách kỹ năng phân trang/sort/filter theo tên")
-    public ResponseEntity<APIResponse<PaginatedResponse<SkillDTO.ListItem>>> listSkills(
+    public ResponseEntity<APIResponse<PaginatedResponse<SkillDTO.SkillListItem>>> listSkills(
             @RequestParam(name = "search", required = false) String search,
             @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
             @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size
     ) {
-        PaginatedResponse<SkillDTO.ListItem> respPage =
+        PaginatedResponse<SkillDTO.SkillListItem> respPage =
                 skillService.listSkills(search, sortBy, sortDir, page, size);
         return APIResponse.build(respPage);
     }

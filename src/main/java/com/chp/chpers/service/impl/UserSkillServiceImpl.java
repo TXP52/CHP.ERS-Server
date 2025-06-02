@@ -32,7 +32,7 @@ public class UserSkillServiceImpl implements UserSkillService {
 
     @Override
     @Transactional
-    public Integer addUserSkill(Integer userId, UserSkillDTO.CreateRequest dto) {
+    public Integer addUserSkill(Integer userId, UserSkillDTO.CreateUSRequest dto) {
         // 1. Tìm user
         UserEntity user = userRepo.findById(userId)
                 .orElseThrow(() -> new APIException(
@@ -77,7 +77,7 @@ public class UserSkillServiceImpl implements UserSkillService {
 
     @Override
     @Transactional
-    public void updateUserSkill(Integer id, UserSkillDTO.UpdateRequest dto) {
+    public void updateUserSkill(Integer id, UserSkillDTO.UpdateUSRequest dto) {
         UserSkillEntity us = userSkillRepo.findById(id)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
@@ -112,14 +112,14 @@ public class UserSkillServiceImpl implements UserSkillService {
     }
 
     @Override
-    public UserSkillDTO.Detail getUserSkillDetail(Integer id) {
+    public UserSkillDTO.USDetail getUserSkillDetail(Integer id) {
         UserSkillEntity us = userSkillRepo.findById(id)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy UserSkill ID " + id
                 ));
 
-        return UserSkillDTO.Detail.builder()
+        return UserSkillDTO.USDetail.builder()
                 .id(us.getId())
                 .userId(us.getUser().getId())
                 .skillId(us.getSkill().getId())
@@ -134,7 +134,7 @@ public class UserSkillServiceImpl implements UserSkillService {
     }
 
     @Override
-    public PaginatedResponse<UserSkillDTO.ListItem> listUserSkillsByUser(
+    public PaginatedResponse<UserSkillDTO.USListItem> listUserSkillsByUser(
             Integer userId, String search, String sortBy, String sortDir, int page, int size) {
 
         // 1. Đảm bảo user tồn tại
@@ -158,7 +158,7 @@ public class UserSkillServiceImpl implements UserSkillService {
 
         // 5. Map sang DTO
         var items = pageData.getContent().stream()
-                .map(us -> UserSkillDTO.ListItem.builder()
+                .map(us -> UserSkillDTO.USListItem.builder()
                         .id(us.getId())
                         .skillId(us.getSkill().getId())
                         .skillName(us.getSkill().getName())
@@ -168,7 +168,7 @@ public class UserSkillServiceImpl implements UserSkillService {
                 .collect(Collectors.toList());
 
         // 6. Trả về PaginatedResponse
-        return PaginatedResponse.<UserSkillDTO.ListItem>builder()
+        return PaginatedResponse.<UserSkillDTO.USListItem>builder()
                 .data(items)
                 .currentPage(pageData.getNumber())
                 .pageSize(pageData.getSize())

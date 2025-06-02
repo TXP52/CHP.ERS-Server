@@ -6,6 +6,7 @@ import com.chp.chpers.dto.UsersDTO.UserDTO;
 import com.chp.chpers.dto.UsersDTO.UserListDTO;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.UserService;
+import com.chp.chpers.util.CommonUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -26,6 +27,13 @@ public class UserController {
     @Operation(summary = "Lấy thông tin chi tiết của người dùng")
     public ResponseEntity<APIResponse<UserDTO>> getUserDetail(@PathVariable Integer userId) {
         UserDTO userDetail = userService.getUserDetail(userId);
+        return APIResponse.build(userDetail);
+    }
+
+    @GetMapping("/profile")
+    @Operation(summary = "Lấy thông tin chi tiết của người dùng hiện tại")
+    public ResponseEntity<APIResponse<UserDTO>> getUserProfile() {
+        UserDTO userDetail = userService.getUserDetail(CommonUtils.getCurrentUserId());
         return APIResponse.build(userDetail);
     }
 

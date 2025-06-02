@@ -28,7 +28,7 @@ public class ContractServiceImpl implements ContractService {
     private final CompanyRepository companyRepo;
 
     @Override @Transactional
-    public Integer create(ContractsDTO.CreateRequest dto) {
+    public Integer create(ContractsDTO.CreateContractRequest dto) {
         UserEntity user = userRepo.findById(dto.userId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,"User không tồn tại"));
         CompanyEntity company = companyRepo.findById(dto.companyId())
@@ -47,7 +47,7 @@ public class ContractServiceImpl implements ContractService {
     }
 
     @Override @Transactional
-    public void update(ContractsDTO.UpdateRequest dto) {
+    public void update(ContractsDTO.UpdateContractRequest dto) {
         EmployeeContractEntity ec = contractRepo
                 .findById(dto.contractId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,"Hợp đồng không tồn tại"));
@@ -77,7 +77,7 @@ public class ContractServiceImpl implements ContractService {
     }
 
     @Override
-    public ContractsDTO.Detail getDetail(Integer contractId) {
+    public ContractsDTO.ContractDetail getDetail(Integer contractId) {
         EmployeeContractEntity ec = contractRepo
                 .findById(contractId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,"Hợp đồng không tồn tại"));
@@ -87,7 +87,7 @@ public class ContractServiceImpl implements ContractService {
         if(ec.getIsDeleted() != null && ec.getIsDeleted()) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Hợp đồng đã bị xóa");
         }
-        return new ContractsDTO.Detail(
+        return new ContractsDTO.ContractDetail(
                 ec.getId(),
                 ec.getContractNo(),
                 ec.getContractType(),
@@ -101,10 +101,10 @@ public class ContractServiceImpl implements ContractService {
     }
 
     @Override
-    public ContractsDTO.ListResponse listByUser(Integer userId) {
-        List<ContractsDTO.ListItem> items = contractRepo
+    public ContractsDTO.ContractListResponse listByUser(Integer userId) {
+        List<ContractsDTO.ContractListItem> items = contractRepo
                 .findByUser_IdAndIsDeletedFalse(userId).stream()
-                .map(ec -> new ContractsDTO.ListItem(
+                .map(ec -> new ContractsDTO.ContractListItem(
                         ec.getId(),
                         ec.getContractNo(),
                         ec.getContractType(),
@@ -112,11 +112,11 @@ public class ContractServiceImpl implements ContractService {
                         ec.getExpiryDate(),
                         ec.getCompany().getName()
                 )).toList();
-        return new ContractsDTO.ListResponse(items);
+        return new ContractsDTO.ContractListResponse(items);
     }
 
     /* ------- helper -------- */
-    private static void copy(ContractsDTO.CreateRequest src, EmployeeContractEntity dst){
+    private static void copy(ContractsDTO.CreateContractRequest src, EmployeeContractEntity dst){
         dst.setContractNo(src.contractNo());
         dst.setContractType(src.contractType());
         dst.setEffectiveDate(src.effectiveDate());
@@ -124,7 +124,7 @@ public class ContractServiceImpl implements ContractService {
         dst.setSignDate(src.signDate());
         dst.setFileUrl(src.fileUrl());
     }
-    private static void copy(ContractsDTO.UpdateRequest src, EmployeeContractEntity dst){
+    private static void copy(ContractsDTO.UpdateContractRequest src, EmployeeContractEntity dst){
         dst.setContractNo(src.contractNo());
         dst.setContractType(src.contractType());
         dst.setEffectiveDate(src.effectiveDate());
