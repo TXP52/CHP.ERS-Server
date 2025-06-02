@@ -27,13 +27,13 @@ class AuthzServiceImplTest {
     private AuthzServiceImpl authzService;
 
     @Mock
-    private UserEntityRepository userRepo;
+    private UserRepository userRepo;
     @Mock
-    private RoleEntityRepository roleRepo;
+    private RoleRepository roleRepo;
     @Mock
-    private PermissionEntityRepository permRepo;
+    private PermissionRepository permRepo;
     @Mock
-    private ResourceEntityRepository resourceRepo;
+    private ResourceRepository resourceRepo;
     @Mock
     private ModelMapper mapper;
     @Mock
@@ -56,7 +56,6 @@ class AuthzServiceImplTest {
         permissionEntity = new PermissionEntity();
         permissionEntity.setId(1);
         permissionEntity.setOperation(OpEnum.READ);
-        permissionEntity.setDescription("Permission Description");
         permissionEntity.setResource(resourceEntity);
 
         // RoleEntity
@@ -108,11 +107,8 @@ class AuthzServiceImplTest {
         savedPermission.setId(1);
         savedPermission.setResource(newResource);
         savedPermission.setOperation(OpEnum.READ);
-        savedPermission.setDescription("desc");
 
         when(permRepo.save(any(PermissionEntity.class))).thenReturn(savedPermission);
-        when(mapper.map(savedPermission, PermissionDto.class))
-                .thenReturn(new PermissionDto("resourceCode", "READ", "desc"));
 
         PermissionDto dto = authzService.createPermission(req);
 
@@ -137,8 +133,6 @@ class AuthzServiceImplTest {
         UpdatePermissionRequest req = new UpdatePermissionRequest(1, "new desc");
         when(permRepo.findById(1)).thenReturn(Optional.of(permissionEntity));
         when(permRepo.save(permissionEntity)).thenReturn(permissionEntity);
-        when(mapper.map(permissionEntity, PermissionDto.class))
-                .thenReturn(new PermissionDto("resourceCode", "READ", "new desc"));
 
         PermissionDto dto = authzService.updatePermission(req);
 

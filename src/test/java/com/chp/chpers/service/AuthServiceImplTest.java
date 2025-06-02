@@ -5,8 +5,8 @@ import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.AuthDTO;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.entity.UserInfoEntity;
-import com.chp.chpers.repository.UserEntityRepository;
-import com.chp.chpers.repository.UserInfoEntityRepository;
+import com.chp.chpers.repository.UserInfoRepository;
+import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.impl.AuthServiceImpl;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -32,8 +32,8 @@ public class AuthServiceImplTest {
     private AuthServiceImpl authService;
     @Mock
     private JwtService jwtService;
-    @Mock private UserEntityRepository userEntityRepository;
-    @Mock private UserInfoEntityRepository userInfoEntityRepository;
+    @Mock private UserRepository userEntityRepository;
+    @Mock private UserInfoRepository userInfoEntityRepository;
     @Mock private AuthenticationProvider authenticationProvider;
     @Mock private PasswordEncoder passwordEncoder;
     private UserEntity user;
