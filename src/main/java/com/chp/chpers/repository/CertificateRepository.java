@@ -1,13 +1,16 @@
 package com.chp.chpers.repository;
 
 import com.chp.chpers.entity.CertificateEntity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
-import java.util.List;
-
-@Repository
 public interface CertificateRepository extends JpaRepository<CertificateEntity, Integer> {
-    List<CertificateEntity> findByUserSkill_Id(Integer userSkillId);
-    List<CertificateEntity> findByUserSkill_User_Id(Integer userId);
+    // List theo userSkill, chỉ những isDeleted=false
+    Page<CertificateEntity> findByUserSkill_IdAndIsDeletedFalse(
+            Integer userSkillId, Pageable pageable);
+
+    // List theo user (bất kể userSkill), chỉ isDeleted=false
+    Page<CertificateEntity> findByUserSkill_User_IdAndIsDeletedFalse(
+            Integer userId, Pageable pageable);
 }

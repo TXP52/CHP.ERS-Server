@@ -37,4 +37,21 @@ public interface AuditService {
 
     JsonNode getCompanyHistory(Integer id);
 
+    JsonNode getSkillHistory(Integer skillId);
+
+    /**
+     * Lấy lịch sử thay đổi của UserSkill (history JSON)
+     */
+    JsonNode getUserSkillHistory(Integer userSkillId);
+
+    /**
+     * Lấy lịch sử thay đổi của Certificate (history JSON)
+     */
+    JsonNode getCertificateHistory(Integer certificateId);
+
+    /**
+     * Lấy lịch sử thay đổi của Experience (history JSON)
+     */
+    JsonNode getExperienceHistory(Integer experienceId);
+
 }
