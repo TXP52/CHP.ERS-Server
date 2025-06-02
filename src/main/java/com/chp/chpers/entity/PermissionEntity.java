@@ -37,9 +37,6 @@ public class PermissionEntity {
     @Column(nullable = false, length = 100, updatable = false)
     private String name;               // Ví dụ "PROJECT:UPDATE"
 
-    @Column(length = 255)
-    private String description;
-
     /* ==== Mô hình mới (resource / operation) ==== */
 
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
@@ -72,7 +69,6 @@ public class PermissionEntity {
         return "PermissionEntity{" +
                 "id=" + id +
                 ", name='" + name + '\'' +
-                ", description='" + description + '\'' +
                 '}';
     }
 

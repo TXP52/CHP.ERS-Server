@@ -4,8 +4,8 @@
 //import com.chp.chpers.common.constant.ResourceEnum;
 //import com.chp.chpers.entity.PermissionEntity;
 //import com.chp.chpers.entity.ResourceEntity;
-//import com.chp.chpers.repository.PermissionEntityRepository;
-//import com.chp.chpers.repository.ResourceEntityRepository;
+//import com.chp.chpers.repository.PermissionRepository;
+//import com.chp.chpers.repository.ResourceRepository;
 //import jakarta.transaction.Transactional;
 //import lombok.RequiredArgsConstructor;
 //import org.springframework.boot.ApplicationArguments;
@@ -16,8 +16,8 @@
 //@RequiredArgsConstructor
 //public class PermissionBootstrap implements ApplicationRunner {
 //
-//    private final PermissionEntityRepository permRepo;
-//    private final ResourceEntityRepository resourceRepo;
+//    private final PermissionRepository permRepo;
+//    private final ResourceRepository resourceRepo;
 //
 //    @Transactional
 //    @Override

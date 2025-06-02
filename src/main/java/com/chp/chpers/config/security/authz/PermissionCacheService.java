@@ -2,14 +2,13 @@ package com.chp.chpers.config.security.authz;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
-import com.chp.chpers.repository.PermissionEntityRepository;
-import com.chp.chpers.repository.UserEntityRepository;
+import com.chp.chpers.repository.PermissionRepository;
+import com.chp.chpers.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -19,8 +18,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class PermissionCacheService {
 
-    private final PermissionEntityRepository permRepo;
-    private final UserEntityRepository userRepo;
+    private final PermissionRepository permRepo;
+    private final UserRepository userRepo;
 
     @Cacheable(value = "userPermissions", key = "#userId")
     public Set<String> loadPermissionsForUser(Integer userId) {

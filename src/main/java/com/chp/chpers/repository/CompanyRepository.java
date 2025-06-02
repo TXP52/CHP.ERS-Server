@@ -5,7 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface CompanyEntityRepository extends JpaRepository<CompanyEntity, Integer> {
+public interface CompanyRepository extends JpaRepository<CompanyEntity, Integer> {
     // Lấy tất cả công ty chưa xóa
     List<CompanyEntity> findByIsDeletedFalse();
 

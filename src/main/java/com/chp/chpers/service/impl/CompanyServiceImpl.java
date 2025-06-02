@@ -5,11 +5,10 @@ import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.entity.CompanyEntity;
 import com.chp.chpers.entity.UserEntity;
-import com.chp.chpers.repository.CompanyEntityRepository;
-import com.chp.chpers.repository.UserEntityRepository;
+import com.chp.chpers.repository.CompanyRepository;
+import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.CompanyService;
 import com.chp.chpers.util.CommonUtils;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.transaction.Transactional;
@@ -23,8 +22,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CompanyServiceImpl implements CompanyService {
 
-    private final CompanyEntityRepository companyRepo;
-    private final UserEntityRepository userRepo;
+    private final CompanyRepository companyRepo;
+    private final UserRepository userRepo;
 
     @Transactional
     @Override

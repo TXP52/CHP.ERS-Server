@@ -5,7 +5,7 @@ import com.chp.chpers.common.constant.UserStatusEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.security.user.UserDetailsImpl;
 import com.chp.chpers.entity.UserEntity;
-import com.chp.chpers.repository.UserEntityRepository;
+import com.chp.chpers.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -16,7 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @RequiredArgsConstructor
 public class CustomAuthenticationProvider implements AuthenticationProvider {
 
-    private final UserEntityRepository userRepo;
+    private final UserRepository userRepo;
     private final PasswordEncoder passwordEncoder;
 
     @Override

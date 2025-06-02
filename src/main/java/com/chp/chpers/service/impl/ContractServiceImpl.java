@@ -6,9 +6,9 @@ import com.chp.chpers.dto.ContractsDTO;
 import com.chp.chpers.entity.CompanyEntity;
 import com.chp.chpers.entity.EmployeeContractEntity;
 import com.chp.chpers.entity.UserEntity;
-import com.chp.chpers.repository.CompanyEntityRepository;
-import com.chp.chpers.repository.EmployeeContractEntityRepository;
-import com.chp.chpers.repository.UserEntityRepository;
+import com.chp.chpers.repository.CompanyRepository;
+import com.chp.chpers.repository.EmployeeContractRepository;
+import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.ContractService;
 import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -23,9 +23,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ContractServiceImpl implements ContractService {
 
-    private final EmployeeContractEntityRepository contractRepo;
-    private final UserEntityRepository userRepo;
-    private final CompanyEntityRepository companyRepo;
+    private final EmployeeContractRepository contractRepo;
+    private final UserRepository userRepo;
+    private final CompanyRepository companyRepo;
 
     @Override @Transactional
     public Integer create(ContractsDTO.CreateRequest dto) {

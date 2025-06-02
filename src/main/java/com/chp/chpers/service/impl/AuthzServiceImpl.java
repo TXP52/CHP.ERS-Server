@@ -13,8 +13,6 @@ import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.*;
 import com.chp.chpers.service.AuthzService;
 import com.chp.chpers.util.CommonUtils;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +27,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -40,10 +37,10 @@ import java.util.stream.Collectors;
 public class AuthzServiceImpl implements AuthzService {
 
     /* ---------- Repositories & Mapper ---------- */
-    private final UserEntityRepository       userRepo;
-    private final RoleEntityRepository       roleRepo;
-    private final PermissionEntityRepository permRepo;
-    private final ResourceEntityRepository   resourceRepo;
+    private final UserRepository userRepo;
+    private final RoleRepository roleRepo;
+    private final PermissionRepository permRepo;
+    private final ResourceRepository resourceRepo;
     private final ModelMapper                mapper;
     private final PermissionCacheService permCache;
     private final UserRoleLogRepository        userRoleLogRepo;
@@ -77,7 +74,6 @@ public class AuthzServiceImpl implements AuthzService {
         PermissionEntity p = new PermissionEntity();
         p.setResource(res);
         p.setOperation(req.operation());
-        p.setDescription(req.description());
 
 
         PermissionEntity saved = permRepo.save(p);
@@ -93,8 +89,6 @@ public class AuthzServiceImpl implements AuthzService {
         PermissionEntity p = permRepo.findById(req.id())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy quyền ID " + req.id()));
-
-        p.setDescription(req.description());
 
 
         return toDto(permRepo.save(p));
@@ -500,8 +494,7 @@ public class AuthzServiceImpl implements AuthzService {
         List<PermissionDto> dtos = pageRes.stream()
                 .map(e -> new PermissionDto(
                         e.getResource().getCode(),
-                        e.getOperation().name(),
-                        e.getDescription()
+                        e.getOperation().name()
                 ))
                 .toList();
 
@@ -604,7 +597,6 @@ public class AuthzServiceImpl implements AuthzService {
                                 return new PermissionForUserDto(
                                         p.getResource().getCode(),   // resource code (chuỗi)
                                         p.getOperation().name(),     // operation (chuỗi)
-                                        p.getDescription(),          // mô tả quyền (có thể null)
                                         expirationMillis,            // expirationDate (Long, có thể null)
                                         up.getCreatedBy(),            // createdBy (String)
                                         createdAtMillis               // createdAt (Long)
