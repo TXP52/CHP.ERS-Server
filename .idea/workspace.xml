@@ -4,11 +4,10 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="fix: update DTO and service method names for Company, Contract, Department, Skill, UserSkill, Experience, and Certificate; enhance consistency and clarity">
+    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: add resource description to AuthzDTO and AuditService; enhance permission handling">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/ModelMapperConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/config/ModelMapperConfig.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/AuthzDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/AuthzDTO.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuditServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuditServiceImpl.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthzServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthzServiceImpl.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -202,14 +201,6 @@
       <workItem from="1748745545085" duration="9187000" />
       <workItem from="1748843990523" duration="10857000" />
       <workItem from="1748856739415" duration="1934000" />
-    </task>
-    <task id="LOCAL-00009" summary="feat: add Google login endpoint and update OAuth2 configuration&#10;&#10;- Introduced a new endpoint for Google login in AuthController.&#10;- Updated SecurityConfig to permit access to the new Google login endpoint.&#10;- Adjusted redirect URI in application.properties for local development.">
-      <option name="closed" value="true" />
-      <created>1748253362620</created>
-      <option name="number" value="00009" />
-      <option name="presentableId" value="LOCAL-00009" />
-      <option name="project" value="LOCAL" />
-      <updated>1748253362620</updated>
     </task>
     <task id="LOCAL-00010" summary="feat: add Google login functionality and refactor user management&#10;&#10;- Introduced a new endpoint for Google login in AuthController.&#10;- Updated SecurityConfig to permit access to the new Google login endpoint.&#10;- Implemented JwtSuccessHandler to manage token generation and user creation.&#10;- Refactored UserEntity to use UserStatusEnum for user status management.&#10;- Adjusted application.properties for local development redirect URI.">
       <option name="closed" value="true" />
@@ -595,7 +586,15 @@
       <option name="project" value="LOCAL" />
       <updated>1748856568718</updated>
     </task>
-    <option name="localTasksCounter" value="58" />
+    <task id="LOCAL-00058" summary="feat: add resource description to AuthzDTO and AuditService; enhance permission handling">
+      <option name="closed" value="true" />
+      <created>1748875645266</created>
+      <option name="number" value="00058" />
+      <option name="presentableId" value="LOCAL-00058" />
+      <option name="project" value="LOCAL" />
+      <updated>1748875645267</updated>
+    </task>
+    <option name="localTasksCounter" value="59" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -613,7 +612,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="feat: add resource and permission management; implement PermissionBootstrap for initial data setup" />
     <MESSAGE value="feat: add endpoint to retrieve resources by role; implement getResourcesByRole method in AuthzService" />
     <MESSAGE value="feat: add user resource retrieval; implement getResourcesByUser method in AuthzService and update related DTOs" />
     <MESSAGE value="feat: add user management functionality; implement UserController, UserService, and related DTOs for user details and listing" />
@@ -638,7 +636,8 @@
     <MESSAGE value="feat: enhance Skill, UserSkill, Certificate, and Experience management; add pagination, sorting, and filtering capabilities" />
     <MESSAGE value="feat: enhance Audit service; add history retrieval methods for Skill, UserSkill, Certificate, and Experience" />
     <MESSAGE value="fix: update DTO and service method names for Company, Contract, Department, Skill, UserSkill, Experience, and Certificate; enhance consistency and clarity" />
-    <option name="LAST_COMMIT_MESSAGE" value="fix: update DTO and service method names for Company, Contract, Department, Skill, UserSkill, Experience, and Certificate; enhance consistency and clarity" />
+    <MESSAGE value="feat: add resource description to AuthzDTO and AuditService; enhance permission handling" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: add resource description to AuthzDTO and AuditService; enhance permission handling" />
   </component>
   <component name="XDebuggerManager">
     <pin-to-top-manager>

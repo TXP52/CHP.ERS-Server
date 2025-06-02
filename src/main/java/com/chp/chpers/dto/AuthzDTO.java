@@ -47,7 +47,10 @@ public class AuthzDTO {
     public record RoleDtoForList(
             Integer id,
             String name,
-            String description
+            String description,
+            LocalDateTime createdAt,
+            String createdBy,
+            Boolean isDeleted
     ) {}
 
     public record CreateRoleRequest(
@@ -66,6 +69,7 @@ public class AuthzDTO {
 
             @NotBlank(message = "Tên vai trò không được để trống")
             @Size(max = 50, message = "Tên vai trò không quá 50 ký tự")
+            String name,
 
             @Size(max = 255, message = "Mô tả không quá 255 ký tự")
             String description
