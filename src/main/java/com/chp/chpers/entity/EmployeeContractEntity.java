@@ -1,7 +1,10 @@
 package com.chp.chpers.entity;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -42,15 +45,7 @@ public class EmployeeContractEntity {
     
     @Column(name = "sign_date")
     private LocalDate signDate;
-    
-    @Column(name = "sign_by")
-    private String signBy;
-    
-    @Column(name = "basic_salary")
-    private BigDecimal basicSalary;
-    
-    private BigDecimal allowance;
-    
+
     @Column(name = "file_url")
     private String fileUrl;
     
@@ -59,9 +54,12 @@ public class EmployeeContractEntity {
     private LocalDateTime updatedAt;
     private String updatedBy;
     private Boolean isDeleted;
-    
+
     @Version
-    private Integer version;
-    
-    private String history;
+    @Column(name = "version", nullable = false)
+    private Integer version = 1;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "history", columnDefinition = "jsonb")
+    private JsonNode history;
 }

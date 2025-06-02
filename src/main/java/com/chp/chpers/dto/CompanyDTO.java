@@ -1,0 +1,114 @@
+package com.chp.chpers.dto;
+
+import jakarta.validation.constraints.*;
+import org.hibernate.validator.constraints.URL;
+
+import java.time.LocalDate;
+import java.util.List;
+
+public class CompanyDTO {
+
+    /*---------- Create Request (bỏ id) ----------*/
+    public record CreateRequest(
+            @NotNull(message = "DirectorId không được để trống")
+            Integer directorId,
+
+            @NotBlank(message = "Tên công ty không được để trống")
+            String name,
+
+            @NotBlank(message = "Mã số thuế không được để trống")
+            String taxCode,
+
+            @NotBlank(message = "Địa chỉ không được để trống")
+            String address,
+
+            @Pattern(regexp = "^[0-9\\-\\+]{7,15}$", message = "Số điện thoại không hợp lệ")
+            String phone,
+
+            @Email(message = "Email không hợp lệ")
+            String email,
+
+            String logo,
+
+            @NotBlank(message = "Tên người đại diện không được để trống")
+            String representativeName,
+
+            @NotNull(message = "Ngày thành lập không được để trống")
+            LocalDate establishedDate,
+
+            @NotBlank(message = "Ngành nghề không được để trống")
+            String industry,
+
+            @URL(message = "Website không hợp lệ")
+            String website
+    ) {}
+
+
+    /*---------- Update Request (bỏ id) ----------*/
+    public record UpdateRequest(
+            @NotNull(message = "DirectorId không được để trống")
+            Integer directorId,
+
+            @NotBlank(message = "Tên công ty không được để trống")
+            String name,
+
+            @NotBlank(message = "Mã số thuế không được để trống")
+            String taxCode,
+
+            @NotBlank(message = "Địa chỉ không được để trống")
+            String address,
+
+            @Pattern(regexp = "^[0-9\\-\\+]{7,15}$", message = "Số điện thoại không hợp lệ")
+            String phone,
+
+            @Email(message = "Email không hợp lệ")
+            String email,
+
+            String logo,
+
+            @NotBlank(message = "Tên người đại diện không được để trống")
+            String representativeName,
+
+            @NotNull(message = "Ngày thành lập không được để trống")
+            LocalDate establishedDate,
+
+            @NotBlank(message = "Ngành nghề không được để trống")
+            String industry,
+
+            @URL(message = "Website không hợp lệ")
+            String website
+    ) {}
+
+
+    /*---------- Detail Response ----------*/
+    public record Detail(
+            Integer id,
+            Integer directorId,
+            String directorFullName,
+            String name,
+            String taxCode,
+            String address,
+            String phone,
+            String email,
+            String logo,
+            String representativeName,
+            LocalDate establishedDate,
+            String industry,
+            String website
+    ) {}
+
+
+    /*---------- List Item ----------*/
+    public record ListItem(
+            Integer id,
+            String name,
+            String taxCode,
+            String industry
+    ) {}
+
+
+    /*---------- List Response ----------*/
+    public record ListResponse(
+            List<ListItem> companies
+    ) {}
+}

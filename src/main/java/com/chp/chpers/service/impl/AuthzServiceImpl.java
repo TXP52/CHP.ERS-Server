@@ -7,6 +7,8 @@ import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.security.authz.PermissionCacheService;
 import com.chp.chpers.dto.AuthzDTO.*;
 import com.chp.chpers.entity.*;
+import com.chp.chpers.entity.log.RolePermissionLogEntity;
+import com.chp.chpers.entity.log.UserRoleLogEntity;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.*;
 import com.chp.chpers.service.AuthzService;
@@ -35,12 +37,16 @@ import java.util.stream.Collectors;
 public class AuthzServiceImpl implements AuthzService {
 
     /* ---------- Repositories & Mapper ---------- */
-    private final UserEntityRepository       userRepo;
-    private final RoleEntityRepository       roleRepo;
-    private final PermissionEntityRepository permRepo;
-    private final ResourceEntityRepository   resourceRepo;
+    private final UserRepository userRepo;
+    private final RoleRepository roleRepo;
+    private final PermissionRepository permRepo;
+    private final ResourceRepository resourceRepo;
     private final ModelMapper                mapper;
     private final PermissionCacheService permCache;
+    private final UserRoleLogRepository        userRoleLogRepo;
+    private final RolePermissionLogRepository  rolePermLogRepo;
+
+
 
 
     /* ------------------------------------------------------------------
@@ -68,7 +74,6 @@ public class AuthzServiceImpl implements AuthzService {
         PermissionEntity p = new PermissionEntity();
         p.setResource(res);
         p.setOperation(req.operation());
-        p.setDescription(req.description());
 
 
         PermissionEntity saved = permRepo.save(p);
@@ -84,8 +89,6 @@ public class AuthzServiceImpl implements AuthzService {
         PermissionEntity p = permRepo.findById(req.id())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy quyền ID " + req.id()));
-
-        p.setDescription(req.description());
 
 
         return toDto(permRepo.save(p));
@@ -168,6 +171,11 @@ public class AuthzServiceImpl implements AuthzService {
 
     @Override
     public List<RoleDtoForList> getAllRoles() {
+        return roleRepo.findByIsDeletedFalse().stream().map(this::toDto2).toList();
+    }
+
+    @Override
+    public List<RoleDtoForList> getAllRoles2() {
         return roleRepo.findAll().stream().map(this::toDto2).toList();
     }
 
@@ -175,17 +183,32 @@ public class AuthzServiceImpl implements AuthzService {
     @Override
     public void addPermissionsToRole(RolePermissisonRequest request) {
         RoleEntity role = roleRepo.findById(request.roleId()).orElseThrow(() ->
-                new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy role ID " + request.roleId()));
+                new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy role ID " + request.roleId()));
 
-        List<PermissionEntity> perms = Collections.singletonList(permRepo.findByResourceIdAndOperation(request.resourceId(), request.operation())
-                .orElseThrow(() -> new APIException(
-                        ErrorEnum.RESOURCE_NOT_FOUND,
-                        "Không tìm thấy quyền cho resourceId=" + request.resourceId() + " và operation=" + request.operation()
-                )));
+        PermissionEntity perm = permRepo.findByResourceIdAndOperation(
+                request.resourceId(), request.operation()
+        ).orElseThrow(() -> new APIException(
+                ErrorEnum.RESOURCE_NOT_FOUND,
+                "Không tìm thấy quyền cho resourceId=" + request.resourceId() +
+                        " và operation=" + request.operation()
+        ));
 
-        role.getPermissions().addAll(perms);
+        RolePermissionLogEntity logEntry = RolePermissionLogEntity.builder()
+                .roleId(role.getId())
+                .permissionId(perm.getId())
+                .action("ADD")
+                .changedAt(LocalDateTime.now())
+                .changedBy(CommonUtils.getCurrentUserName())
+                .build();
+        rolePermLogRepo.save(logEntry);
+
+        role.getPermissions().add(perm);
         roleRepo.save(role);
-        log.info("Đã thêm {} quyền vào role {}", perms.size(), role.getName());
+        log.info("Đã thêm quyền {}:{} vào role {}",
+                perm.getResource().getCode(),
+                perm.getOperation(),
+                role.getName());
     }
 
     /* ------------------------------------------------------------------
@@ -197,37 +220,56 @@ public class AuthzServiceImpl implements AuthzService {
         UserEntity user = fetchUser(req.userId());
         RoleEntity role = fetchRole(req.roleId());
 
-        if (!user.getRoles().add(role))
+        if (!user.getRoles().add(role)) {
             throw new APIException(ErrorEnum.DUPLICATE_ENTRY, "User đã có role này");
+        }
+
+        // Ghi log “gán role” qua repository
+        UserRoleLogEntity logEntry = UserRoleLogEntity.builder()
+                .userId(user.getId())
+                .roleId(role.getId())
+                .action("ADD")
+                .changedAt(LocalDateTime.now())
+                .changedBy(CommonUtils.getCurrentUserName())
+                .build();
+        userRoleLogRepo.save(logEntry);
 
         userRepo.save(user);
-        permCache.loadPermissionsForUser(req.userId()); // preload
-
+        permCache.loadPermissionsForUser(req.userId());
         log.info("Gán role {} cho user {}", role.getName(), user.getUsername());
     }
-
     @Transactional
     @Override
     public void revokeRole(AssignRoleRequest req) {
         UserEntity user = fetchUser(req.userId());
         RoleEntity role = fetchRole(req.roleId());
-        Integer currentUserId = Math.toIntExact(CommonUtils.getCurrentUserId());
+        Integer currentUserId = CommonUtils.getCurrentUserId();
 
-        if(user.getId().equals(currentUserId)){
-            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Không thể thu hồi role khỏi chính mình");
+        if (user.getId().equals(currentUserId)) {
+            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED,
+                    "Không thể thu hồi role khỏi chính mình");
         }
 
-
-
-
-        if (!user.getRoles().remove(role))
+        if (!user.getRoles().contains(role)) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User không có role này");
+        }
 
+        // Ghi log “thu hồi role” qua repository
+        UserRoleLogEntity logEntry = UserRoleLogEntity.builder()
+                .userId(user.getId())
+                .roleId(role.getId())
+                .action("REMOVE")
+                .changedAt(LocalDateTime.now())
+                .changedBy(CommonUtils.getCurrentUserName())
+                .build();
+        userRoleLogRepo.save(logEntry);
+
+        user.getRoles().remove(role);
         userRepo.save(user);
-        permCache.loadPermissionsForUser(req.userId()); // cập nhật cache
-
+        permCache.loadPermissionsForUser(req.userId());
         log.info("Thu hồi role {} khỏi user {}", role.getName(), user.getUsername());
     }
+
 
     @Override
     @Transactional
@@ -258,6 +300,8 @@ public class AuthzServiceImpl implements AuthzService {
         up.setUser(user);
         up.setPermission(permission);
         up.setExpiresAt(request.expirationDate());
+        up.setCreatedAt(LocalDateTime.now());
+        up.setCreatedBy(CommonUtils.getCurrentUserName());
 
 
         // 4. Thêm vào tập userPermissions của user (cascade = ALL nên khi save user sẽ tự động persist UP)
@@ -318,17 +362,26 @@ public class AuthzServiceImpl implements AuthzService {
                 request.resourceId(), request.operation()
         ).orElseThrow(() -> new APIException(
                 ErrorEnum.RESOURCE_NOT_FOUND,
-                "Không tìm thấy quyền cho resourceId="
-                        + request.resourceId() + " và operation=" + request.operation()
+                "Không tìm thấy quyền cho resourceId=" +
+                        request.resourceId() + " và operation=" + request.operation()
         ));
 
         if (!role.getPermissions().remove(permission)) {
             throw new APIException(
-                    ErrorEnum.RESOURCE_NOT_FOUND,
-                    "Role không có quyền này"
+                    ErrorEnum.RESOURCE_NOT_FOUND, "Role không có quyền này"
             );
         }
-        // Cập nhật hai chiều
+
+        // Ghi log “thu hồi permission khỏi role”
+        RolePermissionLogEntity logEntry = RolePermissionLogEntity.builder()
+                .roleId(role.getId())
+                .permissionId(permission.getId())
+                .action("REMOVE")
+                .changedAt(LocalDateTime.now())
+                .changedBy(CommonUtils.getCurrentUserName())
+                .build();
+        rolePermLogRepo.save(logEntry);
+
         permission.getRoles().remove(role);
         roleRepo.save(role);
 
@@ -337,6 +390,7 @@ public class AuthzServiceImpl implements AuthzService {
                 permission.getOperation(),
                 role.getName());
     }
+
 
     @Override
     public List<PermissionDto> getUserPermissions(Integer uid) {
@@ -440,8 +494,7 @@ public class AuthzServiceImpl implements AuthzService {
         List<PermissionDto> dtos = pageRes.stream()
                 .map(e -> new PermissionDto(
                         e.getResource().getCode(),
-                        e.getOperation().name(),
-                        e.getDescription()
+                        e.getOperation().name()
                 ))
                 .toList();
 
@@ -540,11 +593,13 @@ public class AuthzServiceImpl implements AuthzService {
                                 Long expirationMillis = (up.getExpiresAt() == null)
                                         ? null
                                         : CommonUtil.parseLocalDateTimeToLong(up.getExpiresAt());
+                                Long createdAtMillis = CommonUtil.parseLocalDateTimeToLong(up.getCreatedAt());
                                 return new PermissionForUserDto(
                                         p.getResource().getCode(),   // resource code (chuỗi)
                                         p.getOperation().name(),     // operation (chuỗi)
-                                        p.getDescription(),          // mô tả quyền (có thể null)
-                                        expirationMillis            // expirationDate (Long, có thể null)
+                                        expirationMillis,            // expirationDate (Long, có thể null)
+                                        up.getCreatedBy(),            // createdBy (String)
+                                        createdAtMillis               // createdAt (Long)
                                 );
                             })
                             .collect(Collectors.toSet());

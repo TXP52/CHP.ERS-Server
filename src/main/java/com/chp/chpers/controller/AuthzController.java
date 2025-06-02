@@ -65,6 +65,14 @@ public class AuthzController {
         return APIResponse.build(allRoles);
     }
 
+    @GetMapping("/roles/all")
+    @Operation(summary = "Danh sách tất cả vai trò")
+    @RolePermissions.CanRead
+    public ResponseEntity<APIResponse<List<RoleDtoForList>>> getAllRoles2() {
+        List<RoleDtoForList> allRoles = authzService.getAllRoles2();
+        return APIResponse.build(allRoles);
+    }
+
     @PostMapping("/roles/permissions")
     @Operation(summary = "Thêm quyền vào vai trò")
     @RolePermissions.CanCreate

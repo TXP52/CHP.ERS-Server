@@ -1,0 +1,40 @@
+package com.chp.chpers.service;
+
+import com.chp.chpers.dto.AuditDTO.*;
+import com.chp.chpers.dto.AuthzDTO;
+import com.fasterxml.jackson.databind.JsonNode;
+
+import java.util.List;
+
+public interface AuditService {
+    /**
+     * Lấy lịch sử thay đổi của một user (audit user-role)
+     */
+    List<UserRoleLogDto> getUserRoleLogs(Integer userId);
+
+    /**
+     * Lấy toàn bộ lịch sử user-role (nếu không truyền userId) hoặc có thể dùng riêng method khác
+     */
+    List<UserRoleLogDto> getAllUserRoleLogs();
+
+    /**
+     * Lấy lịch sử thay đổi permissions cho một role (audit role-permission)
+     */
+    List<RolePermissionLogDto> getRolePermissionLogs(Integer roleId);
+
+    /**
+     * Lấy toàn bộ lịch sử role-permission
+     */
+    List<RolePermissionLogDto> getAllRolePermissionLogs();
+
+    List<AuthzDTO.PermissionForUserDto> getResourcesByUser(Integer userId);
+
+    JsonNode getHistoryforUserInfo(Integer userId);
+
+    JsonNode getHistoryForEmployeeContract(Integer contractId);
+
+    JsonNode getDepartmentHistory(Integer id);
+
+    JsonNode getCompanyHistory(Integer id);
+
+}

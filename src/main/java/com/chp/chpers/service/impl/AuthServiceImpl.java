@@ -8,8 +8,8 @@ import com.chp.chpers.constant.ClaimConstant;
 import com.chp.chpers.dto.AuthDTO;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.entity.UserInfoEntity;
-import com.chp.chpers.repository.UserEntityRepository;
-import com.chp.chpers.repository.UserInfoEntityRepository;
+import com.chp.chpers.repository.UserRepository;
+import com.chp.chpers.repository.UserInfoRepository;
 import com.chp.chpers.service.AuthService;
 import com.chp.chpers.service.JwtService;
 import com.chp.chpers.util.TokenClaimsBuilder;
@@ -41,10 +41,10 @@ import java.util.Map;
 public class AuthServiceImpl implements AuthService {
 
     private final JwtService jwtService;
-    private final UserEntityRepository userEntityRepository;
+    private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationProvider authProvider;
-    private final UserInfoEntityRepository userInfoRepository;
+    private final UserInfoRepository userInfoRepository;
     
     @Value("${google.client.id}")
     private String googleClientId;
@@ -69,7 +69,7 @@ public class AuthServiceImpl implements AuthService {
             }
 
             // 2. Tìm hoặc tạo user
-            UserEntity user = userEntityRepository.findByEmailWithUserInfo(email)
+            UserEntity user = userRepository.findByEmailWithUserInfo(email)
                     .orElseGet(() -> createGoogleUser(email, googleId, avatar, name));
 
             // 4. Cập nhật thông tin Google nếu cần
@@ -98,7 +98,7 @@ public class AuthServiceImpl implements AuthService {
                         request.username(), request.password()));
 
         // Get user with UserInfo
-        UserEntity user = userEntityRepository.findByUsernameWithUserInfo(request.username())
+        UserEntity user = userRepository.findByUsernameWithUserInfo(request.username())
                 .orElseThrow(() ->
                         new APIException(ErrorEnum.NOT_FOUND, "User not found with username: " + request.username()));
 
@@ -132,7 +132,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         // Get user and validate refresh token
-        UserEntity user = userEntityRepository.findByIdWithUserInfo(userId)
+        UserEntity user = userRepository.findByIdWithUserInfo(userId)
                 .orElseThrow(() -> new APIException(ErrorEnum.NOT_FOUND, "User not found for refresh token."));
 
         if (user.getRefreshToken() == null || !user.getRefreshToken().equals(refreshTokenString)) {
@@ -179,7 +179,7 @@ public class AuthServiceImpl implements AuthService {
     public void adminResetPassword(AuthDTO.AdminResetPasswordRequest request) {
         log.info("Admin reset password request for email: {}", request.email());
 
-        UserEntity user = userEntityRepository.findByEmail(request.email())
+        UserEntity user = userRepository.findByEmail(request.email())
                 .orElseThrow(() -> new APIException(ErrorEnum.NOT_FOUND, 
                         "Không tìm thấy người dùng với email: " + request.email()));
 
@@ -188,7 +188,7 @@ public class AuthServiceImpl implements AuthService {
         user.setUpdatedAt(LocalDateTime.now());
         user.setRefreshToken(null); // Invalidate current refresh token
 
-        userEntityRepository.save(user);
+        userRepository.save(user);
         log.info("Password reset successfully for user: {}", request.email());
     }
 
@@ -225,13 +225,13 @@ public class AuthServiceImpl implements AuthService {
         String baseUsername = email.split("@")[0];
         String usernameCandidate = baseUsername;
         int counter = 1;
-        while (userEntityRepository.existsByUsername(usernameCandidate)) {
+        while (userRepository.existsByUsername(usernameCandidate)) {
             usernameCandidate = baseUsername + counter++;
         }
         user.setUsername(usernameCandidate);
 
         // 3. Lưu user vào database trước (để có ID sinh ra)
-        UserEntity savedUser = userEntityRepository.save(user);
+        UserEntity savedUser = userRepository.save(user);
 
         // 4. Tạo một UserInfoEntity rỗng, gán mối quan hệ OneToOne với user vừa lưu
         UserInfoEntity userInfo = new UserInfoEntity();
@@ -268,7 +268,7 @@ public class AuthServiceImpl implements AuthService {
 
         if (needUpdate) {
             user.setUpdatedAt(LocalDateTime.now());
-            userEntityRepository.save(user);
+            userRepository.save(user);
         }
     }
 
@@ -315,7 +315,7 @@ public class AuthServiceImpl implements AuthService {
         // Save refresh token
         user.setRefreshToken(refreshToken);
         user.setUpdatedAt(LocalDateTime.now());
-        userEntityRepository.save(user);
+        userRepository.save(user);
 
         long expirationMs = CommonUtil.parseDuration(jwtExpiration);
 
@@ -335,11 +335,11 @@ public class AuthServiceImpl implements AuthService {
      * Invalidate refresh token của user
      */
     private void invalidateUserRefreshToken(Integer userId, String refreshTokenString) {
-        UserEntity user = userEntityRepository.findById(userId).orElse(null);
+        UserEntity user = userRepository.findById(userId).orElse(null);
         if (user != null && refreshTokenString.equals(user.getRefreshToken())) {
             user.setRefreshToken(null);
             user.setUpdatedAt(LocalDateTime.now());
-            userEntityRepository.save(user);
+            userRepository.save(user);
             log.info("Successfully invalidated refresh token for user ID: {}", userId);
         } else if (user != null) {
             log.warn("Refresh token mismatch for user ID: {}", userId);

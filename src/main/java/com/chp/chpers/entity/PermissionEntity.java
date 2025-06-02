@@ -37,14 +37,11 @@ public class PermissionEntity {
     @Column(nullable = false, length = 100, updatable = false)
     private String name;               // Ví dụ "PROJECT:UPDATE"
 
-    @Column(length = 255)
-    private String description;
-
     /* ==== Mô hình mới (resource / operation) ==== */
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "resource_id")
-    private ResourceEntity resource;   // Ví dụ "PROJECT"
+    private ResourceEntity resource;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -72,7 +69,6 @@ public class PermissionEntity {
         return "PermissionEntity{" +
                 "id=" + id +
                 ", name='" + name + '\'' +
-                ", description='" + description + '\'' +
                 '}';
     }
 

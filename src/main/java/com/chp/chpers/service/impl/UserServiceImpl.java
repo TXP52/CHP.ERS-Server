@@ -3,14 +3,15 @@ package com.chp.chpers.service.impl;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.UsersDTO;
-import com.chp.chpers.entity.CompanyEntity;
-import com.chp.chpers.entity.EmployeeContractEntity;
-import com.chp.chpers.entity.RoleEntity;
-import com.chp.chpers.entity.UserEntity;
+import com.chp.chpers.entity.*;
 import com.chp.chpers.model.PaginatedResponse;
-import com.chp.chpers.repository.EmployeeContractEntityRepository;
-import com.chp.chpers.repository.UserEntityRepository;
+import com.chp.chpers.repository.EmployeeContractRepository;
+import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.UserService;
+import com.chp.chpers.util.CommonUtils;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -18,6 +19,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -26,8 +28,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
-    private final UserEntityRepository userRepository;
-    private final EmployeeContractEntityRepository employeeContractRepository;
+    private final UserRepository userRepository;
+    private final EmployeeContractRepository employeeContractRepository;
 
     // Lấy chi tiết thông tin người dùng
     @Override
@@ -55,17 +57,7 @@ public class UserServiceImpl implements UserService {
                         user.getUserInfo().getGender(),
                         user.getUserInfo().getUpdatedAt(),
                         user.getUserInfo().getUpdatedBy()
-                ),
-                employeeContractRepository.findByUser(user).stream()
-                        .map(contract -> new UsersDTO.EmployeeContractDTO(
-                                contract.getContractNo(),
-                                contract.getEffectiveDate(),
-                                contract.getExpiryDate(),
-                                contract.getSignBy(),
-                                contract.getBasicSalary(),
-                                contract.getFileUrl()
-                        ))
-                        .collect(Collectors.toSet())
+                )
         );
     }
 
@@ -196,21 +188,41 @@ public class UserServiceImpl implements UserService {
         );
     }
 
-
-    // Cập nhật thông tin người dùng
+    @Transactional
     @Override
-    public void updateUser(Integer userId, UsersDTO.UserDTO userDTO) {
-        UserEntity user = userRepository.findById(userId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID " + userId));
+    public void updateUser(Integer userId, UsersDTO.UserInfoDTO dto) {
 
-        user.setUsername(userDTO.username());
-        user.setEmail(userDTO.email());
-        user.getUserInfo().setFirstName(userDTO.userInfo().firstName());
-        user.getUserInfo().setLastName(userDTO.userInfo().lastName());
-        user.getUserInfo().setAddress(userDTO.userInfo().address());
-        user.getUserInfo().setPhone(userDTO.userInfo().phone());
-        userRepository.save(user);
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy user ID " + userId));
+
+        UserInfoEntity ui = user.getUserInfo();
+        if (ui == null) throw new APIException(ErrorEnum.INVALID_REQUEST,"User chưa có UserInfo");
+
+        /*---- 1. Lưu snapshot vào history (JsonNode) ----*/
+        ObjectNode snap = CommonUtils.toUserInfoSnapshot(ui);
+        ArrayNode newHistory = CommonUtils.appendHistory(ui.getHistory(), snap);
+        ui.setHistory(newHistory);          // set trực tiếp JsonNode
+
+        /*---- 2. Cập nhật field ----*/
+        ui.setFirstName(dto.firstName());
+        ui.setLastName(dto.lastName());
+        ui.setAddress(dto.address());
+        ui.setPhone(dto.phone());
+        ui.setDateOfBirth(dto.dateOfBirth());
+        ui.setIdentification(dto.identification());
+        ui.setIdentificationIssueDate(dto.identificationIssueDate());
+        ui.setIdentificationIssuePlace(dto.identificationIssuePlace());
+        ui.setIdentificationExpiryDate(dto.identificationExpiryDate());
+        ui.setInsuranceId(dto.insuranceId());
+        ui.setTaxId(dto.taxId());
+        ui.setGender(dto.gender());
+        ui.setUpdatedAt(LocalDateTime.now());
+        ui.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+        userRepository.save(user);          // Hibernate sẽ flush JsonNode → jsonb
     }
+
 
     // Cập nhật thông tin hợp đồng của người dùng
     @Override
@@ -223,8 +235,6 @@ public class UserServiceImpl implements UserService {
         contract.setContractNo(employeeContractDTO.contractNo());
         contract.setEffectiveDate(employeeContractDTO.effectiveDate());
         contract.setExpiryDate(employeeContractDTO.expiryDate());
-        contract.setSignBy(employeeContractDTO.signBy());
-        contract.setBasicSalary(employeeContractDTO.basicSalary());
         contract.setFileUrl(employeeContractDTO.fileUrl());
 
         employeeContractRepository.save(contract);

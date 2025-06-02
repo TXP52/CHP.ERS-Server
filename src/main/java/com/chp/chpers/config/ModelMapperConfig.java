@@ -33,8 +33,7 @@ public class ModelMapperConfig {
             PermissionEntity src = ctx.getSource();
             return new PermissionDto(
                     src.getResource().getCode(),
-                    src.getOperation().name(),
-                    src.getDescription()
+                    src.getOperation().name()
             );
         };
         mm.typeMap(PermissionEntity.class, PermissionDto.class)
