@@ -30,6 +30,8 @@ public interface AuthzService {
     void    deleteRole (Integer id);
     RoleDto getRole    (Integer id);
     List<RoleDtoForList> getAllRoles();
+    List<RoleDtoForList> getAllRoles2();
+
     void addPermissionsToRole(RolePermissisonRequest request);
     void revokePermissionFromRole (RolePermissisonRequest request);
 

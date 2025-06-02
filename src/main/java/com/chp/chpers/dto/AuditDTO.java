@@ -25,6 +25,7 @@ public class AuditDTO {
             Integer permissionId,
             String permissionResource,
             String permissionOperation,
+            String resourceDescription,
             String action,
             LocalDateTime changedAt,
             String changedBy

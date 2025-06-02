@@ -177,6 +177,11 @@ public class AuthzServiceImpl implements AuthzService {
 
     @Override
     public List<RoleDtoForList> getAllRoles() {
+        return roleRepo.findByIsDeletedFalse().stream().map(this::toDto2).toList();
+    }
+
+    @Override
+    public List<RoleDtoForList> getAllRoles2() {
         return roleRepo.findAll().stream().map(this::toDto2).toList();
     }
 
