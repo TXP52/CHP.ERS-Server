@@ -2,6 +2,7 @@ package com.chp.chpers.controller;
 
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.dto.UserSkillDTO;
+import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.UserSkillService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -9,23 +10,23 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 
 @RestController
 @RequestMapping("/users/{userId}/skills")
 @RequiredArgsConstructor
-@Tag(name = "Quản lý kỹ năng của nhân viên", description = "CRUD UserSkill")
+@Tag(name = "Quản lý kỹ năng của nhân viên", description = "CRUD và danh sách phân trang UserSkill")
 public class UserSkillController {
 
     private final UserSkillService userSkillService;
 
+    /*---------- 1. Thêm kỹ năng cho user ----------*/
     @PostMapping
     @Operation(summary = "Thêm kỹ năng cho user")
     public ResponseEntity<APIResponse<Integer>> addUserSkill(
             @PathVariable Integer userId,
             @Valid @RequestBody UserSkillDTO.CreateRequest req) {
 
-        // Đảm bảo userId path = req.userId()
+        // Bảo đảm userId trong path trùng với body
         if (!userId.equals(req.userId())) {
             throw new RuntimeException("Path userId ≠ body.userId");
         }
@@ -38,49 +39,59 @@ public class UserSkillController {
         return ResponseEntity.ok(resp);
     }
 
-    @PutMapping("/{skillMappingId}")
-    @Operation(summary = "Cập nhật proficiency của kỹ năng (userSkill)")
-    public ResponseEntity<APIResponse<Void>> updateUserSkill(
+    /*---------- 2. Cập nhật UserSkill ----------*/
+    @PutMapping("/{id}")
+    @Operation(summary = "Cập nhật UserSkill (isVerified, description)")
+    public ResponseEntity<APIResponse<String>> updateUserSkill(
             @PathVariable Integer userId,
-            @PathVariable Integer skillMappingId,
+            @PathVariable Integer id,
             @Valid @RequestBody UserSkillDTO.UpdateRequest req) {
 
-        userSkillService.updateUserSkill(skillMappingId, req);
-        APIResponse<Void> resp = new APIResponse<>();
+        userSkillService.updateUserSkill(id, req);
+        APIResponse<String> resp = new APIResponse<>();
         resp.setSuccess(true);
-        resp.setMessage("Cập nhật kỹ năng của user thành công");
+        resp.setMessage("Cập nhật UserSkill thành công");
         return ResponseEntity.ok(resp);
     }
 
-    @DeleteMapping("/{skillMappingId}")
-    @Operation(summary = "Xóa (Remove) kỹ năng của user")
-    public ResponseEntity<APIResponse<Void>> removeUserSkill(
+    /*---------- 3. Xóa (soft delete) UserSkill ----------*/
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Xóa (soft delete) UserSkill")
+    public ResponseEntity<APIResponse<String>> removeUserSkill(
             @PathVariable Integer userId,
-            @PathVariable Integer skillMappingId) {
+            @PathVariable Integer id) {
 
-        userSkillService.removeUserSkill(skillMappingId);
-        APIResponse<Void> resp = new APIResponse<>();
+        userSkillService.removeUserSkill(id);
+        APIResponse<String> resp = new APIResponse<>();
         resp.setSuccess(true);
-        resp.setMessage("Xóa kỹ năng của user thành công");
+        resp.setMessage("Xóa UserSkill thành công");
         return ResponseEntity.ok(resp);
     }
 
-    @GetMapping("/{skillMappingId}")
+    /*---------- 4. Chi tiết UserSkill ----------*/
+    @GetMapping("/{id}")
     @Operation(summary = "Chi tiết UserSkill")
     public ResponseEntity<APIResponse<UserSkillDTO.Detail>> getUserSkillDetail(
             @PathVariable Integer userId,
-            @PathVariable Integer skillMappingId) {
+            @PathVariable Integer id) {
 
-        UserSkillDTO.Detail detail = userSkillService.getUserSkillDetail(skillMappingId);
+        UserSkillDTO.Detail detail = userSkillService.getUserSkillDetail(id);
         return APIResponse.build(detail);
     }
 
-    @GetMapping
-    @Operation(summary = "Danh sách tất cả UserSkill của user")
-    public ResponseEntity<APIResponse<UserSkillDTO.ListResponse>> listUserSkills(
-            @PathVariable Integer userId) {
-
-        UserSkillDTO.ListResponse list = userSkillService.listUserSkillsByUser(userId);
-        return APIResponse.build(list);
+    /*---------- 5. Danh sách UserSkill của user (phân trang/sort/filter theo skillName) ----------*/
+    @GetMapping("/list")
+    @Operation(summary = "Danh sách UserSkill của user phân trang/sort/filter theo skillName")
+    public ResponseEntity<APIResponse<PaginatedResponse<UserSkillDTO.ListItem>>> listUserSkills(
+            @PathVariable Integer userId,
+            @RequestParam(name = "search", required = false) String search,
+            @RequestParam(name = "sortBy", defaultValue = "skill.name") String sortBy,
+            @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size
+    ) {
+        PaginatedResponse<UserSkillDTO.ListItem> respPage =
+                userSkillService.listUserSkillsByUser(userId, search, sortBy, sortDir, page, size);
+        return APIResponse.build(respPage);
     }
 }

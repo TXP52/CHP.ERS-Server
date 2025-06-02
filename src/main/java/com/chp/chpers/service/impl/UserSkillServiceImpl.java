@@ -6,12 +6,17 @@ import com.chp.chpers.dto.UserSkillDTO;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.entity.UserSkillEntity;
 import com.chp.chpers.entity.SkillEntity;
+import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.repository.UserSkillRepository;
 import com.chp.chpers.repository.SkillRepository;
 import com.chp.chpers.service.UserSkillService;
 import com.chp.chpers.util.CommonUtils;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -26,6 +31,7 @@ public class UserSkillServiceImpl implements UserSkillService {
     private final SkillRepository skillRepo;
 
     @Override
+    @Transactional
     public Integer addUserSkill(Integer userId, UserSkillDTO.CreateRequest dto) {
         // 1. Tìm user
         UserEntity user = userRepo.findById(userId)
@@ -41,7 +47,7 @@ public class UserSkillServiceImpl implements UserSkillService {
                         "Không tìm thấy skill ID " + dto.skillId()
                 ));
 
-        // 3. Kiểm tra đã có mapping chưa
+        // 3. Kiểm tra tồn tại mapping
         UserSkillEntity existing = userSkillRepo.findByUser_IdAndSkill_Id(userId, dto.skillId());
         if (existing != null) {
             throw new APIException(
@@ -50,13 +56,19 @@ public class UserSkillServiceImpl implements UserSkillService {
             );
         }
 
-        // 4. Tạo mapping mới
+        // 4. Khởi tạo mới
         UserSkillEntity us = UserSkillEntity.builder()
                 .user(user)
                 .skill(skill)
+                .isVerified(dto.isVerified())
+                .description(dto.description())
                 .createdAt(LocalDateTime.now())
+                .createdBy(CommonUtils.getCurrentUserName())
                 .updatedAt(LocalDateTime.now())
                 .updatedBy(CommonUtils.getCurrentUserName())
+                .isDeleted(false)
+                .version(1)
+                .history(CommonUtils.MAPPER.createArrayNode())
                 .build();
 
         userSkillRepo.save(us);
@@ -64,25 +76,39 @@ public class UserSkillServiceImpl implements UserSkillService {
     }
 
     @Override
+    @Transactional
     public void updateUserSkill(Integer id, UserSkillDTO.UpdateRequest dto) {
         UserSkillEntity us = userSkillRepo.findById(id)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy UserSkill ID " + id
                 ));
+
+        // 1. Snapshot cũ vào history
+        ObjectNode snap = CommonUtils.toUserSkillSnapshot(us);
+        ArrayNode newHistory = CommonUtils.appendHistory(us.getHistory(), snap);
+        us.setHistory(newHistory);
+
+        // 2. Cập nhật
+        us.setIsVerified(dto.isVerified());
+        us.setDescription(dto.description());
         us.setUpdatedAt(LocalDateTime.now());
         us.setUpdatedBy(CommonUtils.getCurrentUserName());
         userSkillRepo.save(us);
     }
 
     @Override
+    @Transactional
     public void removeUserSkill(Integer id) {
         UserSkillEntity us = userSkillRepo.findById(id)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy UserSkill ID " + id
                 ));
-        userSkillRepo.delete(us);
+        us.setIsDeleted(true);
+        us.setUpdatedAt(LocalDateTime.now());
+        us.setUpdatedBy(CommonUtils.getCurrentUserName());
+        userSkillRepo.save(us);
     }
 
     @Override
@@ -93,32 +119,61 @@ public class UserSkillServiceImpl implements UserSkillService {
                         "Không tìm thấy UserSkill ID " + id
                 ));
 
-        return new UserSkillDTO.Detail(
-                us.getId(),
-                us.getUser().getId(),
-                us.getSkill().getId(),
-                us.getSkill().getName(),
-                us.getDescription()
-        );
+        return UserSkillDTO.Detail.builder()
+                .id(us.getId())
+                .userId(us.getUser().getId())
+                .skillId(us.getSkill().getId())
+                .skillName(us.getSkill().getName())
+                .isVerified(us.getIsVerified())
+                .description(us.getDescription())
+                .createdAt(us.getCreatedAt())
+                .createdBy(us.getCreatedBy())
+                .updatedAt(us.getUpdatedAt())
+                .updatedBy(us.getUpdatedBy())
+                .build();
     }
 
     @Override
-    public UserSkillDTO.ListResponse listUserSkillsByUser(Integer userId) {
-        // Kiểm tra user tồn tại
+    public PaginatedResponse<UserSkillDTO.ListItem> listUserSkillsByUser(
+            Integer userId, String search, String sortBy, String sortDir, int page, int size) {
+
+        // 1. Đảm bảo user tồn tại
         userRepo.findById(userId)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy user ID " + userId
                 ));
 
-        var list = userSkillRepo.findByUser_Id(userId).stream()
-                .map(us -> new UserSkillDTO.ListItem(
-                        us.getId(),
-                        us.getSkill().getId(),
-                        us.getSkill().getName(),
-                        us.getDescription()
-                ))
+        // 2. Xây sort
+        Sort sort = Sort.by(sortBy == null || sortBy.isBlank() ? "skill.name" : sortBy);
+        sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
+
+        // 3. Pageable
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        // 4. Query: tìm userSkill chưa xóa, skill.name chứa search (ignoreCase)
+        Page<UserSkillEntity> pageData =
+                userSkillRepo.findByUser_IdAndIsDeletedFalseAndSkill_NameContainingIgnoreCase(
+                        userId, search == null ? "" : search, pageable);
+
+        // 5. Map sang DTO
+        var items = pageData.getContent().stream()
+                .map(us -> UserSkillDTO.ListItem.builder()
+                        .id(us.getId())
+                        .skillId(us.getSkill().getId())
+                        .skillName(us.getSkill().getName())
+                        .isVerified(us.getIsVerified())
+                        .description(us.getDescription())
+                        .build())
                 .collect(Collectors.toList());
-        return new UserSkillDTO.ListResponse(list);
+
+        // 6. Trả về PaginatedResponse
+        return PaginatedResponse.<UserSkillDTO.ListItem>builder()
+                .data(items)
+                .currentPage(pageData.getNumber())
+                .pageSize(pageData.getSize())
+                .totalItems(pageData.getTotalElements())
+                .totalPages(pageData.getTotalPages())
+                .build();
     }
 }
