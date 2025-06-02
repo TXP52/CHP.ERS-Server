@@ -3,10 +3,7 @@ package com.chp.chpers.util;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.security.user.UserDetailsImpl;
-import com.chp.chpers.entity.CompanyEntity;
-import com.chp.chpers.entity.DepartmentEntity;
-import com.chp.chpers.entity.EmployeeContractEntity;
-import com.chp.chpers.entity.UserInfoEntity;
+import com.chp.chpers.entity.*;
 import com.chp.chpers.model.CredentialPayload;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -161,6 +158,69 @@ public class CommonUtils {
         n.put("updatedAt", LocalDateTime.now().toString());
         n.put("updatedBy", getCurrentUserName());
         n.put("version", d.getVersion());
+        return n;
+    }
+    public static ObjectNode toSkillSnapshot(SkillEntity s) {
+        ObjectNode n = MAPPER.createObjectNode();
+        if (s == null) return n;
+        n.put("name", s.getName());
+        n.put("description", s.getDescription());
+        n.put("updatedAt", s.getUpdatedAt() != null ? s.getUpdatedAt().toString() : null);
+        n.put("updatedBy", s.getUpdatedBy());
+        n.put("version", s.getVersion() != null ? s.getVersion() : 0);
+        return n;
+    }
+
+    /**
+     * Tạo snapshot JSON của UserSkillEntity (ID, userId, skillId, proficiencyLevel, version, updatedAt, updatedBy)
+     */
+    public static ObjectNode toUserSkillSnapshot(UserSkillEntity u) {
+        ObjectNode n = MAPPER.createObjectNode();
+        if (u == null) return n;
+        n.put("userId", u.getUser() != null ? u.getUser().getId() : null);
+        n.put("skillId", u.getSkill() != null ? u.getSkill().getId() : null);
+        n.put("description", u.getDescription());
+        n.put("updatedAt", u.getUpdatedAt() != null ? u.getUpdatedAt().toString() : null);
+        n.put("updatedBy", u.getUpdatedBy());
+        n.put("version", u.getVersion() != null ? u.getVersion() : 0);
+        return n;
+    }
+
+    /**
+     * Tạo snapshot JSON của CertificateEntity (ID, userSkillId, certificateType, name, institution,
+     * issueDate, expiryDate, version, updatedAt, updatedBy)
+     */
+    public static ObjectNode toCertificateSnapshot(CertificateEntity c) {
+        ObjectNode n = MAPPER.createObjectNode();
+        if (c == null) return n;
+        n.put("userSkillId", c.getUserSkill() != null ? c.getUserSkill().getId() : null);
+        n.put("certificateType", c.getCertificateType() != null ? c.getCertificateType().name() : null);
+        n.put("name", c.getName());
+        n.put("institution", c.getInstitution());
+        n.put("issueDate", c.getIssueDate() != null ? c.getIssueDate().toString() : null);
+        n.put("expiryDate", c.getExpiryDate() != null ? c.getExpiryDate().toString() : null);
+        n.put("updatedAt", c.getUpdatedAt() != null ? c.getUpdatedAt().toString() : null);
+        n.put("updatedBy", c.getUpdatedBy());
+        n.put("version", c.getVersion() != null ? c.getVersion() : 0);
+        return n;
+    }
+
+    /**
+     * Tạo snapshot JSON của ExperienceEntity (ID, userSkillId, companyName, roleTitle,
+     * startDate, endDate, description, version, updatedAt, updatedBy)
+     */
+    public static ObjectNode toExperienceSnapshot(ExperienceEntity e) {
+        ObjectNode n = MAPPER.createObjectNode();
+        if (e == null) return n;
+        n.put("userSkillId", e.getUserSkill() != null ? e.getUserSkill().getId() : null);
+        n.put("companyName", e.getCompanyName());
+        n.put("roleTitle", e.getRoleTitle());
+        n.put("startDate", e.getStartDate() != null ? e.getStartDate().toString() : null);
+        n.put("endDate", e.getEndDate() != null ? e.getEndDate().toString() : null);
+        n.put("description", e.getDescription());
+        n.put("updatedAt", e.getUpdatedAt() != null ? e.getUpdatedAt().toString() : null);
+        n.put("updatedBy", e.getUpdatedBy());
+        n.put("version", e.getVersion() != null ? e.getVersion() : 0);
         return n;
     }
 

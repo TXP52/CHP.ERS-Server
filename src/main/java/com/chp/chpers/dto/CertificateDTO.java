@@ -1,26 +1,27 @@
 package com.chp.chpers.dto;
 
 import com.chp.chpers.common.constant.CertificateTypeEnum;
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
+import lombok.*;
+
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class CertificateDTO {
 
+    /* ========== CreateRequest ========== */
     public record CreateRequest(
-            // Nếu muốn bắt buộc phải liên kết skill, thêm @NotNull
-            Integer userSkillId,
+            Integer userSkillId,  // optional
 
             @NotNull(message = "Loại chứng chỉ không được để trống")
             CertificateTypeEnum certificateType,
 
             @NotBlank(message = "Tên chứng chỉ không được để trống")
-            @Size(max = 200)
             String name,
 
-            @Size(max = 200)
             String institution,
 
             @NotNull(message = "Ngày cấp không được để trống")
@@ -29,17 +30,16 @@ public class CertificateDTO {
             LocalDate expiryDate
     ) {}
 
+    /* ========== UpdateRequest ========== */
     public record UpdateRequest(
-            Integer userSkillId,
+            Integer userSkillId,  // optional
 
             @NotNull(message = "Loại chứng chỉ không được để trống")
             CertificateTypeEnum certificateType,
 
             @NotBlank(message = "Tên chứng chỉ không được để trống")
-            @Size(max = 200)
             String name,
 
-            @Size(max = 200)
             String institution,
 
             @NotNull(message = "Ngày cấp không được để trống")
@@ -48,28 +48,41 @@ public class CertificateDTO {
             LocalDate expiryDate
     ) {}
 
-    public record Detail(
-            Integer id,
-            Integer userSkillId,
-            Integer userId,
-            Integer skillId,
-            CertificateTypeEnum certificateType,
-            String name,
-            String institution,
-            LocalDate issueDate,
-            LocalDate expiryDate
-    ) {}
+    /* ========== Detail (metadata + version + history) ========== */
+    @Getter @Setter @AllArgsConstructor @NoArgsConstructor @Builder
+    public static class Detail {
+        private Integer id;
+        private Integer userSkillId;
+        private Integer userId;
+        private Integer skillId;
 
-    public record ListItem(
-            Integer id,
-            CertificateTypeEnum certificateType,
-            String name,
-            String institution,
-            LocalDate issueDate,
-            LocalDate expiryDate
-    ) {}
+        private CertificateTypeEnum certificateType;
+        private String name;
+        private String institution;
+        private LocalDate issueDate;
+        private LocalDate expiryDate;
 
-    public record ListResponse(
-            List<ListItem> certificates
-    ) {}
+        private LocalDateTime createdAt;
+        private String createdBy;
+        private LocalDateTime updatedAt;
+        private String updatedBy;
+
+        private Boolean isDeleted;
+        private Integer version;
+        private JsonNode history;
+    }
+
+    /* ========== ListItem ========== */
+    @Getter @Setter @AllArgsConstructor @NoArgsConstructor @Builder
+    public static class ListItem {
+        private Integer id;
+        private CertificateTypeEnum certificateType;
+        private String name;
+        private String institution;
+        private LocalDate issueDate;
+        private LocalDate expiryDate;
+        private Boolean isDeleted;
+    }
+
+    // ListResponse dùng PaginatedResponse<CertificateDTO.ListItem>
 }

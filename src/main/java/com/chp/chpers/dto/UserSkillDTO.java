@@ -1,11 +1,15 @@
 package com.chp.chpers.dto;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
+import lombok.*;
+
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class UserSkillDTO {
 
+    /* ========== CreateRequest (userId, skillId, isVerified, description) ========== */
     public record CreateRequest(
             @NotNull(message = "UserId không được để trống")
             Integer userId,
@@ -13,31 +17,48 @@ public class UserSkillDTO {
             @NotNull(message = "SkillId không được để trống")
             Integer skillId,
 
-            @Size(max = 50, message = "Độ dài description không quá 50 ký tự")
+            @NotNull(message = "isVerified không được để trống")
+            Boolean isVerified,
+
             String description
     ) {}
 
+    /* ========== UpdateRequest (chỉ cập nhật isVerified và description) ========== */
     public record UpdateRequest(
-            @Size(max = 50, message = "Độ dài description không quá 50 ký tự")
+            @NotNull(message = "isVerified không được để trống")
+            Boolean isVerified,
+
             String description
     ) {}
 
-    public record Detail(
-            Integer id,
-            Integer userId,
-            Integer skillId,
-            String skillName,
-            String description
-    ) {}
+    /* ========== Detail (trả hết metadata + version + history) ========== */
+    @Getter @Setter @AllArgsConstructor @NoArgsConstructor @Builder
+    public static class Detail {
+        private Integer id;
+        private Integer userId;
+        private Integer skillId;
+        private String skillName;
+        private Boolean isVerified;
+        private String description;
 
-    public record ListItem(
-            Integer id,
-            Integer skillId,
-            String skillName,
-            String description
-    ) {}
+        private LocalDateTime createdAt;
+        private String createdBy;
+        private LocalDateTime updatedAt;
+        private String updatedBy;
 
-    public record ListResponse(
-            List<ListItem> userSkills
-    ) {}
+        private Integer version;
+        private JsonNode history;
+    }
+
+    /* ========== ListItem ========== */
+    @Getter @Setter @AllArgsConstructor @NoArgsConstructor @Builder
+    public static class ListItem {
+        private Integer id;
+        private Integer skillId;
+        private String skillName;
+        private Boolean isVerified;
+        private String description;
+    }
+
+    // ListResponse dùng PaginatedResponse<UserSkillDTO.ListItem>
 }

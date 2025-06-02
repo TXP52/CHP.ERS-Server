@@ -4,21 +4,30 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: update workspace configuration; add new entity classes for Skill, UserSkill, Experience, and Certificate; rename repository interfaces for consistency">
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/CertificateController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/ExperienceController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/SkillController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/UserSkillController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/CertificateDTO.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/ExperienceDTO.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/SkillDTO.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/UserSkillDTO.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/CertificateService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/ExperienceService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/SkillService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/UserSkillService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/SkillServiceImpl.java" afterDir="false" />
+    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: add new entity classes for Certificate, Experience, Skill, and UserSkill; implement BASE corresponding service and controller layers">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/CertificateController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/CertificateController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/ExperienceController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/ExperienceController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/SkillController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/SkillController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/UserSkillController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/UserSkillController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/CertificateDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/CertificateDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/ExperienceDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/ExperienceDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/SkillDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/SkillDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/UserSkillDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/UserSkillDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/SkillEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/SkillEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/CertificateRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/CertificateRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/ExperienceRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/ExperienceRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/SkillRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/SkillRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/UserSkillRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/repository/UserSkillRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/CertificateService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/CertificateService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/ExperienceService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/ExperienceService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/SkillService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/SkillService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/UserSkillService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/UserSkillService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/CertificateServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/CertificateServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/ExperienceServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/ExperienceServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/SkillServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/SkillServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/UserSkillServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/UserSkillServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/util/CommonUtils.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/util/CommonUtils.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -200,15 +209,7 @@
       <workItem from="1748708077477" duration="5155000" />
       <workItem from="1748713295052" duration="4275000" />
       <workItem from="1748745545085" duration="9187000" />
-      <workItem from="1748843990523" duration="3849000" />
-    </task>
-    <task id="LOCAL-00005" summary="feat: update entity table names to plural form and refactor user-related entities">
-      <option name="closed" value="true" />
-      <created>1748244866787</created>
-      <option name="number" value="00005" />
-      <option name="presentableId" value="LOCAL-00005" />
-      <option name="project" value="LOCAL" />
-      <updated>1748244866787</updated>
+      <workItem from="1748843990523" duration="5964000" />
     </task>
     <task id="LOCAL-00006" summary="chore: remove unused constants and configuration properties&#10;&#10;Deleted obsolete classes (ExtractConstant, FptAIIDConstant, QuestionTypeEnum) and removed unused properties from application.properties. Also updated dependencies in pom.xml to add OAuth2 client starter.">
       <option name="closed" value="true" />
@@ -594,7 +595,15 @@
       <option name="project" value="LOCAL" />
       <updated>1748849253913</updated>
     </task>
-    <option name="localTasksCounter" value="54" />
+    <task id="LOCAL-00054" summary="feat: add new entity classes for Certificate, Experience, Skill, and UserSkill; implement BASE corresponding service and controller layers">
+      <option name="closed" value="true" />
+      <created>1748849936795</created>
+      <option name="number" value="00054" />
+      <option name="presentableId" value="LOCAL-00054" />
+      <option name="project" value="LOCAL" />
+      <updated>1748849936795</updated>
+    </task>
+    <option name="localTasksCounter" value="55" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -612,7 +621,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="chore: update Google OAuth2 redirect URI for deployment; comment out local redirect URI" />
     <MESSAGE value="chore: update database connection URL and Google OAuth2 client ID configuration" />
     <MESSAGE value="feat: implement Google login functionality; add Google ID token verification and user management" />
     <MESSAGE value="chore: update introspection state number and grants in metadata files; clean up workspace configuration" />
@@ -637,7 +645,8 @@
     <MESSAGE value="feat: update workspace configuration; add endpoint to retrieve employee contract change history" />
     <MESSAGE value="feat: update workspace configuration; add new role retrieval endpoint and enhance permission handling" />
     <MESSAGE value="feat: update workspace configuration; add new entity classes for Skill, UserSkill, Experience, and Certificate; rename repository interfaces for consistency" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat: update workspace configuration; add new entity classes for Skill, UserSkill, Experience, and Certificate; rename repository interfaces for consistency" />
+    <MESSAGE value="feat: add new entity classes for Certificate, Experience, Skill, and UserSkill; implement BASE corresponding service and controller layers" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: add new entity classes for Certificate, Experience, Skill, and UserSkill; implement BASE corresponding service and controller layers" />
   </component>
   <component name="XDebuggerManager">
     <pin-to-top-manager>
