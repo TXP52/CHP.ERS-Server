@@ -5,19 +5,6 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: update workspace configuration; add new entity classes for Skill, UserSkill, Experience, and Certificate; rename repository interfaces for consistency">
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/CertificateController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/ExperienceController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/SkillController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/UserSkillController.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/CertificateDTO.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/ExperienceDTO.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/SkillDTO.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/UserSkillDTO.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/CertificateService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/ExperienceService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/SkillService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/UserSkillService.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/SkillServiceImpl.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -56,12 +43,12 @@
     &quot;assignee&quot;: &quot;thanhdqhe163134&quot;
   }
 }</component>
-  <component name="GithubPullRequestsUISettings"><![CDATA[{
-  "selectedUrlAndAccountId": {
-    "url": "https://github.com/CHP-CDC/CHP-ERS.Server.git",
-    "accountId": "506bd82e-2214-4a30-83d9-d9c60afeea6b"
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/CHP-CDC/CHP-ERS.Server.git&quot;,
+    &quot;accountId&quot;: &quot;506bd82e-2214-4a30-83d9-d9c60afeea6b&quot;
   }
-}]]></component>
+}</component>
   <component name="HighlightingSettingsPerFile">
     <setting file="file://$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthServiceImpl.java" root0="FORCE_HIGHLIGHTING" />
   </component>
@@ -102,7 +89,7 @@
     "RunOnceActivity.git.unshallow": "true",
     "SHARE_PROJECT_CONFIGURATION_FILES": "true",
     "Spring Boot.ChpErsApplication.executor": "Debug",
-    "git-widget-placeholder": "thanhdq",
+    "git-widget-placeholder": "DucTN",
     "junie.onboarding.icon.badge.shown": "true",
     "kotlin-language-version-configured": "true",
     "last_opened_file_path": "D:/CHP-ERS/CHP-ERS.Server/src/main/resources",
