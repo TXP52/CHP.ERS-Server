@@ -596,6 +596,7 @@ public class AuthzServiceImpl implements AuthzService {
                                 Long createdAtMillis = CommonUtil.parseLocalDateTimeToLong(up.getCreatedAt());
                                 return new PermissionForUserDto(
                                         p.getResource().getCode(),   // resource code (chuỗi)
+                                        p.getResource().getDescription(), // resourceDescription (chuỗi)
                                         p.getOperation().name(),     // operation (chuỗi)
                                         expirationMillis,            // expirationDate (Long, có thể null)
                                         up.getCreatedBy(),            // createdBy (String)
