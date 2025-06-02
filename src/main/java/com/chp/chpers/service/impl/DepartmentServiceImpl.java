@@ -5,11 +5,10 @@ import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.entity.DepartmentEntity;
 import com.chp.chpers.entity.UserEntity;
-import com.chp.chpers.repository.DepartmentEntityRepository;
-import com.chp.chpers.repository.UserEntityRepository;
+import com.chp.chpers.repository.DepartmentRepository;
+import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.DepartmentService;
 import com.chp.chpers.util.CommonUtils;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.transaction.Transactional;
@@ -23,8 +22,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class DepartmentServiceImpl implements DepartmentService {
 
-    private final DepartmentEntityRepository deptRepo;
-    private final UserEntityRepository userRepo;
+    private final DepartmentRepository deptRepo;
+    private final UserRepository userRepo;
 
     @Transactional
     @Override

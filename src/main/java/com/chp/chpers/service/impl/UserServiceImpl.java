@@ -5,8 +5,8 @@ import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.entity.*;
 import com.chp.chpers.model.PaginatedResponse;
-import com.chp.chpers.repository.EmployeeContractEntityRepository;
-import com.chp.chpers.repository.UserEntityRepository;
+import com.chp.chpers.repository.EmployeeContractRepository;
+import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.UserService;
 import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -28,8 +28,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
-    private final UserEntityRepository userRepository;
-    private final EmployeeContractEntityRepository employeeContractRepository;
+    private final UserRepository userRepository;
+    private final EmployeeContractRepository employeeContractRepository;
 
     // Lấy chi tiết thông tin người dùng
     @Override

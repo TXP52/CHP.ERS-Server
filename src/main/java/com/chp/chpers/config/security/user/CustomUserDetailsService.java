@@ -1,7 +1,7 @@
 package com.chp.chpers.config.security.user;
 
 import com.chp.chpers.entity.UserEntity;
-import com.chp.chpers.repository.UserEntityRepository;
+import com.chp.chpers.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
-    private final UserEntityRepository userEntityRepository;
+    private final UserRepository userRepository;
 
     @Transactional
     @Override
@@ -22,7 +22,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         try {
             log.debug("Loading user by username: {}", username);
             
-            UserEntity user = userEntityRepository.findByUsernameWithRolesAndPermissions(username)
+            UserEntity user = userRepository.findByUsernameWithRolesAndPermissions(username)
                     .orElseThrow(() -> new UsernameNotFoundException("User Not Found with username: " + username));
             
             log.debug("User found: {} with {} roles and {} direct permissions", 

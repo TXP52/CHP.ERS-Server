@@ -26,12 +26,12 @@ public class AuditServiceImpl implements AuditService {
 
     private final UserRoleLogRepository        userRoleLogRepo;
     private final RolePermissionLogRepository  rolePermLogRepo;
-    private final UserEntityRepository         userRepo;
-    private final RoleEntityRepository         roleRepo;
-    private final PermissionEntityRepository   permRepo;
-    private final EmployeeContractEntityRepository contractRepo;
-    private final DepartmentEntityRepository   deptRepo;
-    private final CompanyEntityRepository      companyRepo;
+    private final UserRepository userRepo;
+    private final RoleRepository roleRepo;
+    private final PermissionRepository permRepo;
+    private final EmployeeContractRepository contractRepo;
+    private final DepartmentRepository deptRepo;
+    private final CompanyRepository companyRepo;
 
     @Override
     public List<UserRoleLogDto> getUserRoleLogs(Integer userId) {
@@ -161,7 +161,6 @@ public class AuditServiceImpl implements AuditService {
                     // operation name
                     String operationName = p.getOperation().name();
                     // mô tả quyền
-                    String description = p.getDescription();
                     // expiration date (epoch millis) hoặc null
                     Long expirationDate = up.getExpiresAt() == null
                             ? null
@@ -176,7 +175,6 @@ public class AuditServiceImpl implements AuditService {
                     return new AuthzDTO.PermissionForUserDto(
                             resourceCode,
                             operationName,
-                            description,
                             expirationDate,
                             createdBy,
                             createdAt

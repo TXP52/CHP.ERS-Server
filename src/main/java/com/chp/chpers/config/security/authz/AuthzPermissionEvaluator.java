@@ -2,10 +2,9 @@ package com.chp.chpers.config.security.authz;
 
 import com.chp.chpers.common.constant.OpEnum;
 import com.chp.chpers.config.security.user.UserDetailsImpl;
-import com.chp.chpers.entity.PermissionEntity;
 import com.chp.chpers.entity.UserEntity;
-import com.chp.chpers.repository.PermissionEntityRepository;
-import com.chp.chpers.repository.UserEntityRepository;
+import com.chp.chpers.repository.PermissionRepository;
+import com.chp.chpers.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.PermissionEvaluator;
@@ -14,15 +13,14 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Component;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class AuthzPermissionEvaluator implements PermissionEvaluator {
 
-    private final UserEntityRepository userRepo;
-    private final PermissionEntityRepository permissionRepo;
+    private final UserRepository userRepo;
+    private final PermissionRepository permissionRepo;
     private final PermissionChecker permChecker;
 
     @Override

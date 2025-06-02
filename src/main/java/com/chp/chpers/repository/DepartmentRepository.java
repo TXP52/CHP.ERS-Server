@@ -5,7 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface DepartmentEntityRepository extends JpaRepository<DepartmentEntity, Integer> {
+public interface DepartmentRepository extends JpaRepository<DepartmentEntity, Integer> {
     // Lấy tất cả phòng ban chưa xóa
     List<DepartmentEntity> findByIsDeletedFalse();
 

@@ -14,8 +14,7 @@ public class AuthzDTO {
     /* ---------- Permission DTO ---------- */
     public record PermissionDto(
             String resource,      // Mã tài nguyên (e.g., "USER", "ROLE")
-            String operation,     // Operation (e.g., "READ", "CREATE")
-            String description    // Mô tả quyền (optional)
+            String operation     // Operation (e.g., "READ", "CREATE")
     ) {}
 
 
@@ -123,7 +122,6 @@ public class AuthzDTO {
     public record PermissionForUserDto(
             String resource,      // Mã tài nguyên (e.g., "USER", "ROLE")
             String operation,     // Operation (e.g., "READ", "CREATE")
-            String description,    // Mô tả quyền (optional)
             Long expirationDate, // Ngày hết hạn quyền, có thể null nếu không có hạn chế
             String createdBy, // Người tạo quyền
             Long createdAt // Ngày tạo quyền
