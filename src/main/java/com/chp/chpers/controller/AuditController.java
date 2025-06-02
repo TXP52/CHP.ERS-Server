@@ -23,6 +23,13 @@ public class AuditController {
 
     private final AuditService auditService;
 
+    @GetMapping("/role/{id}")
+    @Operation(summary = "Lấy lịch sử thay đổi của Role")
+    public ResponseEntity<APIResponse<JsonNode>> getRoleLog(@PathVariable Integer id) {
+        JsonNode history = auditService.getRoleLog(id);
+        return APIResponse.build(history);
+    }
+
     @GetMapping("/user-roles")
     @Operation(summary = "Lấy toàn bộ lịch sử gán/gỡ Role của Users")
     public ResponseEntity<APIResponse<List<UserRoleLogDto>>> getAllUserRoleLogs() {

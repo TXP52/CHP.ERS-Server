@@ -282,5 +282,15 @@ public class AuditServiceImpl implements AuditService {
         return hist != null ? hist : CommonUtils.MAPPER.createArrayNode();
     }
 
+    @Override
+    public JsonNode getRoleLog(Integer id) {
+        RoleEntity role = roleRepo.findById(id)
+                .orElseThrow(() -> new APIException(
+                        ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy Role ID " + id
+                ));
+        return role.getHistory() != null ? role.getHistory() : CommonUtils.MAPPER.createArrayNode();
+    }
+
 
 }
