@@ -45,9 +45,6 @@ public class UserSkillDTO {
         private String createdBy;
         private LocalDateTime updatedAt;
         private String updatedBy;
-
-        private Integer version;
-        private JsonNode history;
     }
 
     /* ========== ListItem ========== */

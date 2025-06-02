@@ -69,15 +69,7 @@ public class CertificateServiceImpl implements CertificateService {
                 ));
 
         // 1. Snapshot cũ
-        ObjectNode snap = CommonUtils.MAPPER.createObjectNode();
-        snap.put("certificateType", cert.getCertificateType().name());
-        snap.put("name", cert.getName());
-        snap.put("institution", cert.getInstitution());
-        snap.put("issueDate", cert.getIssueDate() != null ? cert.getIssueDate().toString() : null);
-        snap.put("expiryDate", cert.getExpiryDate() != null ? cert.getExpiryDate().toString() : null);
-        snap.put("updatedAt", cert.getUpdatedAt() != null ? cert.getUpdatedAt().toString() : null);
-        snap.put("updatedBy", cert.getUpdatedBy());
-        snap.put("version", cert.getVersion());
+        ObjectNode snap = CommonUtils.toCertificateSnapshot(cert);
         ArrayNode newHistory = CommonUtils.appendHistory(cert.getHistory(), snap);
         cert.setHistory(newHistory);
 
@@ -146,9 +138,6 @@ public class CertificateServiceImpl implements CertificateService {
                 .createdBy(cert.getCreatedBy())
                 .updatedAt(cert.getUpdatedAt())
                 .updatedBy(cert.getUpdatedBy())
-                .isDeleted(cert.getIsDeleted())
-                .version(cert.getVersion())
-                .history(cert.getHistory())
                 .build();
     }
 

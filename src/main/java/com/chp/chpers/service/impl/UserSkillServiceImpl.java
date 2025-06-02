@@ -85,12 +85,7 @@ public class UserSkillServiceImpl implements UserSkillService {
                 ));
 
         // 1. Snapshot cũ vào history
-        ObjectNode snap = CommonUtils.MAPPER.createObjectNode();
-        snap.put("isVerified", us.getIsVerified());
-        snap.put("description", us.getDescription());
-        snap.put("updatedAt", us.getUpdatedAt() != null ? us.getUpdatedAt().toString() : null);
-        snap.put("updatedBy", us.getUpdatedBy());
-        snap.put("version", us.getVersion());
+        ObjectNode snap = CommonUtils.toUserSkillSnapshot(us);
         ArrayNode newHistory = CommonUtils.appendHistory(us.getHistory(), snap);
         us.setHistory(newHistory);
 
@@ -135,8 +130,6 @@ public class UserSkillServiceImpl implements UserSkillService {
                 .createdBy(us.getCreatedBy())
                 .updatedAt(us.getUpdatedAt())
                 .updatedBy(us.getUpdatedBy())
-                .version(us.getVersion())
-                .history(us.getHistory())
                 .build();
     }
 

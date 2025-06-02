@@ -72,18 +72,7 @@ public class ExperienceServiceImpl implements ExperienceService {
                 ));
 
         // 1. Snapshot cũ
-        ObjectNode snap = CommonUtils.MAPPER.createObjectNode();
-        snap.put("companyName", exp.getCompanyName());
-        snap.put("roleTitle", exp.getRoleTitle());
-        snap.put("contactPerson", exp.getContactPerson());
-        snap.put("contactEmail", exp.getContactEmail());
-        snap.put("contactPhone", exp.getContactPhone());
-        snap.put("startDate", exp.getStartDate() != null ? exp.getStartDate().toString() : null);
-        snap.put("endDate", exp.getEndDate() != null ? exp.getEndDate().toString() : null);
-        snap.put("description", exp.getDescription());
-        snap.put("updatedAt", exp.getUpdatedAt() != null ? exp.getUpdatedAt().toString() : null);
-        snap.put("updatedBy", exp.getUpdatedBy());
-        snap.put("version", exp.getVersion());
+        ObjectNode snap = CommonUtils.toExperienceSnapshot(exp);
         ArrayNode newHistory = CommonUtils.appendHistory(exp.getHistory(), snap);
         exp.setHistory(newHistory);
 
@@ -158,9 +147,6 @@ public class ExperienceServiceImpl implements ExperienceService {
                 .createdBy(exp.getCreatedBy())
                 .updatedAt(exp.getUpdatedAt())
                 .updatedBy(exp.getUpdatedBy())
-                .isDeleted(exp.getIsDeleted())
-                .version(exp.getVersion())
-                .history(exp.getHistory())
                 .build();
     }
 

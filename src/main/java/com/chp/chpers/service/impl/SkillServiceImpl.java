@@ -63,12 +63,7 @@ public class SkillServiceImpl implements SkillService {
                 ));
 
         // 1. Tạo snapshot cũ vào history
-        ObjectNode snap = CommonUtils.MAPPER.createObjectNode();
-        snap.put("name", skill.getName());
-        snap.put("description", skill.getDescription());
-        snap.put("updatedAt", skill.getUpdatedAt() != null ? skill.getUpdatedAt().toString() : null);
-        snap.put("updatedBy", skill.getUpdatedBy());
-        snap.put("version", skill.getVersion());
+        ObjectNode snap = CommonUtils.toSkillSnapshot(skill);
         ArrayNode newHistory = CommonUtils.appendHistory(skill.getHistory(), snap);
         skill.setHistory(newHistory);
 
@@ -110,8 +105,6 @@ public class SkillServiceImpl implements SkillService {
                 .createdBy(skill.getCreatedBy())
                 .updatedAt(skill.getUpdatedAt())
                 .updatedBy(skill.getUpdatedBy())
-                .version(skill.getVersion())
-                .history(skill.getHistory())
                 .build();
     }
 

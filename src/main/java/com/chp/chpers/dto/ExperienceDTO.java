@@ -78,9 +78,7 @@ public class ExperienceDTO {
         private LocalDateTime updatedAt;
         private String updatedBy;
 
-        private Boolean isDeleted;
-        private Integer version;
-        private JsonNode history;
+
     }
 
     /* ========== ListItem ========== */

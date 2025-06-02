@@ -32,6 +32,11 @@ public class AuditServiceImpl implements AuditService {
     private final EmployeeContractRepository contractRepo;
     private final DepartmentRepository deptRepo;
     private final CompanyRepository companyRepo;
+    private final SkillRepository              skillRepo;
+    private final UserSkillRepository          userSkillRepo;
+    private final CertificateRepository        certificateRepo;
+    private final ExperienceRepository         experienceRepo;
+
 
     @Override
     public List<UserRoleLogDto> getUserRoleLogs(Integer userId) {
@@ -226,5 +231,50 @@ public class AuditServiceImpl implements AuditService {
         JsonNode hist = c.getHistory();
         return hist != null ? hist : CommonUtils.MAPPER.createArrayNode();
     }
+
+    @Override
+    public JsonNode getSkillHistory(Integer skillId) {
+        SkillEntity s = skillRepo.findById(skillId)
+                .orElseThrow(() -> new APIException(
+                        ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy Skill ID " + skillId
+                ));
+        JsonNode hist = s.getHistory();
+        return hist != null ? hist : CommonUtils.MAPPER.createArrayNode();
+    }
+
+    @Override
+    public JsonNode getUserSkillHistory(Integer userSkillId) {
+        UserSkillEntity us = userSkillRepo.findById(userSkillId)
+                .orElseThrow(() -> new APIException(
+                        ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy UserSkill ID " + userSkillId
+                ));
+        JsonNode hist = us.getHistory();
+        return hist != null ? hist : CommonUtils.MAPPER.createArrayNode();
+    }
+
+    @Override
+    public JsonNode getCertificateHistory(Integer certificateId) {
+        CertificateEntity c = certificateRepo.findById(certificateId)
+                .orElseThrow(() -> new APIException(
+                        ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy Certificate ID " + certificateId
+                ));
+        JsonNode hist = c.getHistory();
+        return hist != null ? hist : CommonUtils.MAPPER.createArrayNode();
+    }
+
+    @Override
+    public JsonNode getExperienceHistory(Integer experienceId) {
+        ExperienceEntity e = experienceRepo.findById(experienceId)
+                .orElseThrow(() -> new APIException(
+                        ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy Experience ID " + experienceId
+                ));
+        JsonNode hist = e.getHistory();
+        return hist != null ? hist : CommonUtils.MAPPER.createArrayNode();
+    }
+
 
 }

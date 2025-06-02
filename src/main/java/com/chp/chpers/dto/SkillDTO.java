@@ -36,9 +36,6 @@ public class SkillDTO {
         private String createdBy;
         private LocalDateTime updatedAt;
         private String updatedBy;
-
-        private Integer version;
-        private JsonNode history;
     }
 
     /* ========== ListItem (nhỏ gọn, dùng cho list) ========== */
