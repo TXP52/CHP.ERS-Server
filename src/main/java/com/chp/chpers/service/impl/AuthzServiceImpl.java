@@ -131,6 +131,9 @@ public class AuthzServiceImpl implements AuthzService {
         RoleEntity role = new RoleEntity();
         role.setName(req.name());
         role.setDescription(req.description());
+        role.setCreatedAt(LocalDateTime.now());
+        role.setCreatedBy(CommonUtils.getCurrentUserName());
+        role.setIsDeleted(false);
 
         return toDto(roleRepo.save(role));
     }
@@ -143,7 +146,12 @@ public class AuthzServiceImpl implements AuthzService {
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy role ID " + req.id()));
 
+
+        role.setName(req.name());
         role.setDescription(req.description());
+        role.setUpdatedAt(LocalDateTime.now());
+        role.setUpdatedBy(CommonUtils.getCurrentUserName());
+
 
         return toDto(roleRepo.save(role));
     }
