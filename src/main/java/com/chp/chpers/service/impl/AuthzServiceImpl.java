@@ -13,6 +13,8 @@ import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.*;
 import com.chp.chpers.service.AuthzService;
 import com.chp.chpers.util.CommonUtils;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -151,6 +153,9 @@ public class AuthzServiceImpl implements AuthzService {
         role.setDescription(req.description());
         role.setUpdatedAt(LocalDateTime.now());
         role.setUpdatedBy(CommonUtils.getCurrentUserName());
+        ObjectNode snap = CommonUtils.toRoleSnapshot(role);
+        ArrayNode newHistory = CommonUtils.appendHistory(role.getHistory(), snap);
+        role.setHistory(newHistory);
 
 
         return toDto(roleRepo.save(role));

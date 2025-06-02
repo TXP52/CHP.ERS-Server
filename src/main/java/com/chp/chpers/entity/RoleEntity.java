@@ -1,8 +1,11 @@
 package com.chp.chpers.entity;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.proxy.HibernateProxy;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -31,6 +34,14 @@ public class RoleEntity {
     private LocalDateTime updatedAt;
     private String updatedBy;
     private Boolean isDeleted;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private Integer version = 1;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "history", columnDefinition = "jsonb")
+    private JsonNode history;
 
 
     // Role ↔ User

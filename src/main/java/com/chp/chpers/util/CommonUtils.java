@@ -108,6 +108,21 @@ public class CommonUtils {
         return node;
     }
 
+    public static ObjectNode toRoleSnapshot(RoleEntity role){
+        ObjectNode n = MAPPER.createObjectNode();
+        if (role == null) return n;
+        n.put("name", role.getName());
+        n.put("description", role.getDescription() != null ? role.getDescription() : "");
+        n.put("createdAt", role.getCreatedAt() != null ? role.getCreatedAt().toString() : null);
+        n.put("createdBy", role.getCreatedBy() != null ? role.getCreatedBy() : "");
+        n.put("updatedAt", role.getUpdatedAt() != null ? role.getUpdatedAt().toString() : null);
+        n.put("updatedBy", role.getUpdatedBy() != null ? role.getUpdatedBy() : "");
+        n.put("isDeleted", Boolean.TRUE.equals(role.getIsDeleted()));
+        n.put("version", role.getVersion() != null ? role.getVersion() : 0);
+
+        return n;
+    }
+
 
     public static ObjectNode toContractSnapshot(EmployeeContractEntity ec){
         ObjectNode n = MAPPER.createObjectNode();

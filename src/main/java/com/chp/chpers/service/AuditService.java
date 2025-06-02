@@ -37,6 +37,9 @@ public interface AuditService {
 
     JsonNode getCompanyHistory(Integer id);
 
+    JsonNode getRoleLog(Integer id);
+
+
     JsonNode getSkillHistory(Integer skillId);
 
     /**
