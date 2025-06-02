@@ -9,7 +9,7 @@ import java.util.List;
 public class CompanyDTO {
 
     /*---------- Create Request (bỏ id) ----------*/
-    public record CreateRequest(
+    public record CreateCompanyRequest(
             @NotNull(message = "DirectorId không được để trống")
             Integer directorId,
 
@@ -45,7 +45,7 @@ public class CompanyDTO {
 
 
     /*---------- Update Request (bỏ id) ----------*/
-    public record UpdateRequest(
+    public record UpdateCompanyRequest(
             @NotNull(message = "DirectorId không được để trống")
             Integer directorId,
 
@@ -81,7 +81,7 @@ public class CompanyDTO {
 
 
     /*---------- Detail Response ----------*/
-    public record Detail(
+    public record CompanyDetail(
             Integer id,
             Integer directorId,
             String directorFullName,
@@ -99,7 +99,7 @@ public class CompanyDTO {
 
 
     /*---------- List Item ----------*/
-    public record ListItem(
+    public record ListCompanyItem(
             Integer id,
             String name,
             String taxCode,
@@ -108,7 +108,7 @@ public class CompanyDTO {
 
 
     /*---------- List Response ----------*/
-    public record ListResponse(
-            List<ListItem> companies
+    public record ListCompanyResponse(
+            List<ListCompanyItem> companies
     ) {}
 }

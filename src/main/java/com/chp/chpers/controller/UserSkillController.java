@@ -24,7 +24,7 @@ public class UserSkillController {
     @Operation(summary = "Thêm kỹ năng cho user")
     public ResponseEntity<APIResponse<Integer>> addUserSkill(
             @PathVariable Integer userId,
-            @Valid @RequestBody UserSkillDTO.CreateRequest req) {
+            @Valid @RequestBody UserSkillDTO.CreateUSRequest req) {
 
         // Bảo đảm userId trong path trùng với body
         if (!userId.equals(req.userId())) {
@@ -45,7 +45,7 @@ public class UserSkillController {
     public ResponseEntity<APIResponse<String>> updateUserSkill(
             @PathVariable Integer userId,
             @PathVariable Integer id,
-            @Valid @RequestBody UserSkillDTO.UpdateRequest req) {
+            @Valid @RequestBody UserSkillDTO.UpdateUSRequest req) {
 
         userSkillService.updateUserSkill(id, req);
         APIResponse<String> resp = new APIResponse<>();
@@ -71,18 +71,18 @@ public class UserSkillController {
     /*---------- 4. Chi tiết UserSkill ----------*/
     @GetMapping("/{id}")
     @Operation(summary = "Chi tiết UserSkill")
-    public ResponseEntity<APIResponse<UserSkillDTO.Detail>> getUserSkillDetail(
+    public ResponseEntity<APIResponse<UserSkillDTO.USDetail>> getUserSkillDetail(
             @PathVariable Integer userId,
             @PathVariable Integer id) {
 
-        UserSkillDTO.Detail detail = userSkillService.getUserSkillDetail(id);
+        UserSkillDTO.USDetail detail = userSkillService.getUserSkillDetail(id);
         return APIResponse.build(detail);
     }
 
     /*---------- 5. Danh sách UserSkill của user (phân trang/sort/filter theo skillName) ----------*/
     @GetMapping("/list")
     @Operation(summary = "Danh sách UserSkill của user phân trang/sort/filter theo skillName")
-    public ResponseEntity<APIResponse<PaginatedResponse<UserSkillDTO.ListItem>>> listUserSkills(
+    public ResponseEntity<APIResponse<PaginatedResponse<UserSkillDTO.USListItem>>> listUserSkills(
             @PathVariable Integer userId,
             @RequestParam(name = "search", required = false) String search,
             @RequestParam(name = "sortBy", defaultValue = "skill.name") String sortBy,
@@ -90,7 +90,7 @@ public class UserSkillController {
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size
     ) {
-        PaginatedResponse<UserSkillDTO.ListItem> respPage =
+        PaginatedResponse<UserSkillDTO.USListItem> respPage =
                 userSkillService.listUserSkillsByUser(userId, search, sortBy, sortDir, page, size);
         return APIResponse.build(respPage);
     }

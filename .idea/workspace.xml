@@ -4,18 +4,32 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: enhance Skill, UserSkill, Certificate, and Experience management; add pagination, sorting, and filtering capabilities">
+    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: enhance Audit service; add history retrieval methods for Skill, UserSkill, Certificate, and Experience">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/CertificateController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/CertificateController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/CompanyController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/CompanyController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/DepartmentController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/DepartmentController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/ExperienceController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/ExperienceController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/SkillController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/SkillController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/UserContractController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/UserContractController.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/CertificateDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/CertificateDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/CompanyDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/CompanyDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/ContractsDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/ContractsDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/DepartmentDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/DepartmentDTO.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/ExperienceDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/ExperienceDTO.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/SkillDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/SkillDTO.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/UserSkillDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/dto/UserSkillDTO.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/AuditService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/AuditService.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuditServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuditServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/CertificateService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/CertificateService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/CompanyService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/CompanyService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/ContractService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/ContractService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/DepartmentService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/DepartmentService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/ExperienceService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/ExperienceService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/SkillService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/SkillService.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/CertificateServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/CertificateServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/CompanyServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/CompanyServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/ContractServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/ContractServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/DepartmentServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/DepartmentServiceImpl.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/ExperienceServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/ExperienceServiceImpl.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/SkillServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/SkillServiceImpl.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/UserSkillServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/UserSkillServiceImpl.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -57,6 +71,16 @@
   "selectedUrlAndAccountId": {
     "url": "https://github.com/CHP-CDC/CHP-ERS.Server.git",
     "accountId": "506bd82e-2214-4a30-83d9-d9c60afeea6b"
+  },
+  "recentNewPullRequestHead": {
+    "server": {
+      "useHttp": false,
+      "host": "github.com",
+      "port": null,
+      "suffix": null
+    },
+    "owner": "CHP-CDC",
+    "repository": "CHP-ERS.Server"
   }
 }]]></component>
   <component name="HighlightingSettingsPerFile">
@@ -99,7 +123,7 @@
     "RunOnceActivity.git.unshallow": "true",
     "SHARE_PROJECT_CONFIGURATION_FILES": "true",
     "Spring Boot.ChpErsApplication.executor": "Debug",
-    "git-widget-placeholder": "thanhdq",
+    "git-widget-placeholder": "#26 on thanhdq",
     "junie.onboarding.icon.badge.shown": "true",
     "kotlin-language-version-configured": "true",
     "last_opened_file_path": "D:/CHP-ERS/CHP-ERS.Server/src/main/resources",
@@ -197,15 +221,7 @@
       <workItem from="1748708077477" duration="5155000" />
       <workItem from="1748713295052" duration="4275000" />
       <workItem from="1748745545085" duration="9187000" />
-      <workItem from="1748843990523" duration="7570000" />
-    </task>
-    <task id="LOCAL-00007" summary="feat: implement Google OAuth2 login integration&#10;&#10;Added Google OAuth2 configuration in application.properties and created GoogleOAuth2UserService for OAuth2 user management. Updated SecurityConfig to support OAuth2 login and introduced JwtSuccessHandler for token handling upon successful authentication.">
-      <option name="closed" value="true" />
-      <created>1748251569880</created>
-      <option name="number" value="00007" />
-      <option name="presentableId" value="LOCAL-00007" />
-      <option name="project" value="LOCAL" />
-      <updated>1748251569880</updated>
+      <workItem from="1748843990523" duration="10440000" />
     </task>
     <task id="LOCAL-00008" summary="feat: implement Google OAuth2 login integration&#10;&#10;Added Google OAuth2 configuration in application.properties, created GoogleOAuth2UserService for user management, and updated SecurityConfig to support OAuth2 login. Introduced JwtSuccessHandler for token handling upon successful authentication. Added a new endpoint for Google login in AuthController.">
       <option name="closed" value="true" />
@@ -591,7 +607,15 @@
       <option name="project" value="LOCAL" />
       <updated>1748852034200</updated>
     </task>
-    <option name="localTasksCounter" value="56" />
+    <task id="LOCAL-00056" summary="feat: enhance Audit service; add history retrieval methods for Skill, UserSkill, Certificate, and Experience">
+      <option name="closed" value="true" />
+      <created>1748853751338</created>
+      <option name="number" value="00056" />
+      <option name="presentableId" value="LOCAL-00056" />
+      <option name="project" value="LOCAL" />
+      <updated>1748853751338</updated>
+    </task>
+    <option name="localTasksCounter" value="57" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -609,7 +633,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="feat: implement Google login functionality; add Google ID token verification and user management" />
     <MESSAGE value="chore: update introspection state number and grants in metadata files; clean up workspace configuration" />
     <MESSAGE value="feat: add resource and permission management; implement PermissionBootstrap for initial data setup" />
     <MESSAGE value="feat: add endpoint to retrieve resources by role; implement getResourcesByRole method in AuthzService" />
@@ -634,7 +657,8 @@
     <MESSAGE value="feat: update workspace configuration; add new entity classes for Skill, UserSkill, Experience, and Certificate; rename repository interfaces for consistency" />
     <MESSAGE value="feat: add new entity classes for Certificate, Experience, Skill, and UserSkill; implement BASE corresponding service and controller layers" />
     <MESSAGE value="feat: enhance Skill, UserSkill, Certificate, and Experience management; add pagination, sorting, and filtering capabilities" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat: enhance Skill, UserSkill, Certificate, and Experience management; add pagination, sorting, and filtering capabilities" />
+    <MESSAGE value="feat: enhance Audit service; add history retrieval methods for Skill, UserSkill, Certificate, and Experience" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: enhance Audit service; add history retrieval methods for Skill, UserSkill, Certificate, and Experience" />
   </component>
   <component name="XDebuggerManager">
     <pin-to-top-manager>

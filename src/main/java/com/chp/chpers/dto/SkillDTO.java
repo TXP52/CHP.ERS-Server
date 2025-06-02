@@ -10,7 +10,7 @@ import java.util.List;
 public class SkillDTO {
 
     /* ========== CreateRequest (không có id, không có history/version) ========== */
-    public record CreateRequest(
+    public record CreateSkillRequest(
             @NotBlank(message = "Tên kỹ năng không được để trống")
             String name,
 
@@ -18,7 +18,7 @@ public class SkillDTO {
     ) {}
 
     /* ========== UpdateRequest (không có id) ========== */
-    public record UpdateRequest(
+    public record UpdateSkillRequest(
             @NotBlank(message = "Tên kỹ năng không được để trống")
             String name,
 
@@ -27,7 +27,7 @@ public class SkillDTO {
 
     /* ========== Detail (trả đầy đủ, bao gồm metadata + version + history) ========== */
     @Getter @Setter @AllArgsConstructor @NoArgsConstructor @Builder
-    public static class Detail {
+    public static class SkillDetail {
         private Integer id;
         private String name;
         private String description;
@@ -40,12 +40,12 @@ public class SkillDTO {
 
     /* ========== ListItem (nhỏ gọn, dùng cho list) ========== */
     @Getter @Setter @AllArgsConstructor @NoArgsConstructor @Builder
-    public static class ListItem {
+    public static class SkillListItem {
         private Integer id;
         private String name;
-        // có thể thêm short description nếu cần
+        private String description;
     }
 
     /* ========== ListResponse sẽ không dùng record nữa, mà thay bằng PaginatedResponse<ListItem> ========== */
-    // Ta sẽ dùng PaginatedResponse<SkillDTO.ListItem> trong controller/service
+    // Ta sẽ dùng PaginatedResponse<SkillDTO.SkillListItem> trong controller/service
 }

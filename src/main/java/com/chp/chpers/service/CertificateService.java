@@ -4,13 +4,13 @@ import com.chp.chpers.dto.CertificateDTO;
 import com.chp.chpers.model.PaginatedResponse;
 
 public interface CertificateService {
-    Integer createCertificate(CertificateDTO.CreateRequest dto);
-    void updateCertificate(Integer id, CertificateDTO.UpdateRequest dto);
+    Integer createCertificate(CertificateDTO.CreateCertificateRequest dto);
+    void updateCertificate(Integer id, CertificateDTO.UpdateCertificateRequest dto);
     void deleteCertificate(Integer id);
-    CertificateDTO.Detail getCertificateDetail(Integer id);
+    CertificateDTO.CertificateDetail getCertificateDetail(Integer id);
 
     // List theo userSkillId (phân trang/sort)
-    PaginatedResponse<CertificateDTO.ListItem> listCertificatesByUserSkill(
+    PaginatedResponse<CertificateDTO.CertificateListItem> listCertificatesByUserSkill(
             Integer userSkillId,
             String sortBy,
             String sortDir,
@@ -19,7 +19,7 @@ public interface CertificateService {
     );
 
     // List theo userId (bất kể userSkill) (phân trang/sort)
-    PaginatedResponse<CertificateDTO.ListItem> listCertificatesByUser(
+    PaginatedResponse<CertificateDTO.CertificateListItem> listCertificatesByUser(
             Integer userId,
             String sortBy,
             String sortDir,

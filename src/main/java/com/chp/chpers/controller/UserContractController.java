@@ -24,7 +24,7 @@ public class UserContractController {
     /* ---------- 1. Tạo hợp đồng ---------- */
     @PostMapping("/contracts")
     @Operation(summary = "Tạo hợp đồng mới cho user")
-    public ResponseEntity<APIResponse<Void>> createContract(@Valid @RequestBody ContractsDTO.CreateRequest req) {
+    public ResponseEntity<APIResponse<Void>> createContract(@Valid @RequestBody ContractsDTO.CreateContractRequest req) {
        contractService.create(req);
         APIResponse<Void> resp = new APIResponse<>();
         resp.setSuccess(true);
@@ -35,7 +35,7 @@ public class UserContractController {
     /* ---------- 2. Cập nhật hợp đồng ---------- */
     @PutMapping("/contracts")
     @Operation(summary = "Cập nhật hợp đồng")
-    public ResponseEntity<APIResponse<Void>> updateContract(@Valid @RequestBody ContractsDTO.UpdateRequest req) {
+    public ResponseEntity<APIResponse<Void>> updateContract(@Valid @RequestBody ContractsDTO.UpdateContractRequest req) {
         contractService.update(req);
         APIResponse<Void> resp = new APIResponse<>();
         resp.setSuccess(true);
@@ -60,20 +60,20 @@ public class UserContractController {
     /* ---------- 4. Chi tiết ---------- */
     @GetMapping("/contracts/{contractId}")
     @Operation(summary = "Chi tiết hợp đồng")
-    public ResponseEntity<APIResponse<ContractsDTO.Detail>> getContractDetail(
+    public ResponseEntity<APIResponse<ContractsDTO.ContractDetail>> getContractDetail(
             @PathVariable Integer contractId) {
 
-        ContractsDTO.Detail detail = contractService.getDetail(contractId);
+        ContractsDTO.ContractDetail detail = contractService.getDetail(contractId);
         return APIResponse.build(detail);
     }
 
     /* ---------- 5. Danh sách hợp đồng theo user ---------- */
     @GetMapping("/{userId}/contracts")
     @Operation(summary = "Danh sách hợp đồng của user")
-    public ResponseEntity<APIResponse<ContractsDTO.ListResponse>> listContracts(
+    public ResponseEntity<APIResponse<ContractsDTO.ContractListResponse>> listContracts(
             @PathVariable Integer userId) {
 
-        ContractsDTO.ListResponse list = contractService.listByUser(userId);
+        ContractsDTO.ContractListResponse list = contractService.listByUser(userId);
         return APIResponse.build(list);
     }
 }

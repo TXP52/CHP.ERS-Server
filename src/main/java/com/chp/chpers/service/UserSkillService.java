@@ -4,13 +4,13 @@ import com.chp.chpers.dto.UserSkillDTO;
 import com.chp.chpers.model.PaginatedResponse;
 
 public interface UserSkillService {
-    Integer addUserSkill(Integer userId, UserSkillDTO.CreateRequest dto);
-    void updateUserSkill(Integer id, UserSkillDTO.UpdateRequest dto);
+    Integer addUserSkill(Integer userId, UserSkillDTO.CreateUSRequest dto);
+    void updateUserSkill(Integer id, UserSkillDTO.UpdateUSRequest dto);
     void removeUserSkill(Integer id);
-    UserSkillDTO.Detail getUserSkillDetail(Integer id);
+    UserSkillDTO.USDetail getUserSkillDetail(Integer id);
 
     // List có phân trang, filter theo skillName
-    PaginatedResponse<UserSkillDTO.ListItem> listUserSkillsByUser(
+    PaginatedResponse<UserSkillDTO.USListItem> listUserSkillsByUser(
             Integer userId,
             String search,   // search theo skillName
             String sortBy,

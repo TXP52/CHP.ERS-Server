@@ -13,7 +13,7 @@ import java.util.List;
 public class CertificateDTO {
 
     /* ========== CreateRequest ========== */
-    public record CreateRequest(
+    public record CreateCertificateRequest(
             Integer userSkillId,  // optional
 
             @NotNull(message = "Loại chứng chỉ không được để trống")
@@ -31,7 +31,7 @@ public class CertificateDTO {
     ) {}
 
     /* ========== UpdateRequest ========== */
-    public record UpdateRequest(
+    public record UpdateCertificateRequest(
             Integer userSkillId,  // optional
 
             @NotNull(message = "Loại chứng chỉ không được để trống")
@@ -50,7 +50,7 @@ public class CertificateDTO {
 
     /* ========== Detail (metadata + version + history) ========== */
     @Getter @Setter @AllArgsConstructor @NoArgsConstructor @Builder
-    public static class Detail {
+    public static class CertificateDetail {
         private Integer id;
         private Integer userSkillId;
         private Integer userId;
@@ -71,7 +71,7 @@ public class CertificateDTO {
 
     /* ========== ListItem ========== */
     @Getter @Setter @AllArgsConstructor @NoArgsConstructor @Builder
-    public static class ListItem {
+    public static class CertificateListItem {
         private Integer id;
         private CertificateTypeEnum certificateType;
         private String name;

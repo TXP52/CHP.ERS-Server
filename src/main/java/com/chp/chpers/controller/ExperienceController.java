@@ -23,7 +23,7 @@ public class ExperienceController {
     @PostMapping
     @Operation(summary = "Tạo mới kinh nghiệm (có thể gắn vào UserSkill)")
     public ResponseEntity<APIResponse<Integer>> createExperience(
-            @Valid @RequestBody ExperienceDTO.CreateRequest req) {
+            @Valid @RequestBody ExperienceDTO.CreateExperienceRequest req) {
 
         Integer id = experienceService.createExperience(req);
         APIResponse<Integer> resp = new APIResponse<>();
@@ -38,7 +38,7 @@ public class ExperienceController {
     @Operation(summary = "Cập nhật kinh nghiệm")
     public ResponseEntity<APIResponse<String>> updateExperience(
             @PathVariable Integer id,
-            @Valid @RequestBody ExperienceDTO.UpdateRequest req) {
+            @Valid @RequestBody ExperienceDTO.UpdateExperienceRequest req) {
 
         experienceService.updateExperience(id, req);
         APIResponse<String> resp = new APIResponse<>();
@@ -61,22 +61,22 @@ public class ExperienceController {
     /*---------- 4. Chi tiết kinh nghiệm ----------*/
     @GetMapping("/{id}")
     @Operation(summary = "Chi tiết kinh nghiệm")
-    public ResponseEntity<APIResponse<ExperienceDTO.Detail>> getExperienceDetail(@PathVariable Integer id) {
-        ExperienceDTO.Detail detail = experienceService.getExperienceDetail(id);
+    public ResponseEntity<APIResponse<ExperienceDTO.ExperienceDetail>> getExperienceDetail(@PathVariable Integer id) {
+        ExperienceDTO.ExperienceDetail detail = experienceService.getExperienceDetail(id);
         return APIResponse.build(detail);
     }
 
     /*---------- 5. Danh sách kinh nghiệm theo UserSkill (phân trang/sort) ----------*/
     @GetMapping("/list/byUserSkill/{userSkillId}")
     @Operation(summary = "Danh sách kinh nghiệm theo UserSkill phân trang/sort")
-    public ResponseEntity<APIResponse<PaginatedResponse<ExperienceDTO.ListItem>>> listExperiencesByUserSkill(
+    public ResponseEntity<APIResponse<PaginatedResponse<ExperienceDTO.ExperienceListItem>>> listExperiencesByUserSkill(
             @PathVariable Integer userSkillId,
             @RequestParam(name = "sortBy", defaultValue = "startDate") String sortBy,
             @RequestParam(name = "sortDir", defaultValue = "desc") String sortDir,
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size
     ) {
-        PaginatedResponse<ExperienceDTO.ListItem> respPage =
+        PaginatedResponse<ExperienceDTO.ExperienceListItem> respPage =
                 experienceService.listExperiencesByUserSkill(userSkillId, sortBy, sortDir, page, size);
         return APIResponse.build(respPage);
     }
@@ -84,14 +84,14 @@ public class ExperienceController {
     /*---------- 6. Danh sách kinh nghiệm của user (bất kể skill) (phân trang/sort) ----------*/
     @GetMapping("/list/byUser/{userId}")
     @Operation(summary = "Danh sách kinh nghiệm của user (bất kể skill) phân trang/sort")
-    public ResponseEntity<APIResponse<PaginatedResponse<ExperienceDTO.ListItem>>> listExperiencesByUser(
+    public ResponseEntity<APIResponse<PaginatedResponse<ExperienceDTO.ExperienceListItem>>> listExperiencesByUser(
             @PathVariable Integer userId,
             @RequestParam(name = "sortBy", defaultValue = "startDate") String sortBy,
             @RequestParam(name = "sortDir", defaultValue = "desc") String sortDir,
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size
     ) {
-        PaginatedResponse<ExperienceDTO.ListItem> respPage =
+        PaginatedResponse<ExperienceDTO.ExperienceListItem> respPage =
                 experienceService.listExperiencesByUser(userId, sortBy, sortDir, page, size);
         return APIResponse.build(respPage);
     }

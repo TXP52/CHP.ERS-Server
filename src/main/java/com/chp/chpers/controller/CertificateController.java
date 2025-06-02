@@ -23,7 +23,7 @@ public class CertificateController {
     @PostMapping
     @Operation(summary = "Tạo mới chứng chỉ (có thể gắn vào UserSkill)")
     public ResponseEntity<APIResponse<Integer>> createCertificate(
-            @Valid @RequestBody CertificateDTO.CreateRequest req) {
+            @Valid @RequestBody CertificateDTO.CreateCertificateRequest req) {
 
         Integer id = certificateService.createCertificate(req);
         APIResponse<Integer> resp = new APIResponse<>();
@@ -38,7 +38,7 @@ public class CertificateController {
     @Operation(summary = "Cập nhật chứng chỉ")
     public ResponseEntity<APIResponse<String>> updateCertificate(
             @PathVariable Integer id,
-            @Valid @RequestBody CertificateDTO.UpdateRequest req) {
+            @Valid @RequestBody CertificateDTO.UpdateCertificateRequest req) {
 
         certificateService.updateCertificate(id, req);
         APIResponse<String> resp = new APIResponse<>();
@@ -61,22 +61,22 @@ public class CertificateController {
     /*---------- 4. Chi tiết chứng chỉ ----------*/
     @GetMapping("/{id}")
     @Operation(summary = "Chi tiết chứng chỉ")
-    public ResponseEntity<APIResponse<CertificateDTO.Detail>> getCertificateDetail(@PathVariable Integer id) {
-        CertificateDTO.Detail detail = certificateService.getCertificateDetail(id);
+    public ResponseEntity<APIResponse<CertificateDTO.CertificateDetail>> getCertificateDetail(@PathVariable Integer id) {
+        CertificateDTO.CertificateDetail detail = certificateService.getCertificateDetail(id);
         return APIResponse.build(detail);
     }
 
     /*---------- 5. Danh sách chứng chỉ theo UserSkill (phân trang/sort) ----------*/
     @GetMapping("/list/byUserSkill/{userSkillId}")
     @Operation(summary = "Danh sách chứng chỉ theo UserSkill phân trang/sort")
-    public ResponseEntity<APIResponse<PaginatedResponse<CertificateDTO.ListItem>>> listCertificatesByUserSkill(
+    public ResponseEntity<APIResponse<PaginatedResponse<CertificateDTO.CertificateListItem>>> listCertificatesByUserSkill(
             @PathVariable Integer userSkillId,
             @RequestParam(name = "sortBy", defaultValue = "issueDate") String sortBy,
             @RequestParam(name = "sortDir", defaultValue = "desc") String sortDir,
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size
     ) {
-        PaginatedResponse<CertificateDTO.ListItem> respPage =
+        PaginatedResponse<CertificateDTO.CertificateListItem> respPage =
                 certificateService.listCertificatesByUserSkill(userSkillId, sortBy, sortDir, page, size);
         return APIResponse.build(respPage);
     }
@@ -84,14 +84,14 @@ public class CertificateController {
     /*---------- 6. Danh sách chứng chỉ của user (bất kể skill) (phân trang/sort) ----------*/
     @GetMapping("/list/byUser/{userId}")
     @Operation(summary = "Danh sách chứng chỉ của user (bất kể skill) phân trang/sort")
-    public ResponseEntity<APIResponse<PaginatedResponse<CertificateDTO.ListItem>>> listCertificatesByUser(
+    public ResponseEntity<APIResponse<PaginatedResponse<CertificateDTO.CertificateListItem>>> listCertificatesByUser(
             @PathVariable Integer userId,
             @RequestParam(name = "sortBy", defaultValue = "issueDate") String sortBy,
             @RequestParam(name = "sortDir", defaultValue = "desc") String sortDir,
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size
     ) {
-        PaginatedResponse<CertificateDTO.ListItem> respPage =
+        PaginatedResponse<CertificateDTO.CertificateListItem> respPage =
                 certificateService.listCertificatesByUser(userId, sortBy, sortDir, page, size);
         return APIResponse.build(respPage);
     }

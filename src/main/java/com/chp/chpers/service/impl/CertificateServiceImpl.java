@@ -29,7 +29,7 @@ public class CertificateServiceImpl implements CertificateService {
 
     @Override
     @Transactional
-    public Integer createCertificate(CertificateDTO.CreateRequest dto) {
+    public Integer createCertificate(CertificateDTO.CreateCertificateRequest dto) {
         UserSkillEntity us = null;
         if (dto.userSkillId() != null) {
             us = userSkillRepo.findById(dto.userSkillId())
@@ -61,7 +61,7 @@ public class CertificateServiceImpl implements CertificateService {
 
     @Override
     @Transactional
-    public void updateCertificate(Integer id, CertificateDTO.UpdateRequest dto) {
+    public void updateCertificate(Integer id, CertificateDTO.UpdateCertificateRequest dto) {
         CertificateEntity cert = certificateRepo.findById(id)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
@@ -111,7 +111,7 @@ public class CertificateServiceImpl implements CertificateService {
 
     @Override
     @Transactional
-    public CertificateDTO.Detail getCertificateDetail(Integer id) {
+    public CertificateDTO.CertificateDetail getCertificateDetail(Integer id) {
         CertificateEntity cert = certificateRepo.findById(id)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
@@ -124,7 +124,7 @@ public class CertificateServiceImpl implements CertificateService {
             skillId = cert.getUserSkill().getSkill().getId();
         }
 
-        return CertificateDTO.Detail.builder()
+        return CertificateDTO.CertificateDetail.builder()
                 .id(cert.getId())
                 .userSkillId(cert.getUserSkill() != null ? cert.getUserSkill().getId() : null)
                 .userId(userId)
@@ -143,7 +143,7 @@ public class CertificateServiceImpl implements CertificateService {
 
     @Override
     @Transactional
-    public PaginatedResponse<CertificateDTO.ListItem> listCertificatesByUserSkill(
+    public PaginatedResponse<CertificateDTO.CertificateListItem> listCertificatesByUserSkill(
             Integer userSkillId, String sortBy, String sortDir, int page, int size) {
 
         // 1. Kiểm tra tồn tại userSkill
@@ -166,7 +166,7 @@ public class CertificateServiceImpl implements CertificateService {
 
         // 5. Map sang ListItem
         var items = pageData.getContent().stream()
-                .map(c -> CertificateDTO.ListItem.builder()
+                .map(c -> CertificateDTO.CertificateListItem.builder()
                         .id(c.getId())
                         .certificateType(c.getCertificateType())
                         .name(c.getName())
@@ -178,7 +178,7 @@ public class CertificateServiceImpl implements CertificateService {
                 .collect(Collectors.toList());
 
         // 6. Trả về PaginatedResponse
-        return PaginatedResponse.<CertificateDTO.ListItem>builder()
+        return PaginatedResponse.<CertificateDTO.CertificateListItem>builder()
                 .data(items)
                 .currentPage(pageData.getNumber())
                 .pageSize(pageData.getSize())
@@ -188,7 +188,7 @@ public class CertificateServiceImpl implements CertificateService {
     }
 
     @Override
-    public PaginatedResponse<CertificateDTO.ListItem> listCertificatesByUser(
+    public PaginatedResponse<CertificateDTO.CertificateListItem> listCertificatesByUser(
             Integer userId, String sortBy, String sortDir, int page, int size) {
 
         // 1. Query trực tiếp: userSkill.User.Id = userId
@@ -200,7 +200,7 @@ public class CertificateServiceImpl implements CertificateService {
                 .findByUserSkill_User_IdAndIsDeletedFalse(userId, pageable);
 
         var items = pageData.getContent().stream()
-                .map(c -> CertificateDTO.ListItem.builder()
+                .map(c -> CertificateDTO.CertificateListItem.builder()
                         .id(c.getId())
                         .certificateType(c.getCertificateType())
                         .name(c.getName())
@@ -211,7 +211,7 @@ public class CertificateServiceImpl implements CertificateService {
                         .build())
                 .collect(Collectors.toList());
 
-        return PaginatedResponse.<CertificateDTO.ListItem>builder()
+        return PaginatedResponse.<CertificateDTO.CertificateListItem>builder()
                 .data(items)
                 .currentPage(pageData.getNumber())
                 .pageSize(pageData.getSize())
