@@ -42,9 +42,9 @@ public class PermissionEntity {
 
     /* ==== Mô hình mới (resource / operation) ==== */
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "resource_id")
-    private ResourceEntity resource;   // Ví dụ "PROJECT"
+    private ResourceEntity resource;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)

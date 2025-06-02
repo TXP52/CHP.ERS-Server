@@ -95,12 +95,12 @@ public class AuditServiceImpl implements AuditService {
      * Chuyển từ entity RolePermissionLogEntity → DTO, kèm thêm roleName + permissionResource/operation
      */
     private RolePermissionLogDto toDtoRolePerm(RolePermissionLogEntity e) {
-        // Lookup roleName
+        // 1. Tìm roleName
         String roleName = roleRepo.findById(e.getRoleId())
                 .map(RoleEntity::getName)
                 .orElse("<Unknown Role>");
 
-        // Lookup permission info
+        // 2. Tìm toàn bộ PermissionEntity (hãy chắc chắn nó có resource non-null)
         PermissionEntity perm = permRepo.findById(e.getPermissionId())
                 .orElse(null);
 
@@ -112,6 +112,14 @@ public class AuditServiceImpl implements AuditService {
                 ? perm.getOperation().name()
                 : "<Unknown Operation>";
 
+        // *** 3. Lấy đúng “resource description” (từ ResourceEntity) ***
+        String resourceDescription = (perm != null
+                && perm.getResource() != null
+                && perm.getResource().getDescription() != null)
+                ? perm.getResource().getDescription()
+                : "<No Resource Description>";
+
+        // 4. Build DTO (theo thứ tự record định nghĩa)
         return new RolePermissionLogDto(
                 e.getId(),
                 e.getRoleId(),
@@ -119,11 +127,15 @@ public class AuditServiceImpl implements AuditService {
                 e.getPermissionId(),
                 permissionResource,
                 permissionOperation,
+                resourceDescription,
                 e.getAction(),
                 e.getChangedAt(),
                 e.getChangedBy()
         );
     }
+
+
+
 
     @Override
     public List<AuthzDTO.PermissionForUserDto> getResourcesByUser(Integer userId) {
