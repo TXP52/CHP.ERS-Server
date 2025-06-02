@@ -7,7 +7,7 @@ import java.util.List;
 public class DepartmentDTO {
 
     /*---------- Create Request (bỏ id) ----------*/
-    public record CreateRequest(
+    public record CreateDepartmentRequest(
             @NotNull(message = "DepartmentHeadId không được để trống")
             Integer departmentHeadId,
 
@@ -25,7 +25,7 @@ public class DepartmentDTO {
 
 
     /*---------- Update Request (bỏ id) ----------*/
-    public record UpdateRequest(
+    public record UpdateDepartmentRequest(
             @NotNull(message = "DepartmentHeadId không được để trống")
             Integer departmentHeadId,
 
@@ -43,7 +43,7 @@ public class DepartmentDTO {
 
 
     /*---------- Detail Response ----------*/
-    public record Detail(
+    public record DepartmentDetail(
             Integer id,
             Integer departmentHeadId,
             String departmentHeadFullName,
@@ -55,7 +55,7 @@ public class DepartmentDTO {
 
 
     /*---------- List Item ----------*/
-    public record ListItem(
+    public record DepartmentListItem(
             Integer id,
             String departmentCode,
             String name
@@ -63,7 +63,7 @@ public class DepartmentDTO {
 
 
     /*---------- List Response ----------*/
-    public record ListResponse(
-            List<ListItem> departments
+    public record DepartmentListResponse(
+            List<DepartmentListItem> departments
     ) {}
 }

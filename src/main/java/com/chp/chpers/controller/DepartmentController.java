@@ -23,7 +23,7 @@ public class DepartmentController {
     @PostMapping
     @Operation(summary = "Tạo mới phòng ban")
     public ResponseEntity<APIResponse<Integer>> createDepartment(
-            @Valid @RequestBody DepartmentDTO.CreateRequest req) {
+            @Valid @RequestBody DepartmentDTO.CreateDepartmentRequest req) {
 
         Integer id = departmentService.createDepartment(req);
         APIResponse<Integer> resp = new APIResponse<>();
@@ -38,7 +38,7 @@ public class DepartmentController {
     @Operation(summary = "Cập nhật phòng ban")
     public ResponseEntity<APIResponse<Void>> updateDepartment(
             @PathVariable Integer id,
-            @Valid @RequestBody DepartmentDTO.UpdateRequest req) {
+            @Valid @RequestBody DepartmentDTO.UpdateDepartmentRequest req) {
 
         departmentService.updateDepartment(id, req);
         APIResponse<Void> resp = new APIResponse<>();
@@ -61,16 +61,16 @@ public class DepartmentController {
     /*---------- 4. Chi tiết phòng ban ----------*/
     @GetMapping("/{id}")
     @Operation(summary = "Chi tiết phòng ban")
-    public ResponseEntity<APIResponse<DepartmentDTO.Detail>> getDepartmentDetail(@PathVariable Integer id) {
-        DepartmentDTO.Detail detail = departmentService.getDepartmentDetail(id);
+    public ResponseEntity<APIResponse<DepartmentDTO.DepartmentDetail>> getDepartmentDetail(@PathVariable Integer id) {
+        DepartmentDTO.DepartmentDetail detail = departmentService.getDepartmentDetail(id);
         return APIResponse.build(detail);
     }
 
     /*---------- 5. Danh sách phòng ban ----------*/
     @GetMapping
     @Operation(summary = "Danh sách phòng ban chưa xóa")
-    public ResponseEntity<APIResponse<DepartmentDTO.ListResponse>> listDepartments() {
-        DepartmentDTO.ListResponse list = departmentService.listDepartments();
+    public ResponseEntity<APIResponse<DepartmentDTO.DepartmentListResponse>> listDepartments() {
+        DepartmentDTO.DepartmentListResponse list = departmentService.listDepartments();
         return APIResponse.build(list);
     }
 

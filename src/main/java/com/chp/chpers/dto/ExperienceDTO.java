@@ -12,7 +12,7 @@ import java.util.List;
 public class ExperienceDTO {
 
     /* ========== CreateRequest ========== */
-    public record CreateRequest(
+    public record CreateExperienceRequest(
             Integer userSkillId,  // optional
 
             @NotBlank(message = "Tên công ty không được để trống")
@@ -34,7 +34,7 @@ public class ExperienceDTO {
     ) {}
 
     /* ========== UpdateRequest ========== */
-    public record UpdateRequest(
+    public record UpdateExperienceRequest(
             Integer userSkillId,  // optional
 
             @NotBlank(message = "Tên công ty không được để trống")
@@ -57,7 +57,7 @@ public class ExperienceDTO {
 
     /* ========== Detail ========== */
     @Getter @Setter @AllArgsConstructor @NoArgsConstructor @Builder
-    public static class Detail {
+    public static class ExperienceDetail {
         private Integer id;
         private Integer userSkillId;
         private Integer userId;
@@ -83,7 +83,7 @@ public class ExperienceDTO {
 
     /* ========== ListItem ========== */
     @Getter @Setter @AllArgsConstructor @NoArgsConstructor @Builder
-    public static class ListItem {
+    public static class ExperienceListItem {
         private Integer id;
         private String companyName;
         private String roleTitle;
@@ -92,5 +92,5 @@ public class ExperienceDTO {
         private Boolean isDeleted;
     }
 
-    // ListResponse dùng PaginatedResponse<ExperienceDTO.ListItem>
+    // ListResponse dùng PaginatedResponse<ExperienceDTO.ExperienceListItem>
 }

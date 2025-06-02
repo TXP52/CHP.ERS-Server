@@ -29,7 +29,7 @@ public class ExperienceServiceImpl implements ExperienceService {
 
     @Override
     @Transactional
-    public Integer createExperience(ExperienceDTO.CreateRequest dto) {
+    public Integer createExperience(ExperienceDTO.CreateExperienceRequest dto) {
         UserSkillEntity us = null;
         if (dto.userSkillId() != null) {
             us = userSkillRepo.findById(dto.userSkillId())
@@ -64,7 +64,7 @@ public class ExperienceServiceImpl implements ExperienceService {
 
     @Override
     @Transactional
-    public void updateExperience(Integer id, ExperienceDTO.UpdateRequest dto) {
+    public void updateExperience(Integer id, ExperienceDTO.UpdateExperienceRequest dto) {
         ExperienceEntity exp = experienceRepo.findById(id)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
@@ -117,7 +117,7 @@ public class ExperienceServiceImpl implements ExperienceService {
     }
 
     @Override
-    public ExperienceDTO.Detail getExperienceDetail(Integer id) {
+    public ExperienceDTO.ExperienceDetail getExperienceDetail(Integer id) {
         ExperienceEntity exp = experienceRepo.findById(id)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
@@ -130,7 +130,7 @@ public class ExperienceServiceImpl implements ExperienceService {
             skillId = exp.getUserSkill().getSkill().getId();
         }
 
-        return ExperienceDTO.Detail.builder()
+        return ExperienceDTO.ExperienceDetail.builder()
                 .id(exp.getId())
                 .userSkillId(exp.getUserSkill() != null ? exp.getUserSkill().getId() : null)
                 .userId(userId)
@@ -151,7 +151,7 @@ public class ExperienceServiceImpl implements ExperienceService {
     }
 
     @Override
-    public PaginatedResponse<ExperienceDTO.ListItem> listExperiencesByUserSkill(
+    public PaginatedResponse<ExperienceDTO.ExperienceListItem> listExperiencesByUserSkill(
             Integer userSkillId, String sortBy, String sortDir, int page, int size) {
 
         userSkillRepo.findById(userSkillId)
@@ -169,7 +169,7 @@ public class ExperienceServiceImpl implements ExperienceService {
                 .findByUserSkill_IdAndIsDeletedFalse(userSkillId, pageable);
 
         var items = pageData.getContent().stream()
-                .map(e -> ExperienceDTO.ListItem.builder()
+                .map(e -> ExperienceDTO.ExperienceListItem.builder()
                         .id(e.getId())
                         .companyName(e.getCompanyName())
                         .roleTitle(e.getRoleTitle())
@@ -179,7 +179,7 @@ public class ExperienceServiceImpl implements ExperienceService {
                         .build())
                 .collect(Collectors.toList());
 
-        return PaginatedResponse.<ExperienceDTO.ListItem>builder()
+        return PaginatedResponse.<ExperienceDTO.ExperienceListItem>builder()
                 .data(items)
                 .currentPage(pageData.getNumber())
                 .pageSize(pageData.getSize())
@@ -189,7 +189,7 @@ public class ExperienceServiceImpl implements ExperienceService {
     }
 
     @Override
-    public PaginatedResponse<ExperienceDTO.ListItem> listExperiencesByUser(
+    public PaginatedResponse<ExperienceDTO.ExperienceListItem> listExperiencesByUser(
             Integer userId, String sortBy, String sortDir, int page, int size) {
 
         Sort sort = Sort.by(sortBy == null || sortBy.isBlank() ? "startDate" : sortBy);
@@ -201,7 +201,7 @@ public class ExperienceServiceImpl implements ExperienceService {
                 .findByUserSkill_User_IdAndIsDeletedFalse(userId, pageable);
 
         var items = pageData.getContent().stream()
-                .map(e -> ExperienceDTO.ListItem.builder()
+                .map(e -> ExperienceDTO.ExperienceListItem.builder()
                         .id(e.getId())
                         .companyName(e.getCompanyName())
                         .roleTitle(e.getRoleTitle())
@@ -211,7 +211,7 @@ public class ExperienceServiceImpl implements ExperienceService {
                         .build())
                 .collect(Collectors.toList());
 
-        return PaginatedResponse.<ExperienceDTO.ListItem>builder()
+        return PaginatedResponse.<ExperienceDTO.ExperienceListItem>builder()
                 .data(items)
                 .currentPage(pageData.getNumber())
                 .pageSize(pageData.getSize())

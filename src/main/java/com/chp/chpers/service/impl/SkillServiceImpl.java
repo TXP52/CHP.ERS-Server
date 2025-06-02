@@ -27,7 +27,7 @@ public class SkillServiceImpl implements SkillService {
 
     @Override
     @Transactional
-    public Integer createSkill(SkillDTO.CreateRequest dto) {
+    public Integer createSkill(SkillDTO.CreateSkillRequest dto) {
         // Kiểm tra không trùng tên (có thể add thêm nếu cần)
         if (skillRepo.findByIsDeletedFalseAndNameContainingIgnoreCase(dto.name(), Pageable.ofSize(1))
                 .hasContent()) {
@@ -55,7 +55,7 @@ public class SkillServiceImpl implements SkillService {
 
     @Override
     @Transactional
-    public void updateSkill(Integer id, SkillDTO.UpdateRequest dto) {
+    public void updateSkill(Integer id, SkillDTO.UpdateSkillRequest dto) {
         SkillEntity skill = skillRepo.findById(id)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
@@ -91,13 +91,13 @@ public class SkillServiceImpl implements SkillService {
     }
 
     @Override
-    public SkillDTO.Detail getSkillDetail(Integer id) {
+    public SkillDTO.SkillDetail getSkillDetail(Integer id) {
         SkillEntity skill = skillRepo.findById(id)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy kỹ năng ID " + id
                 ));
-        return SkillDTO.Detail.builder()
+        return SkillDTO.SkillDetail.builder()
                 .id(skill.getId())
                 .name(skill.getName())
                 .description(skill.getDescription())
@@ -109,7 +109,7 @@ public class SkillServiceImpl implements SkillService {
     }
 
     @Override
-    public PaginatedResponse<SkillDTO.ListItem> listSkills(
+    public PaginatedResponse<SkillDTO.SkillListItem> listSkills(
             String search, String sortBy, String sortDir, int page, int size) {
 
         // 1. Xác định sort
@@ -123,15 +123,15 @@ public class SkillServiceImpl implements SkillService {
         Page<SkillEntity> pageData = skillRepo.findByIsDeletedFalseAndNameContainingIgnoreCase(
                 search == null ? "" : search, pageable);
 
-        List<SkillDTO.ListItem> items = pageData.getContent().stream()
-                .map(s -> SkillDTO.ListItem.builder()
+        List<SkillDTO.SkillListItem> items = pageData.getContent().stream()
+                .map(s -> SkillDTO.SkillListItem.builder()
                         .id(s.getId())
                         .name(s.getName())
                         .build())
                 .collect(Collectors.toList());
 
         // 4. Trả về PaginatedResponse
-        return PaginatedResponse.<SkillDTO.ListItem>builder()
+        return PaginatedResponse.<SkillDTO.SkillListItem>builder()
                 .data(items)
                 .currentPage(pageData.getNumber())
                 .pageSize(pageData.getSize())
