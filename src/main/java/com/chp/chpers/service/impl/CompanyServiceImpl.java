@@ -27,7 +27,7 @@ public class CompanyServiceImpl implements CompanyService {
 
     @Transactional
     @Override
-    public Integer createCompany(CompanyDTO.CreateRequest dto) {
+    public Integer createCompany(CompanyDTO.CreateCompanyRequest dto) {
         UserEntity director = userRepo.findById(dto.directorId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy directorId: " + dto.directorId()));
@@ -46,7 +46,7 @@ public class CompanyServiceImpl implements CompanyService {
 
     @Transactional
     @Override
-    public void updateCompany(Integer id, CompanyDTO.UpdateRequest dto) {
+    public void updateCompany(Integer id, CompanyDTO.UpdateCompanyRequest dto) {
         CompanyEntity company = companyRepo.findByIdAndIsDeletedFalse(id);
         if (company == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
@@ -86,7 +86,7 @@ public class CompanyServiceImpl implements CompanyService {
     }
 
     @Override
-    public CompanyDTO.Detail getCompanyDetail(Integer id) {
+    public CompanyDTO.CompanyDetail getCompanyDetail(Integer id) {
         CompanyEntity c = companyRepo.findByIdAndIsDeletedFalse(id);
         if (c == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
@@ -97,7 +97,7 @@ public class CompanyServiceImpl implements CompanyService {
             directorFullName = c.getDirector().getUserInfo().getFirstName()
                     + " " + c.getDirector().getUserInfo().getLastName();
         }
-        return new CompanyDTO.Detail(
+        return new CompanyDTO.CompanyDetail(
                 c.getId(),
                 c.getDirector() != null ? c.getDirector().getId() : null,
                 directorFullName,
@@ -115,21 +115,21 @@ public class CompanyServiceImpl implements CompanyService {
     }
 
     @Override
-    public CompanyDTO.ListResponse listCompanies() {
+    public CompanyDTO.ListCompanyResponse listCompanies() {
         var list = companyRepo.findByIsDeletedFalse().stream()
-                .map(c -> new CompanyDTO.ListItem(
+                .map(c -> new CompanyDTO.ListCompanyItem(
                         c.getId(),
                         c.getName(),
                         c.getTaxCode(),
                         c.getIndustry()
                 ))
                 .collect(Collectors.toList());
-        return new CompanyDTO.ListResponse(list);
+        return new CompanyDTO.ListCompanyResponse(list);
     }
 
 
     /*--------- Helper copy fields ----------*/
-    private static void copyCreateFields(CompanyDTO.CreateRequest src, CompanyEntity dst) {
+    private static void copyCreateFields(CompanyDTO.CreateCompanyRequest src, CompanyEntity dst) {
         dst.setName(src.name());
         dst.setTaxCode(src.taxCode());
         dst.setAddress(src.address());
@@ -142,7 +142,7 @@ public class CompanyServiceImpl implements CompanyService {
         dst.setWebsite(src.website());
     }
 
-    private static void copyUpdateFields(CompanyDTO.UpdateRequest src, CompanyEntity dst) {
+    private static void copyUpdateFields(CompanyDTO.UpdateCompanyRequest src, CompanyEntity dst) {
         dst.setName(src.name());
         dst.setTaxCode(src.taxCode());
         dst.setAddress(src.address());

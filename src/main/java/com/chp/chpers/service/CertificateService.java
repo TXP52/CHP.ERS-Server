@@ -1,15 +1,29 @@
 package com.chp.chpers.service;
 
 import com.chp.chpers.dto.CertificateDTO;
-import com.fasterxml.jackson.databind.JsonNode;
-
-import java.util.List;
+import com.chp.chpers.model.PaginatedResponse;
 
 public interface CertificateService {
-    Integer createCertificate(CertificateDTO.CreateRequest dto);
-    void updateCertificate(Integer id, CertificateDTO.UpdateRequest dto);
+    Integer createCertificate(CertificateDTO.CreateCertificateRequest dto);
+    void updateCertificate(Integer id, CertificateDTO.UpdateCertificateRequest dto);
     void deleteCertificate(Integer id);
-    CertificateDTO.Detail getCertificateDetail(Integer id);
-    CertificateDTO.ListResponse listCertificatesByUserSkill(Integer userSkillId);
-    CertificateDTO.ListResponse listCertificatesByUser(Integer userId);
+    CertificateDTO.CertificateDetail getCertificateDetail(Integer id);
+
+    // List theo userSkillId (phân trang/sort)
+    PaginatedResponse<CertificateDTO.CertificateListItem> listCertificatesByUserSkill(
+            Integer userSkillId,
+            String sortBy,
+            String sortDir,
+            int page,
+            int size
+    );
+
+    // List theo userId (bất kể userSkill) (phân trang/sort)
+    PaginatedResponse<CertificateDTO.CertificateListItem> listCertificatesByUser(
+            Integer userId,
+            String sortBy,
+            String sortDir,
+            int page,
+            int size
+    );
 }

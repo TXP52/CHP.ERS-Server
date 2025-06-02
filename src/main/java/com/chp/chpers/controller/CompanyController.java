@@ -23,7 +23,7 @@ public class CompanyController {
     @PostMapping
     @Operation(summary = "Tạo mới công ty")
     public ResponseEntity<APIResponse<Integer>> createCompany(
-            @Valid @RequestBody CompanyDTO.CreateRequest req) {
+            @Valid @RequestBody CompanyDTO.CreateCompanyRequest req) {
 
         Integer id = companyService.createCompany(req);
         APIResponse<Integer> resp = new APIResponse<>();
@@ -38,7 +38,7 @@ public class CompanyController {
     @Operation(summary = "Cập nhật công ty")
     public ResponseEntity<APIResponse<Void>> updateCompany(
             @PathVariable Integer id,
-            @Valid @RequestBody CompanyDTO.UpdateRequest req) {
+            @Valid @RequestBody CompanyDTO.UpdateCompanyRequest req) {
 
         companyService.updateCompany(id, req);
         APIResponse<Void> resp = new APIResponse<>();
@@ -61,16 +61,16 @@ public class CompanyController {
     /*---------- 4. Chi tiết công ty ----------*/
     @GetMapping("/{id}")
     @Operation(summary = "Chi tiết công ty")
-    public ResponseEntity<APIResponse<CompanyDTO.Detail>> getCompanyDetail(@PathVariable Integer id) {
-        CompanyDTO.Detail detail = companyService.getCompanyDetail(id);
+    public ResponseEntity<APIResponse<CompanyDTO.CompanyDetail>> getCompanyDetail(@PathVariable Integer id) {
+        CompanyDTO.CompanyDetail detail = companyService.getCompanyDetail(id);
         return APIResponse.build(detail);
     }
 
     /*---------- 5. Danh sách công ty ----------*/
     @GetMapping
     @Operation(summary = "Danh sách công ty chưa xóa")
-    public ResponseEntity<APIResponse<CompanyDTO.ListResponse>> listCompanies() {
-        CompanyDTO.ListResponse list = companyService.listCompanies();
+    public ResponseEntity<APIResponse<CompanyDTO.ListCompanyResponse>> listCompanies() {
+        CompanyDTO.ListCompanyResponse list = companyService.listCompanies();
         return APIResponse.build(list);
     }
 

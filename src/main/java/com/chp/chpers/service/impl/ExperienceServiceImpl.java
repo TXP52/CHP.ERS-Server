@@ -5,11 +5,16 @@ import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.ExperienceDTO;
 import com.chp.chpers.entity.ExperienceEntity;
 import com.chp.chpers.entity.UserSkillEntity;
+import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.ExperienceRepository;
 import com.chp.chpers.repository.UserSkillRepository;
 import com.chp.chpers.service.ExperienceService;
 import com.chp.chpers.util.CommonUtils;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -23,7 +28,8 @@ public class ExperienceServiceImpl implements ExperienceService {
     private final UserSkillRepository userSkillRepo;
 
     @Override
-    public Integer createExperience(ExperienceDTO.CreateRequest dto) {
+    @Transactional
+    public Integer createExperience(ExperienceDTO.CreateExperienceRequest dto) {
         UserSkillEntity us = null;
         if (dto.userSkillId() != null) {
             us = userSkillRepo.findById(dto.userSkillId())
@@ -37,12 +43,19 @@ public class ExperienceServiceImpl implements ExperienceService {
                 .userSkill(us)
                 .companyName(dto.companyName())
                 .roleTitle(dto.roleTitle())
+                .contactPerson(dto.contactPerson())
+                .contactEmail(dto.contactEmail())
+                .contactPhone(dto.contactPhone())
                 .startDate(dto.startDate())
                 .endDate(dto.endDate())
                 .description(dto.description())
                 .createdAt(LocalDateTime.now())
+                .createdBy(CommonUtils.getCurrentUserName())
                 .updatedAt(LocalDateTime.now())
                 .updatedBy(CommonUtils.getCurrentUserName())
+                .isDeleted(false)
+                .version(1)
+                .history(CommonUtils.MAPPER.createArrayNode())
                 .build();
 
         experienceRepo.save(exp);
@@ -50,13 +63,20 @@ public class ExperienceServiceImpl implements ExperienceService {
     }
 
     @Override
-    public void updateExperience(Integer id, ExperienceDTO.UpdateRequest dto) {
+    @Transactional
+    public void updateExperience(Integer id, ExperienceDTO.UpdateExperienceRequest dto) {
         ExperienceEntity exp = experienceRepo.findById(id)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy Experience ID " + id
                 ));
 
+        // 1. Snapshot cũ
+        ObjectNode snap = CommonUtils.toExperienceSnapshot(exp);
+        ArrayNode newHistory = CommonUtils.appendHistory(exp.getHistory(), snap);
+        exp.setHistory(newHistory);
+
+        // 2. Cập nhật
         if (dto.userSkillId() != null) {
             UserSkillEntity us = userSkillRepo.findById(dto.userSkillId())
                     .orElseThrow(() -> new APIException(
@@ -70,6 +90,9 @@ public class ExperienceServiceImpl implements ExperienceService {
 
         exp.setCompanyName(dto.companyName());
         exp.setRoleTitle(dto.roleTitle());
+        exp.setContactPerson(dto.contactPerson());
+        exp.setContactEmail(dto.contactEmail());
+        exp.setContactPhone(dto.contactPhone());
         exp.setStartDate(dto.startDate());
         exp.setEndDate(dto.endDate());
         exp.setDescription(dto.description());
@@ -80,75 +103,120 @@ public class ExperienceServiceImpl implements ExperienceService {
     }
 
     @Override
+    @Transactional
     public void deleteExperience(Integer id) {
         ExperienceEntity exp = experienceRepo.findById(id)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy Experience ID " + id
                 ));
-        experienceRepo.delete(exp);
+        exp.setIsDeleted(true);
+        exp.setUpdatedAt(LocalDateTime.now());
+        exp.setUpdatedBy(CommonUtils.getCurrentUserName());
+        experienceRepo.save(exp);
     }
 
     @Override
-    public ExperienceDTO.Detail getExperienceDetail(Integer id) {
+    public ExperienceDTO.ExperienceDetail getExperienceDetail(Integer id) {
         ExperienceEntity exp = experienceRepo.findById(id)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy Experience ID " + id
                 ));
 
-        Integer userId = null;
-        Integer skillId = null;
+        Integer userId = null, skillId = null;
         if (exp.getUserSkill() != null) {
             userId = exp.getUserSkill().getUser().getId();
             skillId = exp.getUserSkill().getSkill().getId();
         }
 
-        return new ExperienceDTO.Detail(
-                exp.getId(),
-                exp.getUserSkill() != null ? exp.getUserSkill().getId() : null,
-                userId,
-                skillId,
-                exp.getCompanyName(),
-                exp.getRoleTitle(),
-                exp.getStartDate(),
-                exp.getEndDate(),
-                exp.getDescription()
-        );
+        return ExperienceDTO.ExperienceDetail.builder()
+                .id(exp.getId())
+                .userSkillId(exp.getUserSkill() != null ? exp.getUserSkill().getId() : null)
+                .userId(userId)
+                .skillId(skillId)
+                .companyName(exp.getCompanyName())
+                .roleTitle(exp.getRoleTitle())
+                .contactPerson(exp.getContactPerson())
+                .contactEmail(exp.getContactEmail())
+                .contactPhone(exp.getContactPhone())
+                .startDate(exp.getStartDate())
+                .endDate(exp.getEndDate())
+                .description(exp.getDescription())
+                .createdAt(exp.getCreatedAt())
+                .createdBy(exp.getCreatedBy())
+                .updatedAt(exp.getUpdatedAt())
+                .updatedBy(exp.getUpdatedBy())
+                .build();
     }
 
     @Override
-    public ExperienceDTO.ListResponse listExperiencesByUserSkill(Integer userSkillId) {
-        // Kiểm tra userSkill tồn tại
+    public PaginatedResponse<ExperienceDTO.ExperienceListItem> listExperiencesByUserSkill(
+            Integer userSkillId, String sortBy, String sortDir, int page, int size) {
+
         userSkillRepo.findById(userSkillId)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy UserSkill ID " + userSkillId
                 ));
 
-        var list = experienceRepo.findByUserSkill_Id(userSkillId).stream()
-                .map(e -> new ExperienceDTO.ListItem(
-                        e.getId(),
-                        e.getCompanyName(),
-                        e.getRoleTitle(),
-                        e.getStartDate(),
-                        e.getEndDate()
-                ))
+        Sort sort = Sort.by(sortBy == null || sortBy.isBlank() ? "startDate" : sortBy);
+        sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
+
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        Page<ExperienceEntity> pageData = experienceRepo
+                .findByUserSkill_IdAndIsDeletedFalse(userSkillId, pageable);
+
+        var items = pageData.getContent().stream()
+                .map(e -> ExperienceDTO.ExperienceListItem.builder()
+                        .id(e.getId())
+                        .companyName(e.getCompanyName())
+                        .roleTitle(e.getRoleTitle())
+                        .startDate(e.getStartDate())
+                        .endDate(e.getEndDate())
+                        .isDeleted(e.getIsDeleted())
+                        .build())
                 .collect(Collectors.toList());
-        return new ExperienceDTO.ListResponse(list);
+
+        return PaginatedResponse.<ExperienceDTO.ExperienceListItem>builder()
+                .data(items)
+                .currentPage(pageData.getNumber())
+                .pageSize(pageData.getSize())
+                .totalItems(pageData.getTotalElements())
+                .totalPages(pageData.getTotalPages())
+                .build();
     }
 
     @Override
-    public ExperienceDTO.ListResponse listExperiencesByUser(Integer userId) {
-        var list = experienceRepo.findByUserSkill_User_Id(userId).stream()
-                .map(e -> new ExperienceDTO.ListItem(
-                        e.getId(),
-                        e.getCompanyName(),
-                        e.getRoleTitle(),
-                        e.getStartDate(),
-                        e.getEndDate()
-                ))
+    public PaginatedResponse<ExperienceDTO.ExperienceListItem> listExperiencesByUser(
+            Integer userId, String sortBy, String sortDir, int page, int size) {
+
+        Sort sort = Sort.by(sortBy == null || sortBy.isBlank() ? "startDate" : sortBy);
+        sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
+
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        Page<ExperienceEntity> pageData = experienceRepo
+                .findByUserSkill_User_IdAndIsDeletedFalse(userId, pageable);
+
+        var items = pageData.getContent().stream()
+                .map(e -> ExperienceDTO.ExperienceListItem.builder()
+                        .id(e.getId())
+                        .companyName(e.getCompanyName())
+                        .roleTitle(e.getRoleTitle())
+                        .startDate(e.getStartDate())
+                        .endDate(e.getEndDate())
+                        .isDeleted(e.getIsDeleted())
+                        .build())
                 .collect(Collectors.toList());
-        return new ExperienceDTO.ListResponse(list);
+
+        return PaginatedResponse.<ExperienceDTO.ExperienceListItem>builder()
+                .data(items)
+                .currentPage(pageData.getNumber())
+                .pageSize(pageData.getSize())
+                .totalItems(pageData.getTotalElements())
+                .totalPages(pageData.getTotalPages())
+                .build();
     }
 }

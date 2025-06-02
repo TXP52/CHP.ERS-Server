@@ -27,7 +27,7 @@ public class DepartmentServiceImpl implements DepartmentService {
 
     @Transactional
     @Override
-    public Integer createDepartment(DepartmentDTO.CreateRequest dto) {
+    public Integer createDepartment(DepartmentDTO.CreateDepartmentRequest dto) {
         UserEntity head = userRepo.findById(dto.departmentHeadId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy departmentHeadId: " + dto.departmentHeadId()));
@@ -46,7 +46,7 @@ public class DepartmentServiceImpl implements DepartmentService {
 
     @Transactional
     @Override
-    public void updateDepartment(Integer id, DepartmentDTO.UpdateRequest dto) {
+    public void updateDepartment(Integer id, DepartmentDTO.UpdateDepartmentRequest dto) {
         DepartmentEntity dept = deptRepo.findByIdAndIsDeletedFalse(id);
         if (dept == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
@@ -86,7 +86,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
 
     @Override
-    public DepartmentDTO.Detail getDepartmentDetail(Integer id) {
+    public DepartmentDTO.DepartmentDetail getDepartmentDetail(Integer id) {
         DepartmentEntity dept = deptRepo.findByIdAndIsDeletedFalse(id);
         if (dept == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
@@ -97,7 +97,7 @@ public class DepartmentServiceImpl implements DepartmentService {
             headFullName = dept.getDepartmentHead().getUserInfo().getFirstName()
                     + " " + dept.getDepartmentHead().getUserInfo().getLastName();
         }
-        return new DepartmentDTO.Detail(
+        return new DepartmentDTO.DepartmentDetail(
                 dept.getId(),
                 dept.getDepartmentHead() != null ? dept.getDepartmentHead().getId() : null,
                 headFullName,
@@ -109,27 +109,27 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
 
     @Override
-    public DepartmentDTO.ListResponse listDepartments() {
+    public DepartmentDTO.DepartmentListResponse listDepartments() {
         var list = deptRepo.findByIsDeletedFalse().stream()
-                .map(d -> new DepartmentDTO.ListItem(
+                .map(d -> new DepartmentDTO.DepartmentListItem(
                         d.getId(),
                         d.getDepartmentCode(),
                         d.getName()
                 ))
                 .collect(Collectors.toList());
-        return new DepartmentDTO.ListResponse(list);
+        return new DepartmentDTO.DepartmentListResponse(list);
     }
 
 
     /*--------- Helper copy fields ----------*/
-    private static void copyCreateFields(DepartmentDTO.CreateRequest src, DepartmentEntity dst) {
+    private static void copyCreateFields(DepartmentDTO.CreateDepartmentRequest src, DepartmentEntity dst) {
         dst.setDepartmentCode(src.departmentCode());
         dst.setName(src.name());
         dst.setDescription(src.description());
         dst.setEstablishedDate(src.establishedDate());
     }
 
-    private static void copyUpdateFields(DepartmentDTO.UpdateRequest src, DepartmentEntity dst) {
+    private static void copyUpdateFields(DepartmentDTO.UpdateDepartmentRequest src, DepartmentEntity dst) {
         dst.setDepartmentCode(src.departmentCode());
         dst.setName(src.name());
         dst.setDescription(src.description());

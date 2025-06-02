@@ -1,14 +1,29 @@
 package com.chp.chpers.service;
 
 import com.chp.chpers.dto.ExperienceDTO;
-
-import java.util.List;
+import com.chp.chpers.model.PaginatedResponse;
 
 public interface ExperienceService {
-    Integer createExperience(ExperienceDTO.CreateRequest dto);
-    void updateExperience(Integer id, ExperienceDTO.UpdateRequest dto);
+    Integer createExperience(ExperienceDTO.CreateExperienceRequest dto);
+    void updateExperience(Integer id, ExperienceDTO.UpdateExperienceRequest dto);
     void deleteExperience(Integer id);
-    ExperienceDTO.Detail getExperienceDetail(Integer id);
-    ExperienceDTO.ListResponse listExperiencesByUserSkill(Integer userSkillId);
-    ExperienceDTO.ListResponse listExperiencesByUser(Integer userId);
+    ExperienceDTO.ExperienceDetail getExperienceDetail(Integer id);
+
+    // List theo userSkill
+    PaginatedResponse<ExperienceDTO.ExperienceListItem> listExperiencesByUserSkill(
+            Integer userSkillId,
+            String sortBy,
+            String sortDir,
+            int page,
+            int size
+    );
+
+    // List theo user
+    PaginatedResponse<ExperienceDTO.ExperienceListItem> listExperiencesByUser(
+            Integer userId,
+            String sortBy,
+            String sortDir,
+            int page,
+            int size
+    );
 }
