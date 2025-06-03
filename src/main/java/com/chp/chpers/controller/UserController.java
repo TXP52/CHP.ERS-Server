@@ -1,6 +1,7 @@
 package com.chp.chpers.controller;
 
 import com.chp.chpers.common.dto.APIResponse;
+import com.chp.chpers.config.security.authz.annotations.resources.UserPermissions;
 import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.dto.UsersDTO.UserDTO;
 import com.chp.chpers.dto.UsersDTO.UserListDTO;
@@ -25,6 +26,7 @@ public class UserController {
     // 1. Lấy chi tiết thông tin người dùng, bao gồm user, userInfo, hợp đồng, vai trò, phòng ban, công ty
     @GetMapping("/{userId}")
     @Operation(summary = "Lấy thông tin chi tiết của người dùng")
+    @UserPermissions.CanRead
     public ResponseEntity<APIResponse<UserDTO>> getUserDetail(@PathVariable Integer userId) {
         UserDTO userDetail = userService.getUserDetail(userId);
         return APIResponse.build(userDetail);
@@ -40,6 +42,7 @@ public class UserController {
     // 2. Lấy danh sách người dùng với filter, sort, search theo role, company, department
     @GetMapping("/list")
     @Operation(summary = "Danh sách người dùng với filter, sort, search")
+    @UserPermissions.CanRead
     public ResponseEntity<APIResponse<PaginatedResponse<UserListDTO>>> getUserList(
             @RequestParam(name = "role", required = false) String role,
             @RequestParam(name = "department", required = false) String department,
@@ -56,6 +59,7 @@ public class UserController {
     // 3. Cập nhật thông tin người dùng (user và userInfo)
     @PutMapping("/{userId}")
     @Operation(summary = "Cập nhật thông tin người dùng")
+    @UserPermissions.CanUpdate
     public ResponseEntity<APIResponse<String>> updateUser(
             @PathVariable Integer userId,
             @Valid @RequestBody UsersDTO.UserInfoDTO userDTO

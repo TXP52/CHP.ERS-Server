@@ -186,6 +186,7 @@ public class AuthzController {
 
     @GetMapping("/users/{userId}/resources")
     @Operation(summary = "Lấy danh sách resource, permission và các role của người dùng")
+    @UserPermissions.CanRead
     public ResponseEntity<APIResponse<ResourceWithPermissionDto>> getResourcesByUser(
             @PathVariable Integer userId) {
 
