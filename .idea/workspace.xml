@@ -4,9 +4,14 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: add user profile retrieval endpoint; implement method to get current user's details">
-      <change beforePath="$PROJECT_DIR$/.idea/shelf/Uncommitted_changes_before_Checkout_at_5_27_2025_10_57_AM_[Changes]/shelved.patch" beforeDir="false" />
+    <list default="true" id="19e0cd7e-aeb6-417c-b895-a5f29595d7e3" name="Changes" comment="feat: enhance Skill, UserSkill, Certificate, and Experience management; add pagination, sorting, and filtering capabilities">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/AuditController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/controller/AuditController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/RoleEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/entity/RoleEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/AuditService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/AuditService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuditServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuditServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthzServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuthzServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/chp/chpers/util/CommonUtils.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/chp/chpers/util/CommonUtils.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -32,7 +37,7 @@
   <component name="Git.Settings">
     <option name="RECENT_BRANCH_BY_REPOSITORY">
       <map>
-        <entry key="$PROJECT_DIR$" value="thanhdq" />
+        <entry key="$PROJECT_DIR$" value="deploy_ver01" />
       </map>
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
@@ -48,16 +53,6 @@
   &quot;selectedUrlAndAccountId&quot;: {
     &quot;url&quot;: &quot;https://github.com/CHP-CDC/CHP-ERS.Server.git&quot;,
     &quot;accountId&quot;: &quot;506bd82e-2214-4a30-83d9-d9c60afeea6b&quot;
-  },
-  &quot;recentNewPullRequestHead&quot;: {
-    &quot;server&quot;: {
-      &quot;useHttp&quot;: false,
-      &quot;host&quot;: &quot;github.com&quot;,
-      &quot;port&quot;: null,
-      &quot;suffix&quot;: null
-    },
-    &quot;owner&quot;: &quot;CHP-CDC&quot;,
-    &quot;repository&quot;: &quot;CHP-ERS.Server&quot;
   }
 }</component>
   <component name="HighlightingSettingsPerFile">
@@ -101,6 +96,7 @@
     &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
     &quot;Spring Boot.ChpErsApplication.executor&quot;: &quot;Debug&quot;,
     &quot;git-widget-placeholder&quot;: &quot;thanhdq&quot;,
+
     &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
     &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
     &quot;last_opened_file_path&quot;: &quot;D:/CHP-ERS/CHP-ERS.Server/src/main/resources&quot;,
@@ -198,9 +194,31 @@
       <workItem from="1748708077477" duration="5155000" />
       <workItem from="1748713295052" duration="4275000" />
       <workItem from="1748745545085" duration="9187000" />
-      <workItem from="1748843990523" duration="10857000" />
-      <workItem from="1748856739415" duration="3834000" />
-      <workItem from="1748923168974" duration="294000" />
+      <workItem from="1748843990523" duration="7570000" />
+    </task>
+    <task id="LOCAL-00007" summary="feat: implement Google OAuth2 login integration&#10;&#10;Added Google OAuth2 configuration in application.properties and created GoogleOAuth2UserService for OAuth2 user management. Updated SecurityConfig to support OAuth2 login and introduced JwtSuccessHandler for token handling upon successful authentication.">
+      <option name="closed" value="true" />
+      <created>1748251569880</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1748251569880</updated>
+    </task>
+    <task id="LOCAL-00008" summary="feat: implement Google OAuth2 login integration&#10;&#10;Added Google OAuth2 configuration in application.properties, created GoogleOAuth2UserService for user management, and updated SecurityConfig to support OAuth2 login. Introduced JwtSuccessHandler for token handling upon successful authentication. Added a new endpoint for Google login in AuthController.">
+      <option name="closed" value="true" />
+      <created>1748252611724</created>
+      <option name="number" value="00008" />
+      <option name="presentableId" value="LOCAL-00008" />
+      <option name="project" value="LOCAL" />
+      <updated>1748252611724</updated>
+    </task>
+    <task id="LOCAL-00009" summary="feat: add Google login endpoint and update OAuth2 configuration&#10;&#10;- Introduced a new endpoint for Google login in AuthController.&#10;- Updated SecurityConfig to permit access to the new Google login endpoint.&#10;- Adjusted redirect URI in application.properties for local development.">
+      <option name="closed" value="true" />
+      <created>1748253362620</created>
+      <option name="number" value="00009" />
+      <option name="presentableId" value="LOCAL-00009" />
+      <option name="project" value="LOCAL" />
+      <updated>1748253362620</updated>
     </task>
     <task id="LOCAL-00010" summary="feat: add Google login functionality and refactor user management&#10;&#10;- Introduced a new endpoint for Google login in AuthController.&#10;- Updated SecurityConfig to permit access to the new Google login endpoint.&#10;- Implemented JwtSuccessHandler to manage token generation and user creation.&#10;- Refactored UserEntity to use UserStatusEnum for user status management.&#10;- Adjusted application.properties for local development redirect URI.">
       <option name="closed" value="true" />
@@ -570,31 +588,7 @@
       <option name="project" value="LOCAL" />
       <updated>1748852034200</updated>
     </task>
-    <task id="LOCAL-00056" summary="feat: enhance Audit service; add history retrieval methods for Skill, UserSkill, Certificate, and Experience">
-      <option name="closed" value="true" />
-      <created>1748853751338</created>
-      <option name="number" value="00056" />
-      <option name="presentableId" value="LOCAL-00056" />
-      <option name="project" value="LOCAL" />
-      <updated>1748853751338</updated>
-    </task>
-    <task id="LOCAL-00057" summary="fix: update DTO and service method names for Company, Contract, Department, Skill, UserSkill, Experience, and Certificate; enhance consistency and clarity">
-      <option name="closed" value="true" />
-      <created>1748856568718</created>
-      <option name="number" value="00057" />
-      <option name="presentableId" value="LOCAL-00057" />
-      <option name="project" value="LOCAL" />
-      <updated>1748856568718</updated>
-    </task>
-    <task id="LOCAL-00058" summary="feat: add user profile retrieval endpoint; implement method to get current user's details">
-      <option name="closed" value="true" />
-      <created>1748859586812</created>
-      <option name="number" value="00058" />
-      <option name="presentableId" value="LOCAL-00058" />
-      <option name="project" value="LOCAL" />
-      <updated>1748859586813</updated>
-    </task>
-    <option name="localTasksCounter" value="59" />
+    <option name="localTasksCounter" value="56" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -612,6 +606,9 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
+    <MESSAGE value="feat: implement Google login functionality; add Google ID token verification and user management" />
+    <MESSAGE value="chore: update introspection state number and grants in metadata files; clean up workspace configuration" />
+    <MESSAGE value="feat: add resource and permission management; implement PermissionBootstrap for initial data setup" />
     <MESSAGE value="feat: add endpoint to retrieve resources by role; implement getResourcesByRole method in AuthzService" />
     <MESSAGE value="feat: add user resource retrieval; implement getResourcesByUser method in AuthzService and update related DTOs" />
     <MESSAGE value="feat: add user management functionality; implement UserController, UserService, and related DTOs for user details and listing" />
@@ -634,12 +631,18 @@
     <MESSAGE value="feat: update workspace configuration; add new entity classes for Skill, UserSkill, Experience, and Certificate; rename repository interfaces for consistency" />
     <MESSAGE value="feat: add new entity classes for Certificate, Experience, Skill, and UserSkill; implement BASE corresponding service and controller layers" />
     <MESSAGE value="feat: enhance Skill, UserSkill, Certificate, and Experience management; add pagination, sorting, and filtering capabilities" />
-    <MESSAGE value="feat: enhance Audit service; add history retrieval methods for Skill, UserSkill, Certificate, and Experience" />
-    <MESSAGE value="fix: update DTO and service method names for Company, Contract, Department, Skill, UserSkill, Experience, and Certificate; enhance consistency and clarity" />
-    <MESSAGE value="feat: add user profile retrieval endpoint; implement method to get current user's details" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat: add user profile retrieval endpoint; implement method to get current user's details" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: enhance Skill, UserSkill, Certificate, and Experience management; add pagination, sorting, and filtering capabilities" />
   </component>
   <component name="XDebuggerManager">
+    <breakpoint-manager>
+      <breakpoints>
+        <line-breakpoint enabled="true" type="java-line">
+          <url>file://$PROJECT_DIR$/src/main/java/com/chp/chpers/service/impl/AuditServiceImpl.java</url>
+          <line>286</line>
+          <option name="timeStamp" value="1" />
+        </line-breakpoint>
+      </breakpoints>
+    </breakpoint-manager>
     <pin-to-top-manager>
       <pinned-members>
         <PinnedItemInfo parentTag="com.chp.chpers.entity.PermissionEntity" memberName="resource" />

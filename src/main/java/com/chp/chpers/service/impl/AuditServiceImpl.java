@@ -163,6 +163,11 @@ public class AuditServiceImpl implements AuditService {
                     PermissionEntity p = up.getPermission();
                     // resource code
                     String resourceCode = p.getResource().getCode();
+
+                    // resource description (có thể null nếu không có mô tả)
+                    String resourceDescription = p.getResource().getDescription() != null
+                            ? p.getResource().getDescription()
+                            : "<No Resource Description>";
                     // operation name
                     String operationName = p.getOperation().name();
                     // mô tả quyền
@@ -179,6 +184,7 @@ public class AuditServiceImpl implements AuditService {
 
                     return new AuthzDTO.PermissionForUserDto(
                             resourceCode,
+                            resourceDescription,
                             operationName,
                             expirationDate,
                             createdBy,
@@ -274,6 +280,16 @@ public class AuditServiceImpl implements AuditService {
                 ));
         JsonNode hist = e.getHistory();
         return hist != null ? hist : CommonUtils.MAPPER.createArrayNode();
+    }
+
+    @Override
+    public JsonNode getRoleLog(Integer id) {
+        RoleEntity role = roleRepo.findById(id)
+                .orElseThrow(() -> new APIException(
+                        ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy Role ID " + id
+                ));
+        return role.getHistory() != null ? role.getHistory() : CommonUtils.MAPPER.createArrayNode();
     }
 
 

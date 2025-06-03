@@ -13,6 +13,8 @@ import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.*;
 import com.chp.chpers.service.AuthzService;
 import com.chp.chpers.util.CommonUtils;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -131,6 +133,9 @@ public class AuthzServiceImpl implements AuthzService {
         RoleEntity role = new RoleEntity();
         role.setName(req.name());
         role.setDescription(req.description());
+        role.setCreatedAt(LocalDateTime.now());
+        role.setCreatedBy(CommonUtils.getCurrentUserName());
+        role.setIsDeleted(false);
 
         return toDto(roleRepo.save(role));
     }
@@ -143,7 +148,15 @@ public class AuthzServiceImpl implements AuthzService {
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy role ID " + req.id()));
 
+
+        role.setName(req.name());
         role.setDescription(req.description());
+        role.setUpdatedAt(LocalDateTime.now());
+        role.setUpdatedBy(CommonUtils.getCurrentUserName());
+        ObjectNode snap = CommonUtils.toRoleSnapshot(role);
+        ArrayNode newHistory = CommonUtils.appendHistory(role.getHistory(), snap);
+        role.setHistory(newHistory);
+
 
         return toDto(roleRepo.save(role));
     }
@@ -157,11 +170,17 @@ public class AuthzServiceImpl implements AuthzService {
         if (!role.getUsers().isEmpty())
             throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED,
                     "Role đang gán cho người dùng, không thể xoá");
-        role.setIsDeleted(true);
-        roleRepo.save(role);
+        if(role.getIsDeleted()) {
+            role.setIsDeleted(false);
+            roleRepo.save(role);
+            return;
+        }{
+                role.setIsDeleted(true);
+                roleRepo.save(role);
 
-        log.info("Đã xoá role {}", role.getName());
-    }
+                log.info("Đã xoá role {}", role.getName());
+            }
+        }
 
     @Override
     public RoleDto getRole(Integer id) {
@@ -596,6 +615,7 @@ public class AuthzServiceImpl implements AuthzService {
                                 Long createdAtMillis = CommonUtil.parseLocalDateTimeToLong(up.getCreatedAt());
                                 return new PermissionForUserDto(
                                         p.getResource().getCode(),   // resource code (chuỗi)
+                                        p.getResource().getDescription(), // resourceDescription (chuỗi)
                                         p.getOperation().name(),     // operation (chuỗi)
                                         expirationMillis,            // expirationDate (Long, có thể null)
                                         up.getCreatedBy(),            // createdBy (String)

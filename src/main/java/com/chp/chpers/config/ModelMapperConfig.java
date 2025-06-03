@@ -60,7 +60,10 @@ public class ModelMapperConfig {
             return new AuthzDTO.RoleDtoForList(
                     src.getId(),
                     src.getName(),
-                    src.getDescription()
+                    src.getDescription(),
+                    src.getCreatedAt(),
+                    src.getCreatedBy(),
+                    src.getIsDeleted() != null && src.getIsDeleted() // Chuyển đổi Boolean sang boolean
             );
         };
         mm.typeMap(RoleEntity.class, AuthzDTO.RoleDtoForList.class)
