@@ -97,7 +97,7 @@ public class AuthzController {
 
     @PostMapping("/users/roles")
     @Operation(summary = "Gán vai trò cho người dùng")
-    @UserPermissions.CanCreate
+    @RolePermisison.CanCreate
     public ResponseEntity<APIResponse<String>> assignRole(
             @Valid @RequestBody AssignRoleRequest request) {
         authzService.assignRole(request);
