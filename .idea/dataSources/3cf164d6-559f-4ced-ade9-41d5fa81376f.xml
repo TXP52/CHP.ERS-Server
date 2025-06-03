@@ -11,7 +11,7 @@
 5||-9223372036854775808|T|G
 5||16384|T|G
 5||16588|T|G</Grants>
-      <IntrospectionStateNumber>5605</IntrospectionStateNumber>
+      <IntrospectionStateNumber>5584</IntrospectionStateNumber>
       <ServerVersion>15.8</ServerVersion>
       <StartupTime>1748239450</StartupTime>
       <TimeZones>true ACDT
@@ -1461,7 +1461,7 @@ false posix/Zulu
 16638||10|U|G
 16638||16473|U|G
 16638||16384|U|O</Grants>
-      <IntrospectionStateNumber>5605</IntrospectionStateNumber>
+      <IntrospectionStateNumber>5584</IntrospectionStateNumber>
       <ObjectId>5</ObjectId>
       <OwnerName>postgres</OwnerName>
     </database>
@@ -5753,8 +5753,8 @@ log_statement=none</Config>
 50809||16471|w|G
 50809||16472|w|G
 50809||16473|w|G</Grants>
-      <IntrospectionStateNumber>5605</IntrospectionStateNumber>
-      <LastIntrospectionLocalTimestamp>2025-06-02.14:39:34</LastIntrospectionLocalTimestamp>
+      <IntrospectionStateNumber>5584</IntrospectionStateNumber>
+      <LastIntrospectionLocalTimestamp>2025-06-02.07:16:19</LastIntrospectionLocalTimestamp>
       <ObjectId>2200</ObjectId>
       <StateNumber>748</StateNumber>
       <OwnerName>pg_database_owner</OwnerName>
@@ -6002,7 +6002,7 @@ log_statement=none</Config>
     </table>
     <table id="319" parent="283" name="roles">
       <ObjectId>46106</ObjectId>
-      <StateNumber>5078</StateNumber>
+      <StateNumber>5677</StateNumber>
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>postgres</OwnerName>
     </table>
@@ -6967,9 +6967,9 @@ permission_id</ColNames>
     </column>
     <column id="462" parent="319" name="history">
       <Position>5</Position>
-      <StateNumber>5054</StateNumber>
-      <StoredType>varchar(255)|0s</StoredType>
-      <TypeId>1043</TypeId>
+      <StateNumber>5677</StateNumber>
+      <StoredType>jsonb|0s</StoredType>
+      <TypeId>3802</TypeId>
     </column>
     <column id="463" parent="319" name="is_deleted">
       <Position>6</Position>
@@ -7007,14 +7007,14 @@ permission_id</ColNames>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>46111</ObjectId>
       <Primary>1</Primary>
-      <StateNumber>5054</StateNumber>
+      <StateNumber>5677</StateNumber>
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
     </index>
     <index id="469" parent="319" name="ukofx66keruapi6vyqpv6f2or37">
       <ColNames>name</ColNames>
       <ObjectId>46147</ObjectId>
-      <StateNumber>5066</StateNumber>
+      <StateNumber>5677</StateNumber>
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
       <CollationNames>default</CollationNames>
