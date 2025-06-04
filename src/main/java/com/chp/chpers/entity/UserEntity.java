@@ -80,6 +80,13 @@ public class UserEntity {
     @OneToOne(mappedBy = "user", fetch = FetchType.LAZY)
     private UserInfoEntity userInfo;
 
+    // Trong UserEntity.java
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private Set<WorkExperienceEntity> workExperiences = new HashSet<>();
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private Set<ProjectParticipationEntity> projectParticipations = new HashSet<>();
+
     // User ↔ Role (Many-to-Many) - SỬA TÊN BẢNG
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
