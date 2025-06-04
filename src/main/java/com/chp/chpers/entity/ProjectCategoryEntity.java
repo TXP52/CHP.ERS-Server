@@ -6,37 +6,28 @@ import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "experiences")
+@Table(name = "project_cagegories")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class ExperienceEntity {
+public class ProjectCategoryEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_skill_id", nullable = true)
-    private UserSkillEntity userSkill;
+    @Column(name = "project_name", nullable = false, length = 200)
+    private String projectName;
 
-    @Column(name = "company_name", nullable = false, length = 200)
-    private String companyName;
+    @Column(name = "construction_level")
+    private Integer constructionLevel;
 
-    @Column(name = "role_title", nullable = false, length = 200)
-    private String roleTitle;
-
-    private String contactPerson;
-    private String contactEmail;
-    private String contactPhone;
-
-    private LocalDate startDate;
-    private LocalDate endDate;
+    @Column(name = "project_type", length = 100)
+    private String projectType;
 
     @Column(length = 500)
     private String description;

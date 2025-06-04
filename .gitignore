@@ -25,4 +25,6 @@ replay_pid*
 
 /target
 
-/.idea
+
+# Ignore JetBrains IDE settings
+.idea/

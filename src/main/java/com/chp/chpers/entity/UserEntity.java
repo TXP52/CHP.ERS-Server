@@ -6,6 +6,7 @@ import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.proxy.HibernateProxy;
 import org.hibernate.type.SqlTypes;
+import com.fasterxml.jackson.databind.JsonNode;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -62,7 +63,7 @@ public class UserEntity {
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "history", columnDefinition = "jsonb")
-    private String history;
+    private JsonNode history;
 
     @OneToMany(mappedBy = "director", fetch = FetchType.LAZY)
     private Set<CompanyEntity> directedCompanies = new HashSet<>();
@@ -78,6 +79,13 @@ public class UserEntity {
 
     @OneToOne(mappedBy = "user", fetch = FetchType.LAZY)
     private UserInfoEntity userInfo;
+
+    // Trong UserEntity.java
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private Set<WorkExperienceEntity> workExperiences = new HashSet<>();
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private Set<ProjectParticipationEntity> projectParticipations = new HashSet<>();
 
     // User ↔ Role (Many-to-Many) - SỬA TÊN BẢNG
     @ManyToMany(fetch = FetchType.LAZY)

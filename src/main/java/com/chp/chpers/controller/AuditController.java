@@ -108,6 +108,22 @@ public class AuditController {
         return APIResponse.build(history);
     }
 
+    @GetMapping("/work-experiences/{workExperienceId}/history")
+    @Operation(summary = "Lấy lịch sử thay đổi của một Kinh nghiệm làm việc")
+    public ResponseEntity<APIResponse<JsonNode>> getWorkExperienceHistory(
+            @PathVariable Integer workExperienceId) {
+        JsonNode history = auditService.getWorkExperienceHistory(workExperienceId);
+        return APIResponse.build(history); //
+    }
+
+    @GetMapping("/project-participations/{projectParticipationId}/history")
+    @Operation(summary = "Lấy lịch sử thay đổi của một Kinh nghiệm dự án")
+    public ResponseEntity<APIResponse<JsonNode>> getProjectParticipationHistory(
+            @PathVariable Integer projectParticipationId) {
+        JsonNode history = auditService.getProjectParticipationHistory(projectParticipationId);
+        return APIResponse.build(history); //
+    }
+
 
 
 }

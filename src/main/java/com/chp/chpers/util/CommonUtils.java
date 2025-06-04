@@ -1,18 +1,13 @@
 package com.chp.chpers.util;
 
-import com.chp.chpers.common.constant.ErrorEnum;
-import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.security.user.UserDetailsImpl;
 import com.chp.chpers.entity.*;
-import com.chp.chpers.model.CredentialPayload;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDateTime;
@@ -269,28 +264,6 @@ public class CommonUtils {
         return n; //
     }
 
-    /**
-     * Tạo snapshot JSON của ExperienceEntity (các field liên quan đến kinh nghiệm)
-     */
-    public static ObjectNode toExperienceSnapshot(ExperienceEntity e) {
-        ObjectNode n = MAPPER.createObjectNode();
-        if (e == null) return n;
-
-        // ID của UserSkill (nếu gắn vào)
-        n.put("userSkillId", e.getUserSkill() != null ? e.getUserSkill().getId() : null);
-        n.put("companyName", e.getCompanyName());
-        n.put("roleTitle", e.getRoleTitle());
-        n.put("contactPerson", e.getContactPerson() != null ? e.getContactPerson() : "");
-        n.put("contactEmail", e.getContactEmail() != null ? e.getContactEmail() : "");
-        n.put("contactPhone", e.getContactPhone() != null ? e.getContactPhone() : "");
-        n.put("startDate", e.getStartDate() != null ? e.getStartDate().toString() : null);
-        n.put("endDate", e.getEndDate() != null ? e.getEndDate().toString() : null);
-        n.put("description", e.getDescription() != null ? e.getDescription() : "");
-        n.put("updatedAt", e.getUpdatedAt() != null ? e.getUpdatedAt().toString() : null);
-        n.put("updatedBy", e.getUpdatedBy());
-        n.put("version", e.getVersion() != null ? e.getVersion() : 0);
-        return n;
-    }
 
 
 
