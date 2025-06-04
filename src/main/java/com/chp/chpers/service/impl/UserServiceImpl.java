@@ -37,27 +37,30 @@ public class UserServiceImpl implements UserService {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID " + userId));
 
+        UserInfoEntity info = user.getUserInfo();
+        UsersDTO.UserInfoDTO infoDto = new UsersDTO.UserInfoDTO(
+                info != null ? info.getFirstName() : null,
+                info != null ? info.getLastName() : null,
+                info != null ? info.getAddress() : null,
+                info != null ? info.getPhone() : null,
+                info != null ? info.getDateOfBirth() : null,
+                info != null ? info.getIdentification() : null,
+                info != null ? info.getIdentificationIssueDate() : null,
+                info != null ? info.getIdentificationIssuePlace() : null,
+                info != null ? info.getIdentificationExpiryDate() : null,
+                info != null ? info.getInsuranceId() : null,
+                info != null ? info.getTaxId() : null,
+                info != null ? info.getGender() : null,
+                info != null ? info.getUpdatedAt() : null,
+                info != null ? info.getUpdatedBy() : null
+        );
+
         return new UsersDTO.UserDTO(
                 user.getId(),
                 user.getUsername(),
                 user.getEmail(),
                 user.getRoles().stream().map(role -> new UsersDTO.RoleDTO(role.getName())).collect(Collectors.toSet()),
-                new UsersDTO.UserInfoDTO(
-                        user.getUserInfo().getFirstName(),
-                        user.getUserInfo().getLastName(),
-                        user.getUserInfo().getAddress(),
-                        user.getUserInfo().getPhone(),
-                        user.getUserInfo().getDateOfBirth(),
-                        user.getUserInfo().getIdentification(),
-                        user.getUserInfo().getIdentificationIssueDate(),
-                        user.getUserInfo().getIdentificationIssuePlace(),
-                        user.getUserInfo().getIdentificationExpiryDate(),
-                        user.getUserInfo().getInsuranceId(),
-                        user.getUserInfo().getTaxId(),
-                        user.getUserInfo().getGender(),
-                        user.getUserInfo().getUpdatedAt(),
-                        user.getUserInfo().getUpdatedBy()
-                )
+                infoDto
         );
     }
 
