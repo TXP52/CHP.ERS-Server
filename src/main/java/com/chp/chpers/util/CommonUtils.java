@@ -211,21 +211,62 @@ public class CommonUtils {
     /**
      * Tạo snapshot JSON của CertificateEntity (các field liên quan đến chứng chỉ)
      */
-    public static ObjectNode toCertificateSnapshot(CertificateEntity c) {
-        ObjectNode n = MAPPER.createObjectNode();
-        if (c == null) return n;
+    public static ObjectNode toCertificateSnapshot(CertificateEntity c) { //
+        ObjectNode n = MAPPER.createObjectNode(); //
+        if (c == null) return n; //
 
-        // ID của UserSkill (nếu có)
-        n.put("userSkillId", c.getUserSkill() != null ? c.getUserSkill().getId() : null);
-        n.put("certificateType", c.getCertificateType() != null ? c.getCertificateType().name() : null);
-        n.put("name", c.getName());
-        n.put("institution", c.getInstitution() != null ? c.getInstitution() : "");
-        n.put("issueDate", c.getIssueDate() != null ? c.getIssueDate().toString() : null);
-        n.put("expiryDate", c.getExpiryDate() != null ? c.getExpiryDate().toString() : null);
-        n.put("updatedAt", c.getUpdatedAt() != null ? c.getUpdatedAt().toString() : null);
-        n.put("updatedBy", c.getUpdatedBy());
-        n.put("version", c.getVersion() != null ? c.getVersion() : 0);
-        return n;
+        n.put("certificateId", c.getId()); // Thêm ID của chính Certificate
+        n.put("userId", c.getUser() != null ? c.getUser().getId() : null); //
+        if (c.getTemplate() != null) {
+            n.put("certificateTemplateId", c.getTemplate().getId()); //
+            n.put("certificateTemplateName", c.getTemplate().getName()); //
+        } else {
+            n.putNull("certificateTemplateId"); //
+            n.putNull("certificateTemplateName"); //
+        }
+
+        n.put("certificateType", c.getCertificateType() != null ? c.getCertificateType().name() : null); //
+        n.put("name", c.getName()); //
+        n.put("institution", c.getInstitution() != null ? c.getInstitution() : ""); //
+        n.put("issueDate", c.getIssueDate() != null ? c.getIssueDate().toString() : null); //
+        n.put("expiryDate", c.getExpiryDate() != null ? c.getExpiryDate().toString() : null); //
+
+        // Snapshot tags
+        if (c.getTags() != null && !c.getTags().isEmpty()) {
+            ArrayNode tagNodes = MAPPER.createArrayNode(); //
+            c.getTags().forEach(tag -> {
+                ObjectNode tagNode = MAPPER.createObjectNode(); //
+                tagNode.put("id", tag.getId());
+                tagNode.put("name", tag.getName());
+                tagNodes.add(tagNode);
+            });
+            n.set("tags", tagNodes); //
+        }
+
+        if (c.getValidatedUserSkills() != null && !c.getValidatedUserSkills().isEmpty()) {
+            ArrayNode validatedSkillNodes = MAPPER.createArrayNode(); //
+            c.getValidatedUserSkills().forEach(link -> {
+                if (link.getUserSkill() != null) {
+                    ObjectNode skillLinkNode = MAPPER.createObjectNode(); //
+                    skillLinkNode.put("userCertificateValidatesUserSkillId", link.getId());
+                    skillLinkNode.put("userSkillId", link.getUserSkill().getId());
+                    if (link.getUserSkill().getSkill() != null) {
+                        skillLinkNode.put("skillName", link.getUserSkill().getSkill().getName());
+                    }
+                    skillLinkNode.put("validationDescription", link.getValidationDescription());
+                    validatedSkillNodes.add(skillLinkNode);
+                }
+            });
+            n.set("validatedUserSkills", validatedSkillNodes); //
+        }
+
+        n.put("createdAt", c.getCreatedAt() != null ? c.getCreatedAt().toString() : null);
+        n.put("createdBy", c.getCreatedBy());
+        n.put("updatedAt", c.getUpdatedAt() != null ? c.getUpdatedAt().toString() : null); //
+        n.put("updatedBy", c.getUpdatedBy()); //
+        n.put("version", c.getVersion() != null ? c.getVersion() : 0); //
+        n.put("isDeleted", Boolean.TRUE.equals(c.getIsDeleted())); //
+        return n; //
     }
 
     /**
