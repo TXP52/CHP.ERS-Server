@@ -10,26 +10,20 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "experiences")
+@Table(name = "conpanies_categories")
+
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class ExperienceEntity {
+public class CompanyCategoryEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_skill_id", nullable = true)
-    private UserSkillEntity userSkill;
-
     @Column(name = "company_name", nullable = false, length = 200)
     private String companyName;
-
-    @Column(name = "role_title", nullable = false, length = 200)
-    private String roleTitle;
 
     private String contactPerson;
     private String contactEmail;
@@ -38,8 +32,6 @@ public class ExperienceEntity {
     private LocalDate startDate;
     private LocalDate endDate;
 
-    @Column(length = 500)
-    private String description;
 
     private LocalDateTime createdAt;
     private String createdBy;

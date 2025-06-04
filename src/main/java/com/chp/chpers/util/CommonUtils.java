@@ -1,18 +1,13 @@
 package com.chp.chpers.util;
 
-import com.chp.chpers.common.constant.ErrorEnum;
-import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.security.user.UserDetailsImpl;
 import com.chp.chpers.entity.*;
-import com.chp.chpers.model.CredentialPayload;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDateTime;
@@ -228,51 +223,6 @@ public class CommonUtils {
         return n;
     }
 
-    /**
-     * Tạo snapshot JSON của ExperienceEntity (các field liên quan đến kinh nghiệm)
-     */
-    public static ObjectNode toExperienceSnapshot(ExperienceEntity e) {
-        ObjectNode n = MAPPER.createObjectNode();
-        if (e == null) return n;
-
-        // ID của UserSkill (nếu gắn vào)
-        n.put("userSkillId", e.getUserSkill() != null ? e.getUserSkill().getId() : null);
-        n.put("companyName", e.getCompanyName());
-        n.put("roleTitle", e.getRoleTitle());
-        n.put("contactPerson", e.getContactPerson() != null ? e.getContactPerson() : "");
-        n.put("contactEmail", e.getContactEmail() != null ? e.getContactEmail() : "");
-        n.put("contactPhone", e.getContactPhone() != null ? e.getContactPhone() : "");
-        n.put("startDate", e.getStartDate() != null ? e.getStartDate().toString() : null);
-        n.put("endDate", e.getEndDate() != null ? e.getEndDate().toString() : null);
-        n.put("description", e.getDescription() != null ? e.getDescription() : "");
-        n.put("updatedAt", e.getUpdatedAt() != null ? e.getUpdatedAt().toString() : null);
-        n.put("updatedBy", e.getUpdatedBy());
-        n.put("version", e.getVersion() != null ? e.getVersion() : 0);
-        return n;
-    }
-
-    /**
-     * Tạo snapshot JSON của PastProjectEntity (các field liên quan đến dự án cũ)
-     */
-    public static ObjectNode toPastProjectSnapshot(PastProjectEntity p) {
-        ObjectNode n = MAPPER.createObjectNode();
-        if (p == null) return n;
-
-        n.put("userId", p.getUser() != null ? p.getUser().getId() : null);
-        n.put("experienceId", p.getExperience() != null ? p.getExperience().getId() : null);
-        n.put("companyName", p.getCompanyName());
-        n.put("projectName", p.getProjectName());
-        n.put("roleTitle", p.getRoleTitle() != null ? p.getRoleTitle() : "");
-        n.put("constructionLevel", p.getConstructionLevel() != null ? p.getConstructionLevel() : null);
-        n.put("projectType", p.getProjectType() != null ? p.getProjectType() : "");
-        n.put("startDate", p.getStartDate() != null ? p.getStartDate().toString() : null);
-        n.put("endDate", p.getEndDate() != null ? p.getEndDate().toString() : null);
-        n.put("description", p.getDescription() != null ? p.getDescription() : "");
-        n.put("updatedAt", p.getUpdatedAt() != null ? p.getUpdatedAt().toString() : null);
-        n.put("updatedBy", p.getUpdatedBy());
-        n.put("version", p.getVersion() != null ? p.getVersion() : 0);
-        return n;
-    }
 
 
 

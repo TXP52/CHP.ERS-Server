@@ -52,9 +52,4 @@ public interface AuditService {
      */
     JsonNode getCertificateHistory(Integer certificateId);
 
-    /**
-     * Lấy lịch sử thay đổi của Experience (history JSON)
-     */
-    JsonNode getExperienceHistory(Integer experienceId);
-
 }

@@ -35,7 +35,6 @@ public class AuditServiceImpl implements AuditService {
     private final SkillRepository              skillRepo;
     private final UserSkillRepository          userSkillRepo;
     private final CertificateRepository        certificateRepo;
-    private final ExperienceRepository         experienceRepo;
 
 
     @Override
@@ -271,16 +270,6 @@ public class AuditServiceImpl implements AuditService {
         return hist != null ? hist : CommonUtils.MAPPER.createArrayNode();
     }
 
-    @Override
-    public JsonNode getExperienceHistory(Integer experienceId) {
-        ExperienceEntity e = experienceRepo.findById(experienceId)
-                .orElseThrow(() -> new APIException(
-                        ErrorEnum.RESOURCE_NOT_FOUND,
-                        "Không tìm thấy Experience ID " + experienceId
-                ));
-        JsonNode hist = e.getHistory();
-        return hist != null ? hist : CommonUtils.MAPPER.createArrayNode();
-    }
 
     @Override
     public JsonNode getRoleLog(Integer id) {
