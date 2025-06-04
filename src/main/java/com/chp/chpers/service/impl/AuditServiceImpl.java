@@ -35,6 +35,8 @@ public class AuditServiceImpl implements AuditService {
     private final SkillRepository              skillRepo;
     private final UserSkillRepository          userSkillRepo;
     private final CertificateRepository        certificateRepo;
+    private final WorkExperienceRepository workExperienceRepo;
+    private final ProjectParticipationRepository projectParticipationRepo;
 
 
     @Override
@@ -279,6 +281,29 @@ public class AuditServiceImpl implements AuditService {
                         "Không tìm thấy Role ID " + id
                 ));
         return role.getHistory() != null ? role.getHistory() : CommonUtils.MAPPER.createArrayNode();
+    }
+
+
+    @Override
+    public JsonNode getWorkExperienceHistory(Integer workExperienceId) {
+        WorkExperienceEntity we = workExperienceRepo.findById(workExperienceId)
+                .orElseThrow(() -> new APIException(
+                        ErrorEnum.RESOURCE_NOT_FOUND, //
+                        "Không tìm thấy WorkExperience ID " + workExperienceId
+                ));
+        JsonNode hist = we.getHistory();
+        return hist != null ? hist : CommonUtils.MAPPER.createArrayNode(); //
+    }
+
+    @Override
+    public JsonNode getProjectParticipationHistory(Integer projectParticipationId) {
+        ProjectParticipationEntity pp = projectParticipationRepo.findById(projectParticipationId)
+                .orElseThrow(() -> new APIException(
+                        ErrorEnum.RESOURCE_NOT_FOUND, //
+                        "Không tìm thấy ProjectParticipation ID " + projectParticipationId
+                ));
+        JsonNode hist = pp.getHistory();
+        return hist != null ? hist : CommonUtils.MAPPER.createArrayNode(); //
     }
 
 
