@@ -73,7 +73,8 @@ public class UserServiceImpl implements UserService {
                 .map(user -> new UsersDTO.UserSearchItemDTO(
                                 user.getId(),
                                 user.getUsername(),
-                        CommonUtil.generateFullName(user.getUserInfo()) // Use existing utility
+                        CommonUtil.generateFullName(user.getUserInfo()),
+                        user.getAvatarUrl()
                         )
                 )
                 .collect(Collectors.toList());
@@ -115,6 +116,7 @@ public class UserServiceImpl implements UserService {
                 user.getId(),
                 user.getUsername(),
                 user.getEmail(),
+                user.getAvatarUrl(),
                 user.getRoles().stream().map(role -> new UsersDTO.RoleDTO(role.getName())).collect(Collectors.toSet()),
                 infoDto
         );
@@ -228,7 +230,8 @@ public class UserServiceImpl implements UserService {
                             user.getEmail(),
                             deptName,
                             companies,
-                            roleNames
+                            roleNames,
+                            user.getAvatarUrl()
                     );
                 })
                 .collect(Collectors.toList());

@@ -40,7 +40,6 @@ public class ProjectParticipationEntity {
     @Column(name = "project_role", nullable = false, length = 255)
     private String projectRole;
 
-    @Lob
     @Column(name = "responsibilities", columnDefinition = "TEXT")
     private String responsibilities;
 
@@ -53,11 +52,9 @@ public class ProjectParticipationEntity {
     @Column(name = "team_size")
     private Integer teamSize;
 
-    @Lob
     @Column(name = "technologies_used", columnDefinition = "TEXT")
     private String technologiesUsed; // Có thể lưu dưới dạng JSON string hoặc text phân tách bằng dấu phẩy
 
-    @Lob
     @Column(name = "achievements", columnDefinition = "TEXT")
     private String achievements;
 
