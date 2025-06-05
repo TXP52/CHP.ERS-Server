@@ -71,4 +71,18 @@ public class UserController {
         return ResponseEntity.ok(resp);
     }
 
+    @GetMapping("/search")
+    @Operation(summary = "Tìm kiếm người dùng theo username hoặc fullname (phân trang)")
+    @UserPermissions.CanRead // Assuming similar permissions to /list
+    public ResponseEntity<APIResponse<PaginatedResponse<UsersDTO.UserSearchItemDTO>>> searchUsers(
+            @RequestParam(name = "searchTerm", required = false) String searchTerm,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size,
+            @RequestParam(name = "sortBy", defaultValue = "username") String sortBy,
+            @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir
+    ) {
+        PaginatedResponse<UsersDTO.UserSearchItemDTO> response = userService.searchUsers(searchTerm, page, size, sortBy, sortDir);
+        return APIResponse.build(response);
+    }
+
 }

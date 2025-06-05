@@ -74,5 +74,19 @@ public class DepartmentController {
         return APIResponse.build(list);
     }
 
+    @PostMapping("/{departmentId}/users")
+    @Operation(summary = "Gán danh sách người dùng vào phòng ban")
+    // Example permission, adjust as necessary:
+    // @PreAuthorize("@perm.check('DEPARTMENT', T(com.chp.chpers.common.constant.OpEnum).UPDATE)")
+    public ResponseEntity<APIResponse<Void>> assignUsersToDepartment(
+            @PathVariable Integer departmentId,
+            @Valid @RequestBody DepartmentDTO.AssignUserIdsToDepartmentRequest request) {
+        departmentService.assignUsersToDepartment(departmentId, request.userIds());
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Đã gán " + request.userIds().size() + " người dùng vào phòng ban ID " + departmentId + " thành công.");
+        return ResponseEntity.ok(resp);
+    }
+
 
 }
