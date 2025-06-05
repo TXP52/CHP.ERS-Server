@@ -36,7 +36,6 @@ public class WorkExperienceEntity {
     @Column(name = "position_title", nullable = false, length = 255)
     private String positionTitle;
 
-    @Lob // Sử dụng @Lob cho các trường văn bản dài
     @Column(name = "job_description", columnDefinition = "TEXT")
     private String jobDescription;
 
@@ -49,7 +48,6 @@ public class WorkExperienceEntity {
     @Column(name = "is_current_job")
     private Boolean isCurrentJob = false;
 
-    @Lob
     @Column(name = "achievements", columnDefinition = "TEXT")
     private String achievements;
 
