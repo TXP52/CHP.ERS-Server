@@ -66,4 +66,9 @@ public class DepartmentDTO {
     public record DepartmentListResponse(
             List<DepartmentListItem> departments
     ) {}
+
+    public record AssignUserIdsToDepartmentRequest(
+            @NotEmpty(message = "Danh sách UserID không được để trống")
+            List<@NotNull(message = "UserID trong danh sách không được null") Integer> userIds
+    ) {}
 }

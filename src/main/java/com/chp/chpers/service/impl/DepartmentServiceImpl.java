@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
@@ -120,6 +121,53 @@ public class DepartmentServiceImpl implements DepartmentService {
         return new DepartmentDTO.DepartmentListResponse(list);
     }
 
+    @Transactional
+    @Override
+    public void assignUsersToDepartment(Integer departmentId, List<Integer> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            // Although @NotEmpty on DTO should catch this, good to have service layer check
+            throw new APIException(ErrorEnum.INVALID_INPUT_COMMON, "Danh sách UserID không được rỗng.");
+        }
+
+        DepartmentEntity department = deptRepo.findByIdAndIsDeletedFalse(departmentId);
+        if (department == null) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban ID: " + departmentId);
+        }
+
+        // Fetch all users in one go
+        List<UserEntity> usersToUpdate = userRepo.findAllById(userIds);
+
+        // Validate if all requested users were found
+        if (usersToUpdate.size() != userIds.stream().distinct().count()) {
+            // Create a list of found user IDs for comparison
+            List<Integer> foundUserIds = usersToUpdate.stream().map(UserEntity::getId).collect(Collectors.toList());
+            List<Integer> missingUserIds = userIds.stream().filter(id -> !foundUserIds.contains(id)).collect(Collectors.toList());
+            if (!missingUserIds.isEmpty()) {
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Một hoặc nhiều UserID không tìm thấy: " + missingUserIds);
+            }
+        }
+
+        int assignedCount = 0;
+        for (UserEntity user : usersToUpdate) {
+            if (Boolean.TRUE.equals(user.getIsDeleted())) {
+                continue;
+            }
+            // Check if user is already in this department to avoid unnecessary updates (optional)
+            if (department.equals(user.getDepartment())) {
+                assignedCount++; // Count as "assigned" if already in correct department
+                continue;
+            }
+            user.setDepartment(department);
+            user.setUpdatedAt(LocalDateTime.now());
+            user.setUpdatedBy(CommonUtils.getCurrentUserName()); // Assuming you want to track who made the change
+            assignedCount++;
+        }
+
+        if (!usersToUpdate.isEmpty()) {
+            userRepo.saveAll(usersToUpdate); // Batch save
+        }
+    }
+
 
     /*--------- Helper copy fields ----------*/
     private static void copyCreateFields(DepartmentDTO.CreateDepartmentRequest src, DepartmentEntity dst) {
@@ -135,4 +183,8 @@ public class DepartmentServiceImpl implements DepartmentService {
         dst.setDescription(src.description());
         dst.setEstablishedDate(src.establishedDate());
     }
+
+
+
+
 }
