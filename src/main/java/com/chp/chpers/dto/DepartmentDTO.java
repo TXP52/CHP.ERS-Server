@@ -45,8 +45,7 @@ public class DepartmentDTO {
     /*---------- Detail Response ----------*/
     public record DepartmentDetail(
             Integer id,
-            Integer departmentHeadId,
-            String departmentHeadFullName,
+            UsersDTO.UserSearchItemDTO departmentHead,
             String departmentCode,
             String name,
             String description,
