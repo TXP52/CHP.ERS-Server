@@ -3,6 +3,7 @@ package com.chp.chpers.service.impl;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.DepartmentDTO;
+import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.entity.DepartmentEntity;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.DepartmentRepository;
@@ -98,12 +99,18 @@ public class DepartmentServiceImpl implements DepartmentService {
             headFullName = dept.getDepartmentHead().getUserInfo().getFirstName()
                     + " " + dept.getDepartmentHead().getUserInfo().getLastName();
         }
+        UsersDTO.UserSearchItemDTO headDto = dept.getDepartmentHead() != null
+                ? new UsersDTO.UserSearchItemDTO(dept.getDepartmentHead().getId(),
+                dept.getDepartmentHead().getUsername(),
+                headFullName,
+                dept.getDepartmentHead().getAvatarUrl())
+                : null;
+
         return new DepartmentDTO.DepartmentDetail(
                 dept.getId(),
-                dept.getDepartmentHead() != null ? dept.getDepartmentHead().getId() : null,
+                headDto,
                 headFullName,
                 dept.getDepartmentCode(),
-                dept.getName(),
                 dept.getDescription(),
                 dept.getEstablishedDate()
         );
