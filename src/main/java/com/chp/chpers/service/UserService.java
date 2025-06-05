@@ -26,4 +26,12 @@ public interface UserService {
 
     // Cập nhật thông tin hợp đồng của người dùng
     void updateUserContract(Integer userId, UsersDTO.EmployeeContractDTO employeeContractDTO);
+
+    PaginatedResponse<UsersDTO.UserSearchItemDTO> searchUsers(
+            String searchTerm,
+            int page,
+            int size,
+            String sortBy,
+            String sortDir
+    );
 }

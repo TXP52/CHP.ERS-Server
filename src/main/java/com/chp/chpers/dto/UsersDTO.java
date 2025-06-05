@@ -107,4 +107,10 @@ public class UsersDTO {
             String companyName,
             String roleName
     ) {}
+
+    public record UserSearchItemDTO(
+            Integer userId,
+            String username,
+            String fullName
+    ) {}
 }

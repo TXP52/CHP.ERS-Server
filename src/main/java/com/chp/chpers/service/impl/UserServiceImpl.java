@@ -2,6 +2,7 @@ package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.entity.*;
 import com.chp.chpers.model.PaginatedResponse;
@@ -11,13 +12,18 @@ import com.chp.chpers.service.UserService;
 import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -30,6 +36,56 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final EmployeeContractRepository employeeContractRepository;
+
+    @Override
+    public PaginatedResponse<UsersDTO.UserSearchItemDTO> searchUsers(
+            String searchTerm, int page, int size, String sortBy, String sortDir) {
+
+        Sort sort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "username"); // Default to username if sortBy is blank
+        sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        Specification<UserEntity> spec = (root, query, cb) -> {
+            if (!StringUtils.hasText(searchTerm)) {
+                // If no search term, return all non-deleted users.
+                // You might want to return an empty list or throw an error if searchTerm is mandatory.
+                return cb.equal(root.get("isDeleted"), false);
+            }
+            String likePattern = "%" + searchTerm.toLowerCase() + "%";
+
+            // Join UserInfoEntity for fullName search. Use LEFT join to include users without userInfo.
+            Join<UserEntity, UserInfoEntity> userInfoJoin = root.join("userInfo", JoinType.LEFT);
+
+            Predicate usernamePredicate = cb.like(cb.lower(root.get("username")), likePattern);
+            Predicate firstNamePredicate = cb.like(cb.lower(userInfoJoin.get("firstName")), likePattern);
+            Predicate lastNamePredicate = cb.like(cb.lower(userInfoJoin.get("lastName")), likePattern);
+
+            // Combine predicates: username OR firstName OR lastName, and user is not deleted
+            Predicate searchPredicate = cb.or(usernamePredicate, firstNamePredicate, lastNamePredicate);
+            Predicate notDeletedPredicate = cb.equal(root.get("isDeleted"), false);
+
+            return cb.and(searchPredicate, notDeletedPredicate);
+        };
+
+        Page<UserEntity> userPage = userRepository.findAll(spec, pageable);
+
+        List<UsersDTO.UserSearchItemDTO> dtoList = userPage.getContent().stream()
+                .map(user -> new UsersDTO.UserSearchItemDTO(
+                                user.getId(),
+                                user.getUsername(),
+                        CommonUtil.generateFullName(user.getUserInfo()) // Use existing utility
+                        )
+                )
+                .collect(Collectors.toList());
+
+        return new PaginatedResponse<>(
+                dtoList,
+                userPage.getNumber(),
+                userPage.getSize(),
+                userPage.getTotalElements(),
+                userPage.getTotalPages()
+        );
+    }
 
     // Lấy chi tiết thông tin người dùng
     @Override
