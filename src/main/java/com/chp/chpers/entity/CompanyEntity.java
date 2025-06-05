@@ -11,6 +11,7 @@ import org.hibernate.type.SqlTypes;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 @Entity
@@ -51,6 +52,9 @@ public class CompanyEntity {
     private String updatedBy;
     private Boolean isDeleted;
 
+    @OneToMany(mappedBy = "company", fetch = FetchType.LAZY) // Đảm bảo LAZY loading
+    private Set<EmployeeContractEntity> employeeContracts = new HashSet<>();
+
     @Version
     @Column(name = "version", nullable = false)
     private Integer version = 1;
@@ -58,7 +62,17 @@ public class CompanyEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "history", columnDefinition = "jsonb")
     private JsonNode history;
-    
-    @OneToMany(mappedBy = "company")
-    private Set<EmployeeContractEntity> employeeContracts = new HashSet<>();
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        CompanyEntity that = (CompanyEntity) o;
+        return Objects.equals(id, that.id); // Chỉ dựa trên ID
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id); // Chỉ dựa trên ID
+    }
 }
