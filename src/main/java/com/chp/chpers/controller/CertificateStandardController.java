@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/api/v1/certificate-standards")
+@RequestMapping("/certificate-standards")
 @RequiredArgsConstructor
 @Tag(name = "Quản lý Danh mục Chuẩn Chứng chỉ", description = "APIs cho Danh mục Chuẩn Chứng chỉ (Standards)")
 public class CertificateStandardController {
