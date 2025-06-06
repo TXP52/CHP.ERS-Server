@@ -6,6 +6,7 @@ import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.entity.DepartmentEntity;
 import com.chp.chpers.entity.UserEntity;
+import com.chp.chpers.entity.UserInfoEntity;
 import com.chp.chpers.repository.DepartmentRepository;
 import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.DepartmentService;
@@ -17,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -109,8 +111,8 @@ public class DepartmentServiceImpl implements DepartmentService {
         return new DepartmentDTO.DepartmentDetail(
                 dept.getId(),
                 headDto,
-                headFullName,
                 dept.getDepartmentCode(),
+                dept.getName(),
                 dept.getDescription(),
                 dept.getEstablishedDate()
         );
@@ -118,13 +120,39 @@ public class DepartmentServiceImpl implements DepartmentService {
 
     @Override
     public DepartmentDTO.DepartmentListResponse listDepartments() {
-        var list = deptRepo.findByIsDeletedFalse().stream()
-                .map(d -> new DepartmentDTO.DepartmentListItem(
-                        d.getId(),
-                        d.getDepartmentCode(),
-                        d.getName()
-                ))
-                .collect(Collectors.toList());
+        // 1. Lấy tất cả phòng ban chưa bị xóa
+        List<DepartmentEntity> departments = deptRepo.findByIsDeletedFalse();
+
+        // 2. Sắp xếp: ưu tiên theo mã phòng ban, sau đó theo tên để đảm bảo thứ tự ổn định
+        departments.sort(Comparator.comparing(DepartmentEntity::getDepartmentCode)
+                .thenComparing(DepartmentEntity::getName));
+
+        // 3. Chuyển đổi sang DTO
+        var list = departments.stream()
+                .map(d -> {
+                    UsersDTO.UserSearchItemDTO headDto = null;
+                    if (d.getDepartmentHead() != null) {
+                        UserInfoEntity userInfo = d.getDepartmentHead().getUserInfo();
+                        String fullName = "";
+                        if (userInfo != null) {
+                            String firstName = userInfo.getFirstName() != null ? userInfo.getFirstName() : "";
+                            String lastName = userInfo.getLastName() != null ? userInfo.getLastName() : "";
+                            fullName = (firstName + " " + lastName).trim();
+                        }
+                        headDto = new UsersDTO.UserSearchItemDTO(
+                                d.getDepartmentHead().getId(),
+                                d.getDepartmentHead().getUsername(),
+                                fullName,
+                                d.getDepartmentHead().getAvatarUrl());
+                    }
+                    return new DepartmentDTO.DepartmentListItem(
+                            d.getId(),
+                            d.getDepartmentCode(),
+                            d.getName(),
+                            headDto
+                    );
+                }).collect(Collectors.toList());
+
         return new DepartmentDTO.DepartmentListResponse(list);
     }
 
