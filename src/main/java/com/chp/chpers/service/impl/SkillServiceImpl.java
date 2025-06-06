@@ -127,6 +127,7 @@ public class SkillServiceImpl implements SkillService {
                 .map(s -> SkillDTO.SkillListItem.builder()
                         .id(s.getId())
                         .name(s.getName())
+                        .description(s.getDescription())
                         .build())
                 .collect(Collectors.toList());
 
