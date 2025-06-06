@@ -5,17 +5,17 @@ import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.proxy.HibernateProxy; // Thêm import
+import org.hibernate.proxy.HibernateProxy;
 import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
-import java.util.Objects; // Thêm import
+import java.util.Objects;
 import java.util.Set;
 
 @Entity
-@Table(name = "certificates") // Giữ nguyên tên bảng
+@Table(name = "certificates")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -30,19 +30,28 @@ public class CertificateEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private UserEntity user;
 
+    // <<< THAY ĐỔI: Liên kết tới CertificateStandardEntity
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "certificate_template_id", nullable = true) // Cho phép null nếu người dùng nhập tự do không theo template
-    private CertificateTemplateEntity template;
+    @JoinColumn(name = "standard_id", nullable = true) // Cho phép null nếu nhập tự do
+    private CertificateStandardEntity standard;
 
-    @Column(name = "certificate_type", nullable = false) // Có thể lấy từ template.defaultCertificateType nếu template_id not null
+    @Column(name = "certificate_type", nullable = false)
     @Enumerated(EnumType.STRING)
     private CertificateTypeEnum certificateType;
 
-    @Column(nullable = false, length = 255) // Tên chứng chỉ/bằng cấp cụ thể
-    private String name;
+    @Column(nullable = false, length = 255)
+    private String name; // Tên cụ thể trên bằng
 
-    @Column(length = 255) // Nơi cấp cụ thể
-    private String institution;
+    @Column(length = 255)
+    private String institution; // Nơi cấp cụ thể
+
+    // <<< THAY ĐỔI: Bổ sung trường Chuyên ngành
+    @Column(length = 255)
+    private String major;
+
+    // <<< THAY ĐỔI: Bổ sung trường Hạng/Xếp loại
+    @Column(length = 100)
+    private String rank;
 
     @Column(name = "issue_date")
     private LocalDate issueDate;
@@ -52,7 +61,7 @@ public class CertificateEntity {
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
-            name = "certificate_has_tags", // Bảng liên kết mới
+            name = "certificate_has_tags",
             joinColumns = @JoinColumn(name = "certificate_id"),
             inverseJoinColumns = @JoinColumn(name = "tag_id")
     )
@@ -85,8 +94,7 @@ public class CertificateEntity {
     @Column(name = "history", columnDefinition = "jsonb")
     private JsonNode history;
 
-    // Bỏ trường userSkill (đã được thay thế bằng validatedUserSkills)
-
+    // Các phương thức equals và hashCode giữ nguyên
     @Override
     public final boolean equals(Object o) {
         if (this == o) return true;

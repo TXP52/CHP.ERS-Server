@@ -36,7 +36,7 @@ public class SkillDTO {
         private LocalDateTime updatedAt;
         private String updatedBy;
         // Optional: Thêm danh sách các Template liên quan nếu cần
-        // private Set<CertificateTemplateDTO.TemplateListItem> relatedCertificateTemplates;
+        // private Set<CertificateStandardDTO.TemplateListItem> relatedCertificateTemplates;
     }
 
     /* ========== ListItem (nhỏ gọn, dùng cho list) ========== */

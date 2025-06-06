@@ -203,46 +203,55 @@ public class CommonUtils {
         return n;
     }
 
+
     /**
      * Tạo snapshot JSON của CertificateEntity (các field liên quan đến chứng chỉ)
      */
-    public static ObjectNode toCertificateSnapshot(CertificateEntity c) { //
-        ObjectNode n = MAPPER.createObjectNode(); //
-        if (c == null) return n; //
+    public static ObjectNode toCertificateSnapshot(CertificateEntity c) {
+        ObjectNode n = MAPPER.createObjectNode();
+        if (c == null) return n;
 
-        n.put("certificateId", c.getId()); // Thêm ID của chính Certificate
-        n.put("userId", c.getUser() != null ? c.getUser().getId() : null); //
-        if (c.getTemplate() != null) {
-            n.put("certificateTemplateId", c.getTemplate().getId()); //
-            n.put("certificateTemplateName", c.getTemplate().getName()); //
+        n.put("certificateId", c.getId());
+        n.put("userId", c.getUser() != null ? c.getUser().getId() : null);
+
+        // <<< THAY ĐỔI: Sử dụng standard thay vì template
+        if (c.getStandard() != null) {
+            n.put("certificateStandardId", c.getStandard().getId());
+            n.put("certificateStandardName", c.getStandard().getName());
         } else {
-            n.putNull("certificateTemplateId"); //
-            n.putNull("certificateTemplateName"); //
+            n.putNull("certificateStandardId");
+            n.putNull("certificateStandardName");
         }
 
-        n.put("certificateType", c.getCertificateType() != null ? c.getCertificateType().name() : null); //
-        n.put("name", c.getName()); //
-        n.put("institution", c.getInstitution() != null ? c.getInstitution() : ""); //
-        n.put("issueDate", c.getIssueDate() != null ? c.getIssueDate().toString() : null); //
-        n.put("expiryDate", c.getExpiryDate() != null ? c.getExpiryDate().toString() : null); //
+        n.put("certificateType", c.getCertificateType() != null ? c.getCertificateType().name() : null);
+        n.put("name", c.getName());
+        n.put("institution", c.getInstitution() != null ? c.getInstitution() : "");
 
-        // Snapshot tags
+        // <<< THAY ĐỔI: Bổ sung các trường mới vào snapshot
+        n.put("major", c.getMajor());
+        n.put("rank", c.getRank());
+
+        n.put("issueDate", c.getIssueDate() != null ? c.getIssueDate().toString() : null);
+        n.put("expiryDate", c.getExpiryDate() != null ? c.getExpiryDate().toString() : null);
+
+        // Snapshot tags (logic giữ nguyên)
         if (c.getTags() != null && !c.getTags().isEmpty()) {
-            ArrayNode tagNodes = MAPPER.createArrayNode(); //
+            ArrayNode tagNodes = MAPPER.createArrayNode();
             c.getTags().forEach(tag -> {
-                ObjectNode tagNode = MAPPER.createObjectNode(); //
+                ObjectNode tagNode = MAPPER.createObjectNode();
                 tagNode.put("id", tag.getId());
                 tagNode.put("name", tag.getName());
                 tagNodes.add(tagNode);
             });
-            n.set("tags", tagNodes); //
+            n.set("tags", tagNodes);
         }
 
+        // Snapshot validatedUserSkills (logic giữ nguyên)
         if (c.getValidatedUserSkills() != null && !c.getValidatedUserSkills().isEmpty()) {
-            ArrayNode validatedSkillNodes = MAPPER.createArrayNode(); //
+            ArrayNode validatedSkillNodes = MAPPER.createArrayNode();
             c.getValidatedUserSkills().forEach(link -> {
                 if (link.getUserSkill() != null) {
-                    ObjectNode skillLinkNode = MAPPER.createObjectNode(); //
+                    ObjectNode skillLinkNode = MAPPER.createObjectNode();
                     skillLinkNode.put("userCertificateValidatesUserSkillId", link.getId());
                     skillLinkNode.put("userSkillId", link.getUserSkill().getId());
                     if (link.getUserSkill().getSkill() != null) {
@@ -252,16 +261,16 @@ public class CommonUtils {
                     validatedSkillNodes.add(skillLinkNode);
                 }
             });
-            n.set("validatedUserSkills", validatedSkillNodes); //
+            n.set("validatedUserSkills", validatedSkillNodes);
         }
 
         n.put("createdAt", c.getCreatedAt() != null ? c.getCreatedAt().toString() : null);
         n.put("createdBy", c.getCreatedBy());
-        n.put("updatedAt", c.getUpdatedAt() != null ? c.getUpdatedAt().toString() : null); //
-        n.put("updatedBy", c.getUpdatedBy()); //
-        n.put("version", c.getVersion() != null ? c.getVersion() : 0); //
-        n.put("isDeleted", Boolean.TRUE.equals(c.getIsDeleted())); //
-        return n; //
+        n.put("updatedAt", c.getUpdatedAt() != null ? c.getUpdatedAt().toString() : null);
+        n.put("updatedBy", c.getUpdatedBy());
+        n.put("version", c.getVersion() != null ? c.getVersion() : 0);
+        n.put("isDeleted", Boolean.TRUE.equals(c.getIsDeleted()));
+        return n;
     }
 
 

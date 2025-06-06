@@ -1,15 +1,13 @@
 package com.chp.chpers.dto;
 
-import com.chp.chpers.common.constant.CertificateTypeEnum; //
-import com.fasterxml.jackson.databind.JsonNode; //
-import jakarta.validation.constraints.NotBlank; //
-import jakarta.validation.constraints.NotNull; //
+import com.chp.chpers.common.constant.CertificateTypeEnum;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import lombok.*; //
+import lombok.*;
 
-import java.time.LocalDate; //
-import java.time.LocalDateTime; //
-import java.util.List; //
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Set;
 
 public class CertificateDTO {
@@ -18,30 +16,8 @@ public class CertificateDTO {
             @NotNull(message = "User ID không được để trống")
             Integer userId,
 
-            Integer certificateTemplateId, // Optional: User can select a template
-
-            @NotNull(message = "Loại chứng chỉ không được để trống")
-            CertificateTypeEnum certificateType, // Can be overridden or set if no template
-
-            @NotBlank(message = "Tên chứng chỉ không được để trống")
-            @Size(max = 255)
-            String name, // Specific name on the certificate
-
-            @Size(max = 255)
-            String institution, // Specific issuing institution
-
-            @NotNull(message = "Ngày cấp không được để trống")
-            LocalDate issueDate,
-
-            LocalDate expiryDate, // Optional
-
-            Set<String> tagNames, // Names of tags to associate
-            Set<Integer> validatedUserSkillIds // IDs of UserSkillEntity this certificate validates
-    ) {}
-
-    public record UpdateCertificateRequest(
-            // userId is path variable, not updatable here
-            Integer certificateTemplateId,
+            // <<< THAY ĐỔI: Đổi tên và làm rõ vai trò
+            Integer standardId, // Optional: User có thể chọn một chuẩn có sẵn
 
             @NotNull(message = "Loại chứng chỉ không được để trống")
             CertificateTypeEnum certificateType,
@@ -52,6 +28,42 @@ public class CertificateDTO {
 
             @Size(max = 255)
             String institution,
+
+            // <<< THAY ĐỔI: Bổ sung các trường mới
+            @Size(max = 255)
+            String major,
+
+            @Size(max = 100)
+            String rank,
+
+            @NotNull(message = "Ngày cấp không được để trống")
+            LocalDate issueDate,
+
+            LocalDate expiryDate,
+
+            Set<String> tagNames,
+            Set<Integer> validatedUserSkillIds
+    ) {}
+
+    public record UpdateCertificateRequest(
+            Integer standardId,
+
+            @NotNull(message = "Loại chứng chỉ không được để trống")
+            CertificateTypeEnum certificateType,
+
+            @NotBlank(message = "Tên chứng chỉ không được để trống")
+            @Size(max = 255)
+            String name,
+
+            @Size(max = 255)
+            String institution,
+
+            // <<< THAY ĐỔI: Bổ sung các trường mới
+            @Size(max = 255)
+            String major,
+
+            @Size(max = 100)
+            String rank,
 
             @NotNull(message = "Ngày cấp không được để trống")
             LocalDate issueDate,
@@ -66,20 +78,25 @@ public class CertificateDTO {
     public static class CertificateDetail {
         private Integer id;
         private Integer userId;
-        private String userName; // For display
+        private String userName;
 
-        private Integer certificateTemplateId;
-        private String certificateTemplateName; // Name from the template
+        // <<< THAY ĐỔI: Cập nhật tên trường
+        private Integer standardId;
+        private String standardName;
 
         private CertificateTypeEnum certificateType;
-        private String name; // Specific name on this certificate instance
-        private String institution; // Specific institution for this instance
+        private String name;
+        private String institution;
+
+        // <<< THAY ĐỔI: Bổ sung các trường mới
+        private String major;
+        private String rank;
 
         private LocalDate issueDate;
         private LocalDate expiryDate;
 
         private Set<CertificateTagDTO.TagListItem> tags;
-        private Set<UserSkillDTO.USListItem> validatedUserSkills; // UserSkills validated by this certificate
+        private Set<UserSkillDTO.USListItem> validatedUserSkills;
 
         private LocalDateTime createdAt;
         private String createdBy;
@@ -87,19 +104,18 @@ public class CertificateDTO {
         private String updatedBy;
         private Integer version;
         private Boolean isDeleted;
-        // private JsonNode history; // Usually not sent in detail DTO unless specifically requested
     }
 
     @Getter @Setter @AllArgsConstructor @NoArgsConstructor @Builder
     public static class CertificateListItem {
         private Integer id;
-        private String name; // Specific name or template name as fallback
-        private String certificateTemplateName;
+        private String name;
+        // <<< THAY ĐỔI: Cập nhật tên trường
+        private String standardName;
         private CertificateTypeEnum certificateType;
         private String institution;
         private LocalDate issueDate;
         private LocalDate expiryDate;
         private Boolean isDeleted;
-        // Could add a few prominent tag names or count of validated skills
     }
 }
