@@ -57,7 +57,8 @@ public class DepartmentDTO {
     public record DepartmentListItem(
             Integer id,
             String departmentCode,
-            String name
+            String name,
+            UsersDTO.UserSearchItemDTO departmentHead
     ) {}
 
 
