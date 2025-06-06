@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -35,4 +36,10 @@ public interface CertificateRepository extends JpaRepository<CertificateEntity, 
     @Query("SELECT DISTINCT c FROM CertificateEntity c JOIN FETCH c.tags t " +
             "WHERE c.user.id = :userId AND t.name = :tagName AND c.isDeleted = false")
     Page<CertificateEntity> findByUser_IdAndTagNameAndIsDeletedFalse(@Param("userId") Integer userId, @Param("tagName") String tagName, Pageable pageable);
+
+    @Query("SELECT DISTINCT c.major FROM CertificateEntity c WHERE c.major IS NOT NULL AND c.major <> '' ORDER BY c.major")
+    List<String> findDistinctMajors();
+
+    @Query("SELECT DISTINCT c.rank FROM CertificateEntity c WHERE c.rank IS NOT NULL AND c.rank <> '' ORDER BY c.rank")
+    List<String> findDistinctRanks();
 }

@@ -1,5 +1,7 @@
 package com.chp.chpers.service;
 
+import com.chp.chpers.dto.FilterOptionsDTO;
+import com.chp.chpers.dto.UserSearchRequestDTO;
 import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.dto.UsersDTO.UserDTO;
 import com.chp.chpers.dto.UsersDTO.UserListDTO;
@@ -34,4 +36,9 @@ public interface UserService {
             String sortBy,
             String sortDir
     );
+
+    FilterOptionsDTO.FilterOptionsResponse getFilterOptions();
+
+    // API Lọc chính
+    PaginatedResponse<UsersDTO.UserListDTO> searchUsers(UserSearchRequestDTO.UserSearchRequest request);
 }
