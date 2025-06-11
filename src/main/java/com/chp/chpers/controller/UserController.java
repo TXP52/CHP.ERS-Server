@@ -2,6 +2,7 @@ package com.chp.chpers.controller;
 
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.config.security.authz.annotations.resources.UserPermissions;
+import com.chp.chpers.dto.UserSearchRequestDTO;
 import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.dto.UsersDTO.UserDTO;
 import com.chp.chpers.dto.UsersDTO.UserListDTO;
@@ -82,6 +83,15 @@ public class UserController {
             @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir
     ) {
         PaginatedResponse<UsersDTO.UserSearchItemDTO> response = userService.searchUsers(searchTerm, page, size, sortBy, sortDir);
+        return APIResponse.build(response);
+    }
+
+    @PostMapping("/advance-search")
+    @Operation(summary = "Tìm kiếm người dùng nâng cao")
+    public ResponseEntity<APIResponse<PaginatedResponse<UsersDTO.UserListDTO>>> searchUsersAdvance(
+            @RequestBody @Valid UserSearchRequestDTO.UserSearchRequest userSearchRequestDTO
+    ) {
+        PaginatedResponse<UsersDTO.UserListDTO> response = userService.searchUsers(userSearchRequestDTO);
         return APIResponse.build(response);
     }
 
