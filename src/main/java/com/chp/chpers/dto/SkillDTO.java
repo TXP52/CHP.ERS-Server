@@ -31,11 +31,12 @@ public class SkillDTO {
         private Integer id;
         private String name;
         private String description;
-
         private LocalDateTime createdAt;
         private String createdBy;
         private LocalDateTime updatedAt;
         private String updatedBy;
+        // Optional: Thêm danh sách các Template liên quan nếu cần
+        // private Set<CertificateStandardDTO.TemplateListItem> relatedCertificateTemplates;
     }
 
     /* ========== ListItem (nhỏ gọn, dùng cho list) ========== */

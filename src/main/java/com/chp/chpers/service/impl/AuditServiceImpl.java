@@ -35,7 +35,8 @@ public class AuditServiceImpl implements AuditService {
     private final SkillRepository              skillRepo;
     private final UserSkillRepository          userSkillRepo;
     private final CertificateRepository        certificateRepo;
-    private final ExperienceRepository         experienceRepo;
+    private final WorkExperienceRepository workExperienceRepo;
+    private final ProjectParticipationRepository projectParticipationRepo;
 
 
     @Override
@@ -163,6 +164,11 @@ public class AuditServiceImpl implements AuditService {
                     PermissionEntity p = up.getPermission();
                     // resource code
                     String resourceCode = p.getResource().getCode();
+
+                    // resource description (có thể null nếu không có mô tả)
+                    String resourceDescription = p.getResource().getDescription() != null
+                            ? p.getResource().getDescription()
+                            : "<No Resource Description>";
                     // operation name
                     String operationName = p.getOperation().name();
                     // mô tả quyền
@@ -179,6 +185,7 @@ public class AuditServiceImpl implements AuditService {
 
                     return new AuthzDTO.PermissionForUserDto(
                             resourceCode,
+                            resourceDescription,
                             operationName,
                             expirationDate,
                             createdBy,
@@ -265,15 +272,38 @@ public class AuditServiceImpl implements AuditService {
         return hist != null ? hist : CommonUtils.MAPPER.createArrayNode();
     }
 
+
     @Override
-    public JsonNode getExperienceHistory(Integer experienceId) {
-        ExperienceEntity e = experienceRepo.findById(experienceId)
+    public JsonNode getRoleLog(Integer id) {
+        RoleEntity role = roleRepo.findById(id)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
-                        "Không tìm thấy Experience ID " + experienceId
+                        "Không tìm thấy Role ID " + id
                 ));
-        JsonNode hist = e.getHistory();
-        return hist != null ? hist : CommonUtils.MAPPER.createArrayNode();
+        return role.getHistory() != null ? role.getHistory() : CommonUtils.MAPPER.createArrayNode();
+    }
+
+
+    @Override
+    public JsonNode getWorkExperienceHistory(Integer workExperienceId) {
+        WorkExperienceEntity we = workExperienceRepo.findById(workExperienceId)
+                .orElseThrow(() -> new APIException(
+                        ErrorEnum.RESOURCE_NOT_FOUND, //
+                        "Không tìm thấy WorkExperience ID " + workExperienceId
+                ));
+        JsonNode hist = we.getHistory();
+        return hist != null ? hist : CommonUtils.MAPPER.createArrayNode(); //
+    }
+
+    @Override
+    public JsonNode getProjectParticipationHistory(Integer projectParticipationId) {
+        ProjectParticipationEntity pp = projectParticipationRepo.findById(projectParticipationId)
+                .orElseThrow(() -> new APIException(
+                        ErrorEnum.RESOURCE_NOT_FOUND, //
+                        "Không tìm thấy ProjectParticipation ID " + projectParticipationId
+                ));
+        JsonNode hist = pp.getHistory();
+        return hist != null ? hist : CommonUtils.MAPPER.createArrayNode(); //
     }
 
 

@@ -3,8 +3,10 @@ package com.chp.chpers.service.impl;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.DepartmentDTO;
+import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.entity.DepartmentEntity;
 import com.chp.chpers.entity.UserEntity;
+import com.chp.chpers.entity.UserInfoEntity;
 import com.chp.chpers.repository.DepartmentRepository;
 import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.DepartmentService;
@@ -16,6 +18,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
@@ -97,10 +101,16 @@ public class DepartmentServiceImpl implements DepartmentService {
             headFullName = dept.getDepartmentHead().getUserInfo().getFirstName()
                     + " " + dept.getDepartmentHead().getUserInfo().getLastName();
         }
+        UsersDTO.UserSearchItemDTO headDto = dept.getDepartmentHead() != null
+                ? new UsersDTO.UserSearchItemDTO(dept.getDepartmentHead().getId(),
+                dept.getDepartmentHead().getUsername(),
+                headFullName,
+                dept.getDepartmentHead().getAvatarUrl())
+                : null;
+
         return new DepartmentDTO.DepartmentDetail(
                 dept.getId(),
-                dept.getDepartmentHead() != null ? dept.getDepartmentHead().getId() : null,
-                headFullName,
+                headDto,
                 dept.getDepartmentCode(),
                 dept.getName(),
                 dept.getDescription(),
@@ -110,14 +120,87 @@ public class DepartmentServiceImpl implements DepartmentService {
 
     @Override
     public DepartmentDTO.DepartmentListResponse listDepartments() {
-        var list = deptRepo.findByIsDeletedFalse().stream()
-                .map(d -> new DepartmentDTO.DepartmentListItem(
-                        d.getId(),
-                        d.getDepartmentCode(),
-                        d.getName()
-                ))
-                .collect(Collectors.toList());
+        // 1. Lấy tất cả phòng ban chưa bị xóa
+        List<DepartmentEntity> departments = deptRepo.findByIsDeletedFalse();
+
+        // 2. Sắp xếp: ưu tiên theo mã phòng ban, sau đó theo tên để đảm bảo thứ tự ổn định
+        departments.sort(Comparator.comparing(DepartmentEntity::getDepartmentCode)
+                .thenComparing(DepartmentEntity::getName));
+
+        // 3. Chuyển đổi sang DTO
+        var list = departments.stream()
+                .map(d -> {
+                    UsersDTO.UserSearchItemDTO headDto = null;
+                    if (d.getDepartmentHead() != null) {
+                        UserInfoEntity userInfo = d.getDepartmentHead().getUserInfo();
+                        String fullName = "";
+                        if (userInfo != null) {
+                            String firstName = userInfo.getFirstName() != null ? userInfo.getFirstName() : "";
+                            String lastName = userInfo.getLastName() != null ? userInfo.getLastName() : "";
+                            fullName = (firstName + " " + lastName).trim();
+                        }
+                        headDto = new UsersDTO.UserSearchItemDTO(
+                                d.getDepartmentHead().getId(),
+                                d.getDepartmentHead().getUsername(),
+                                fullName,
+                                d.getDepartmentHead().getAvatarUrl());
+                    }
+                    return new DepartmentDTO.DepartmentListItem(
+                            d.getId(),
+                            d.getDepartmentCode(),
+                            d.getName(),
+                            headDto
+                    );
+                }).collect(Collectors.toList());
+
         return new DepartmentDTO.DepartmentListResponse(list);
+    }
+
+    @Transactional
+    @Override
+    public void assignUsersToDepartment(Integer departmentId, List<Integer> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            // Although @NotEmpty on DTO should catch this, good to have service layer check
+            throw new APIException(ErrorEnum.INVALID_INPUT_COMMON, "Danh sách UserID không được rỗng.");
+        }
+
+        DepartmentEntity department = deptRepo.findByIdAndIsDeletedFalse(departmentId);
+        if (department == null) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban ID: " + departmentId);
+        }
+
+        // Fetch all users in one go
+        List<UserEntity> usersToUpdate = userRepo.findAllById(userIds);
+
+        // Validate if all requested users were found
+        if (usersToUpdate.size() != userIds.stream().distinct().count()) {
+            // Create a list of found user IDs for comparison
+            List<Integer> foundUserIds = usersToUpdate.stream().map(UserEntity::getId).collect(Collectors.toList());
+            List<Integer> missingUserIds = userIds.stream().filter(id -> !foundUserIds.contains(id)).collect(Collectors.toList());
+            if (!missingUserIds.isEmpty()) {
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Một hoặc nhiều UserID không tìm thấy: " + missingUserIds);
+            }
+        }
+
+        int assignedCount = 0;
+        for (UserEntity user : usersToUpdate) {
+            if (Boolean.TRUE.equals(user.getIsDeleted())) {
+                continue;
+            }
+            // Check if user is already in this department to avoid unnecessary updates (optional)
+            if (department.equals(user.getDepartment())) {
+                assignedCount++; // Count as "assigned" if already in correct department
+                continue;
+            }
+            user.setDepartment(department);
+            user.setUpdatedAt(LocalDateTime.now());
+            user.setUpdatedBy(CommonUtils.getCurrentUserName()); // Assuming you want to track who made the change
+            assignedCount++;
+        }
+
+        if (!usersToUpdate.isEmpty()) {
+            userRepo.saveAll(usersToUpdate); // Batch save
+        }
     }
 
 
@@ -135,4 +218,8 @@ public class DepartmentServiceImpl implements DepartmentService {
         dst.setDescription(src.description());
         dst.setEstablishedDate(src.establishedDate());
     }
+
+
+
+
 }

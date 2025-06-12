@@ -1,5 +1,7 @@
 package com.chp.chpers.service;
 
+import com.chp.chpers.dto.FilterOptionsDTO;
+import com.chp.chpers.dto.UserSearchRequestDTO;
 import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.dto.UsersDTO.UserDTO;
 import com.chp.chpers.dto.UsersDTO.UserListDTO;
@@ -26,4 +28,17 @@ public interface UserService {
 
     // Cập nhật thông tin hợp đồng của người dùng
     void updateUserContract(Integer userId, UsersDTO.EmployeeContractDTO employeeContractDTO);
+
+    PaginatedResponse<UsersDTO.UserSearchItemDTO> searchUsers(
+            String searchTerm,
+            int page,
+            int size,
+            String sortBy,
+            String sortDir
+    );
+
+    FilterOptionsDTO.FilterOptionsResponse getFilterOptions();
+
+    // API Lọc chính
+    PaginatedResponse<UsersDTO.UserListDTO> searchUsers(UserSearchRequestDTO.UserSearchRequest request);
 }

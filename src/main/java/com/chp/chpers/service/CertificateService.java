@@ -9,7 +9,6 @@ public interface CertificateService {
     void deleteCertificate(Integer id);
     CertificateDTO.CertificateDetail getCertificateDetail(Integer id);
 
-    // List theo userSkillId (phân trang/sort)
     PaginatedResponse<CertificateDTO.CertificateListItem> listCertificatesByUserSkill(
             Integer userSkillId,
             String sortBy,
@@ -18,7 +17,6 @@ public interface CertificateService {
             int size
     );
 
-    // List theo userId (bất kể userSkill) (phân trang/sort)
     PaginatedResponse<CertificateDTO.CertificateListItem> listCertificatesByUser(
             Integer userId,
             String sortBy,

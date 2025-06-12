@@ -45,8 +45,7 @@ public class DepartmentDTO {
     /*---------- Detail Response ----------*/
     public record DepartmentDetail(
             Integer id,
-            Integer departmentHeadId,
-            String departmentHeadFullName,
+            UsersDTO.UserSearchItemDTO departmentHead,
             String departmentCode,
             String name,
             String description,
@@ -58,12 +57,18 @@ public class DepartmentDTO {
     public record DepartmentListItem(
             Integer id,
             String departmentCode,
-            String name
+            String name,
+            UsersDTO.UserSearchItemDTO departmentHead
     ) {}
 
 
     /*---------- List Response ----------*/
     public record DepartmentListResponse(
             List<DepartmentListItem> departments
+    ) {}
+
+    public record AssignUserIdsToDepartmentRequest(
+            @NotEmpty(message = "Danh sách UserID không được để trống")
+            List<@NotNull(message = "UserID trong danh sách không được null") Integer> userIds
     ) {}
 }

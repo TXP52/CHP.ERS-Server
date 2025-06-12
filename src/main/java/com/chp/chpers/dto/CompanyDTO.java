@@ -83,8 +83,7 @@ public class CompanyDTO {
     /*---------- Detail Response ----------*/
     public record CompanyDetail(
             Integer id,
-            Integer directorId,
-            String directorFullName,
+            UsersDTO.UserSearchItemDTO director,
             String name,
             String taxCode,
             String address,

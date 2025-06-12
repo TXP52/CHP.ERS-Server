@@ -3,6 +3,7 @@ package com.chp.chpers.service.impl;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.CompanyDTO;
+import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.entity.CompanyEntity;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.CompanyRepository;
@@ -97,10 +98,15 @@ public class CompanyServiceImpl implements CompanyService {
             directorFullName = c.getDirector().getUserInfo().getFirstName()
                     + " " + c.getDirector().getUserInfo().getLastName();
         }
-        return new CompanyDTO.CompanyDetail(
-                c.getId(),
+        UsersDTO.UserSearchItemDTO directorDTO = new UsersDTO.UserSearchItemDTO(
                 c.getDirector() != null ? c.getDirector().getId() : null,
                 directorFullName,
+                c.getDirector() != null ? c.getDirector().getUsername() : null,
+                c.getDirector() != null ? c.getDirector().getAvatarUrl() : null
+        );
+        return new CompanyDTO.CompanyDetail(
+                c.getId(),
+                directorDTO,
                 c.getName(),
                 c.getTaxCode(),
                 c.getAddress(),

@@ -97,7 +97,7 @@ public class AuthzController {
 
     @PostMapping("/users/roles")
     @Operation(summary = "Gán vai trò cho người dùng")
-    @UserPermissions.CanCreate
+    @RolePermissions.CanCreate
     public ResponseEntity<APIResponse<String>> assignRole(
             @Valid @RequestBody AssignRoleRequest request) {
         authzService.assignRole(request);
@@ -186,6 +186,7 @@ public class AuthzController {
 
     @GetMapping("/users/{userId}/resources")
     @Operation(summary = "Lấy danh sách resource, permission và các role của người dùng")
+    @UserPermissions.CanRead
     public ResponseEntity<APIResponse<ResourceWithPermissionDto>> getResourcesByUser(
             @PathVariable Integer userId) {
 

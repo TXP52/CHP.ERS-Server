@@ -37,6 +37,9 @@ public interface AuditService {
 
     JsonNode getCompanyHistory(Integer id);
 
+    JsonNode getRoleLog(Integer id);
+
+
     JsonNode getSkillHistory(Integer skillId);
 
     /**
@@ -49,9 +52,12 @@ public interface AuditService {
      */
     JsonNode getCertificateHistory(Integer certificateId);
 
+    JsonNode getWorkExperienceHistory(Integer workExperienceId);
+
     /**
-     * Lấy lịch sử thay đổi của Experience (history JSON)
+     * Lấy lịch sử thay đổi của ProjectParticipation (history JSON)
      */
-    JsonNode getExperienceHistory(Integer experienceId);
+    JsonNode getProjectParticipationHistory(Integer projectParticipationId);
+    // --- END ADDED METHODS ---
 
 }

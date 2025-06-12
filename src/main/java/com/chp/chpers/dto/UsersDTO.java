@@ -92,6 +92,11 @@ public class UsersDTO {
             @Email(message = "Email không hợp lệ")
             String email,
 
+            String avatarUrl,
+
+
+
+
             Set<RoleDTO> roles,
 
             UserInfoDTO userInfo
@@ -105,6 +110,14 @@ public class UsersDTO {
             String email,
             String departmentName,
             String companyName,
-            String roleName
+            String roleName,
+            String avatarUrl
+    ) {}
+
+    public record UserSearchItemDTO(
+            Integer userId,
+            String username,
+            String fullName,
+            String avatarUrl
     ) {}
 }

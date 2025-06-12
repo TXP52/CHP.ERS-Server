@@ -51,7 +51,9 @@ public class SecurityConfig {
                     "http://localhost:8080",
                     "https://springboot-app-564382984534.asia-southeast1.run.app",
                     "https://client-capstone-git-main-hungba9b2003s-projects.vercel.app",
-                    "https://chp-ers.io.vn/"
+                    "https://chp-ers-client-981j-git-main-hungba9b2003s-projects.vercel.app",
+                    "https://chp-ers.io.vn",
+                    "https://chp-ers.id.vn"
             ));
             configuration.setAllowedHeaders(
                     Arrays.asList("Accept", "Content-Type", "Authorization"));

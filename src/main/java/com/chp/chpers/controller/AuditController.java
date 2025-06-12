@@ -23,6 +23,13 @@ public class AuditController {
 
     private final AuditService auditService;
 
+    @GetMapping("/role/{id}")
+    @Operation(summary = "Lấy lịch sử thay đổi của Role")
+    public ResponseEntity<APIResponse<JsonNode>> getRoleLog(@PathVariable Integer id) {
+        JsonNode history = auditService.getRoleLog(id);
+        return APIResponse.build(history);
+    }
+
     @GetMapping("/user-roles")
     @Operation(summary = "Lấy toàn bộ lịch sử gán/gỡ Role của Users")
     public ResponseEntity<APIResponse<List<UserRoleLogDto>>> getAllUserRoleLogs() {
@@ -99,6 +106,22 @@ public class AuditController {
     public ResponseEntity<APIResponse<JsonNode>> getCompanyHistory(@PathVariable Integer id) {
         JsonNode history = auditService.getCompanyHistory(id);
         return APIResponse.build(history);
+    }
+
+    @GetMapping("/work-experiences/{workExperienceId}/history")
+    @Operation(summary = "Lấy lịch sử thay đổi của một Kinh nghiệm làm việc")
+    public ResponseEntity<APIResponse<JsonNode>> getWorkExperienceHistory(
+            @PathVariable Integer workExperienceId) {
+        JsonNode history = auditService.getWorkExperienceHistory(workExperienceId);
+        return APIResponse.build(history); //
+    }
+
+    @GetMapping("/project-participations/{projectParticipationId}/history")
+    @Operation(summary = "Lấy lịch sử thay đổi của một Kinh nghiệm dự án")
+    public ResponseEntity<APIResponse<JsonNode>> getProjectParticipationHistory(
+            @PathVariable Integer projectParticipationId) {
+        JsonNode history = auditService.getProjectParticipationHistory(projectParticipationId);
+        return APIResponse.build(history); //
     }
 
 

@@ -1,18 +1,13 @@
 package com.chp.chpers.util;
 
-import com.chp.chpers.common.constant.ErrorEnum;
-import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.security.user.UserDetailsImpl;
 import com.chp.chpers.entity.*;
-import com.chp.chpers.model.CredentialPayload;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDateTime;
@@ -108,6 +103,21 @@ public class CommonUtils {
         return node;
     }
 
+    public static ObjectNode toRoleSnapshot(RoleEntity role){
+        ObjectNode n = MAPPER.createObjectNode();
+        if (role == null) return n;
+        n.put("name", role.getName());
+        n.put("description", role.getDescription() != null ? role.getDescription() : "");
+        n.put("createdAt", role.getCreatedAt() != null ? role.getCreatedAt().toString() : null);
+        n.put("createdBy", role.getCreatedBy() != null ? role.getCreatedBy() : "");
+        n.put("updatedAt", role.getUpdatedAt() != null ? role.getUpdatedAt().toString() : null);
+        n.put("updatedBy", role.getUpdatedBy() != null ? role.getUpdatedBy() : "");
+        n.put("isDeleted", Boolean.TRUE.equals(role.getIsDeleted()));
+        n.put("version", role.getVersion() != null ? role.getVersion() : 0);
+
+        return n;
+    }
+
 
     public static ObjectNode toContractSnapshot(EmployeeContractEntity ec){
         ObjectNode n = MAPPER.createObjectNode();
@@ -193,6 +203,7 @@ public class CommonUtils {
         return n;
     }
 
+
     /**
      * Tạo snapshot JSON của CertificateEntity (các field liên quan đến chứng chỉ)
      */
@@ -200,41 +211,68 @@ public class CommonUtils {
         ObjectNode n = MAPPER.createObjectNode();
         if (c == null) return n;
 
-        // ID của UserSkill (nếu có)
-        n.put("userSkillId", c.getUserSkill() != null ? c.getUserSkill().getId() : null);
+        n.put("certificateId", c.getId());
+        n.put("userId", c.getUser() != null ? c.getUser().getId() : null);
+
+        // <<< THAY ĐỔI: Sử dụng standard thay vì template
+        if (c.getStandard() != null) {
+            n.put("certificateStandardId", c.getStandard().getId());
+            n.put("certificateStandardName", c.getStandard().getName());
+        } else {
+            n.putNull("certificateStandardId");
+            n.putNull("certificateStandardName");
+        }
+
         n.put("certificateType", c.getCertificateType() != null ? c.getCertificateType().name() : null);
         n.put("name", c.getName());
         n.put("institution", c.getInstitution() != null ? c.getInstitution() : "");
+
+        // <<< THAY ĐỔI: Bổ sung các trường mới vào snapshot
+        n.put("major", c.getMajor());
+        n.put("rank", c.getRank());
+
         n.put("issueDate", c.getIssueDate() != null ? c.getIssueDate().toString() : null);
         n.put("expiryDate", c.getExpiryDate() != null ? c.getExpiryDate().toString() : null);
+
+        // Snapshot tags (logic giữ nguyên)
+        if (c.getTags() != null && !c.getTags().isEmpty()) {
+            ArrayNode tagNodes = MAPPER.createArrayNode();
+            c.getTags().forEach(tag -> {
+                ObjectNode tagNode = MAPPER.createObjectNode();
+                tagNode.put("id", tag.getId());
+                tagNode.put("name", tag.getName());
+                tagNodes.add(tagNode);
+            });
+            n.set("tags", tagNodes);
+        }
+
+        // Snapshot validatedUserSkills (logic giữ nguyên)
+        if (c.getValidatedUserSkills() != null && !c.getValidatedUserSkills().isEmpty()) {
+            ArrayNode validatedSkillNodes = MAPPER.createArrayNode();
+            c.getValidatedUserSkills().forEach(link -> {
+                if (link.getUserSkill() != null) {
+                    ObjectNode skillLinkNode = MAPPER.createObjectNode();
+                    skillLinkNode.put("userCertificateValidatesUserSkillId", link.getId());
+                    skillLinkNode.put("userSkillId", link.getUserSkill().getId());
+                    if (link.getUserSkill().getSkill() != null) {
+                        skillLinkNode.put("skillName", link.getUserSkill().getSkill().getName());
+                    }
+                    skillLinkNode.put("validationDescription", link.getValidationDescription());
+                    validatedSkillNodes.add(skillLinkNode);
+                }
+            });
+            n.set("validatedUserSkills", validatedSkillNodes);
+        }
+
+        n.put("createdAt", c.getCreatedAt() != null ? c.getCreatedAt().toString() : null);
+        n.put("createdBy", c.getCreatedBy());
         n.put("updatedAt", c.getUpdatedAt() != null ? c.getUpdatedAt().toString() : null);
         n.put("updatedBy", c.getUpdatedBy());
         n.put("version", c.getVersion() != null ? c.getVersion() : 0);
+        n.put("isDeleted", Boolean.TRUE.equals(c.getIsDeleted()));
         return n;
     }
 
-    /**
-     * Tạo snapshot JSON của ExperienceEntity (các field liên quan đến kinh nghiệm)
-     */
-    public static ObjectNode toExperienceSnapshot(ExperienceEntity e) {
-        ObjectNode n = MAPPER.createObjectNode();
-        if (e == null) return n;
-
-        // ID của UserSkill (nếu gắn vào)
-        n.put("userSkillId", e.getUserSkill() != null ? e.getUserSkill().getId() : null);
-        n.put("companyName", e.getCompanyName());
-        n.put("roleTitle", e.getRoleTitle());
-        n.put("contactPerson", e.getContactPerson() != null ? e.getContactPerson() : "");
-        n.put("contactEmail", e.getContactEmail() != null ? e.getContactEmail() : "");
-        n.put("contactPhone", e.getContactPhone() != null ? e.getContactPhone() : "");
-        n.put("startDate", e.getStartDate() != null ? e.getStartDate().toString() : null);
-        n.put("endDate", e.getEndDate() != null ? e.getEndDate().toString() : null);
-        n.put("description", e.getDescription() != null ? e.getDescription() : "");
-        n.put("updatedAt", e.getUpdatedAt() != null ? e.getUpdatedAt().toString() : null);
-        n.put("updatedBy", e.getUpdatedBy());
-        n.put("version", e.getVersion() != null ? e.getVersion() : 0);
-        return n;
-    }
 
 
 
