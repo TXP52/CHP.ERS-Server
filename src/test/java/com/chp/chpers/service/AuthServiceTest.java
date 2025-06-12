@@ -2,6 +2,7 @@ package com.chp.chpers.service;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.config.security.user.CustomUserDetailsService;
 import com.chp.chpers.dto.AuthDTO;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.entity.UserInfoEntity;
@@ -37,7 +38,8 @@ class AuthServiceTest {
 
     @Mock
     private AuthenticationProvider authProvider;
-
+    @Mock
+    private CustomUserDetailsService customUserDetailsService;
     @InjectMocks
     private AuthServiceImpl authService;
     @BeforeEach
@@ -134,15 +136,13 @@ class AuthServiceTest {
         Authentication auth = new UsernamePasswordAuthenticationToken(username, password);
         when(authProvider.authenticate(any())).thenReturn(auth);
         when(userRepository.findByUsernameWithUserInfo(username)).thenReturn(Optional.of(user));
-        when(jwtService.generateAccessToken(anyMap(), any())).thenReturn("accessToken");
-        when(jwtService.generateRefreshToken(anyMap(), any())).thenReturn("refreshToken");
 
         APIException ex = assertThrows(APIException.class, () -> {
             authService.login(request);
         });
 
-        assertEquals(ErrorEnum.INVALID_CREDENTIALS.getCode(), ex.getErrorCode());
-        assertTrue(ex.getMessage().contains("Sai tên đăng nhập hoặc mật khẩu"));
+        assertEquals(ErrorEnum.ACCESS_DENIED.getCode(), ex.getErrorCode());
+        assertTrue(ex.getMessage().contains("Bạn không có quyền truy cập tài nguyên này"));
         verify(authProvider).authenticate(any());
         verify(userRepository).findByUsernameWithUserInfo(username);
     }
