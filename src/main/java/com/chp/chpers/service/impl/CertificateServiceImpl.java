@@ -8,6 +8,7 @@ import com.chp.chpers.dto.UserSkillDTO;
 import com.chp.chpers.entity.*;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.*;
+import com.chp.chpers.service.AsyncFileService;
 import com.chp.chpers.service.CertificateService;
 import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -19,7 +20,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
@@ -36,10 +39,12 @@ public class CertificateServiceImpl implements CertificateService {
     private final CertificateTagRepository tagRepo;
     private final UserSkillRepository userSkillRepo;
     private final UserCertificateValidatesUserSkillRepository userCertValidatesSkillRepo;
+    private final AsyncFileService asyncFileService;
+
 
     @Override
     @Transactional
-    public Integer createCertificate(CertificateDTO.CreateCertificateRequest dto) {
+    public Integer createCertificate(CertificateDTO.CreateCertificateRequest dto, MultipartFile file) {
         UserEntity user = userRepo.findById(dto.userId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User ID không tìm thấy: " + dto.userId()));
 
@@ -52,17 +57,15 @@ public class CertificateServiceImpl implements CertificateService {
         CertificateEntity cert = CertificateEntity.builder()
                 .user(user)
                 .standard(standard)
-                .certificateType(dto.certificateType() != null ? dto.certificateType() : (standard != null ? standard.getType() : null))
+                .certificateType(dto.certificateType())
                 .name(dto.name())
-                .institution(dto.institution() != null && !dto.institution().isBlank() ? dto.institution() : (standard != null ? standard.getIssuingOrganization() : null))
+                .institution(dto.institution())
                 .major(dto.major())
                 .rank(dto.rank())
                 .issueDate(dto.issueDate())
                 .expiryDate(dto.expiryDate())
                 .createdAt(LocalDateTime.now())
                 .createdBy(CommonUtils.getCurrentUserName())
-                .updatedAt(LocalDateTime.now())
-                .updatedBy(CommonUtils.getCurrentUserName())
                 .isDeleted(false)
                 .version(1)
                 .history(CommonUtils.MAPPER.createArrayNode())
@@ -92,7 +95,21 @@ public class CertificateServiceImpl implements CertificateService {
                 userCertValidatesSkillRepo.save(UserCertificateValidatesUserSkill.builder().userCertificate(savedCert).userSkill(userSkill).createdAt(LocalDateTime.now()).createdBy(CommonUtils.getCurrentUserName()).build());
             }
         }
-        return savedCert.getId();
+        if (file != null && !file.isEmpty()) {
+            try {
+                byte[] fileContent = file.getBytes();
+                String originalFilename = file.getOriginalFilename();
+                String contentType = file.getContentType();
+
+                // 3. Gọi service bất đồng bộ với nội dung file đã được đọc
+                asyncFileService.uploadCertificateFile(fileContent, originalFilename, contentType, savedCert.getId(), user.getId());
+
+            } catch (IOException e) {
+                throw new  APIException(ErrorEnum.STORAGE_ERROR);
+            }
+        }
+
+        return  savedCert.getId();
     }
 
     @Override
