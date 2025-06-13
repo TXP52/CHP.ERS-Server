@@ -28,3 +28,6 @@ replay_pid*
 
 # Ignore JetBrains IDE settings
 .idea/
+
+# Ignore account services json files: ***REMOVED***-00e18b513a63.json
+***REMOVED***-00e18b513a63.json
