@@ -28,7 +28,7 @@ public class CertificateController {
     @PostMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     @Operation(summary = "Tạo mới chứng chỉ cho người dùng (kèm file upload trong nền)")
     public ResponseEntity<APIResponse<Integer>> createCertificate(
-            @RequestPart("data") String certificateDtoString, // << THAY ĐỔI 1: Nhận data dạng String
+            @RequestPart("data") String certificateDtoString,
             @RequestPart(value = "file", required = false) MultipartFile file) {
         try {
             CertificateDTO.CreateCertificateRequest req = objectMapper.readValue(
@@ -50,20 +50,27 @@ public class CertificateController {
         }
     }
 
-    @PutMapping("/{id}")
-    @Operation(summary = "Cập nhật thông tin chứng chỉ")
+    @PutMapping(value = "/{id}", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+    @Operation(summary = "Cập nhật thông tin chứng chỉ (kèm file upload nếu có)")
     public ResponseEntity<APIResponse<Void>> updateCertificate(
             @PathVariable Integer id,
-            @Valid @RequestBody CertificateDTO.UpdateCertificateRequest req) {
-        certificateService.updateCertificate(id, req);
-        APIResponse<Void> response = new APIResponse<>();
-        response.setSuccess(true);
-        response.setMessage("Cập nhật chứng chỉ thành công.");
-        return ResponseEntity.ok(response);
+            @RequestPart("data") String certificateDtoString,
+            @RequestPart(value = "file", required = false) MultipartFile file) {
+        try {
+            CertificateDTO.UpdateCertificateRequest req = objectMapper.readValue(
+                    certificateDtoString,
+                    CertificateDTO.UpdateCertificateRequest.class
+            );
+            certificateService.updateCertificate(id, req, file);
+            APIResponse<Void> response = new APIResponse<>();
+            response.setSuccess(true);
+            response.setMessage("Cập nhật chứng chỉ thành công.");
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            throw new APIException("Dữ liệu không hợp lệ: " + e.getMessage());
+        }
     }
 
-    // Các endpoint còn lại (GET, DELETE, LIST) không có thay đổi về signature
-    // ...
     @GetMapping("/{id}")
     @Operation(summary = "Lấy chi tiết chứng chỉ")
     public ResponseEntity<APIResponse<CertificateDTO.CertificateDetail>> getCertificateDetail(@PathVariable Integer id) {

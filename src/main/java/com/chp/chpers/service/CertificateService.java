@@ -6,7 +6,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 public interface CertificateService {
     Integer createCertificate(CertificateDTO.CreateCertificateRequest dto, MultipartFile file);
-    void updateCertificate(Integer id, CertificateDTO.UpdateCertificateRequest dto);
+    void updateCertificate(Integer id, CertificateDTO.UpdateCertificateRequest dto, MultipartFile file);
     void deleteCertificate(Integer id);
     CertificateDTO.CertificateDetail getCertificateDetail(Integer id);
 
