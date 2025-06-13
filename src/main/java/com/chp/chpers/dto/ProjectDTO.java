@@ -61,6 +61,8 @@ public class ProjectDTO {
     public record ProjectListItem(
             Integer id,
             String name,
+            String code,
+            String departmentName,
             UsersDTO.UserSearchItemDTO projectManager,
             LocalDate startDate,
             LocalDate endDate

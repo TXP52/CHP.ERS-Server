@@ -2,12 +2,11 @@ package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.ProjectDTO;
-import com.chp.chpers.entity.DepartmentEntity;
-import com.chp.chpers.entity.ProjectEntity;
-import com.chp.chpers.entity.ProjectPermissionEntity;
-import com.chp.chpers.entity.UserEntity;
+import com.chp.chpers.dto.UsersDTO;
+import com.chp.chpers.entity.*;
 import com.chp.chpers.repository.*;
 import com.chp.chpers.service.ProjectService;
 import com.chp.chpers.util.CommonUtils;
@@ -16,6 +15,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -95,7 +97,51 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public ProjectDTO.ProjectListResponse listProjects() {
-        return null;
+        List<ProjectEntity> projects = projectRepo.findByIsDeletedFalse();
+
+        // Sort by name (customize as needed)
+        projects.sort(Comparator.comparing(ProjectEntity::getName));
+
+        List<ProjectDTO.ProjectListItem> list = projects.stream().map(project -> {
+            // Get department name
+            String departmentName = null;
+            if (project.getDepartments() != null) {
+                departmentName = project.getDepartments().getName();
+            }
+
+            // Find the ProjectPermissionEntity with role "Project Manager" for this project
+            ProjectPermissionEntity managerPermission = projectPermissionRepo.findAll().stream()
+                    .filter(p -> p.getProjects().getId().equals(project.getId())
+                            && "Project Manager".equals(p.getRole())
+                            && !Boolean.TRUE.equals(p.getIsDeleted()))
+                    .findFirst()
+                    .orElse(null);
+
+            UserEntity manager = managerPermission != null ? managerPermission.getUsers() : null;
+
+            UsersDTO.UserSearchItemDTO managerDto = null;
+            if (manager != null && manager.getUserInfo() != null) {
+                String fullName = (manager.getUserInfo().getFirstName() != null ? manager.getUserInfo().getFirstName() : "")
+                        + " " + (manager.getUserInfo().getLastName() != null ? manager.getUserInfo().getLastName() : "");
+                managerDto = new UsersDTO.UserSearchItemDTO(
+                        manager.getId(),
+                        manager.getUsername(),
+                        fullName.trim(),
+                        manager.getAvatarUrl()
+                );
+            }
+            return new ProjectDTO.ProjectListItem(
+                    project.getId(),
+                    project.getName(),
+                    project.getCode(),
+                    departmentName,
+                    managerDto,
+                    project.getStartDate(),
+                    project.getEndDate()
+            );
+        }).collect(Collectors.toList());
+
+        return new ProjectDTO.ProjectListResponse(list);
     }
 
     /*--------- Helper copy fields ----------*/
