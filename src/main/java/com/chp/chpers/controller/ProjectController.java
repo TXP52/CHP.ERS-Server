@@ -1,0 +1,39 @@
+package com.chp.chpers.controller;
+
+
+import com.chp.chpers.common.dto.APIResponse;
+import com.chp.chpers.dto.DepartmentDTO;
+import com.chp.chpers.dto.ProjectDTO;
+import com.chp.chpers.service.ProjectService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/projects")
+@RequiredArgsConstructor
+@Tag(name = "Quản lý dự án", description = "API CRUD cho dự án")
+public class ProjectController {
+
+    private final ProjectService projectService;
+
+    /*---------- 1. Tạo dự án ----------*/
+    @PostMapping
+    @Operation(summary = "Tạo mới dự án")
+    public ResponseEntity<APIResponse<Integer>> createProject(
+            @Valid @RequestBody ProjectDTO.CreateProjectRequest req) {
+
+        Integer id = projectService.createProject(req);
+        APIResponse<Integer> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Tạo phòng dự án thành công");
+        resp.setData(id);
+        return ResponseEntity.ok(resp);
+    }
+}

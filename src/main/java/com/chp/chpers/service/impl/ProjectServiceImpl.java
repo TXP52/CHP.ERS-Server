@@ -1,0 +1,88 @@
+package com.chp.chpers.service.impl;
+
+import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.dto.DepartmentDTO;
+import com.chp.chpers.dto.ProjectDTO;
+import com.chp.chpers.entity.DepartmentEntity;
+import com.chp.chpers.entity.ProjectEntity;
+import com.chp.chpers.entity.ProjectPermissionEntity;
+import com.chp.chpers.entity.UserEntity;
+import com.chp.chpers.repository.*;
+import com.chp.chpers.service.ProjectService;
+import com.chp.chpers.util.CommonUtils;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+
+@Service
+@RequiredArgsConstructor
+public class ProjectServiceImpl implements ProjectService {
+
+    private final ProjectRepository projectRepo;
+    private final ProjectPermissionRepository projectPermissionRepo;
+    private final UserRepository userRepo;
+
+    @Transactional
+    @Override
+    public Integer createProject(ProjectDTO.CreateProjectRequest dto) {
+        UserEntity projectManager = userRepo.findById(dto.projectManagerId())
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy projectManagerId: " + dto.projectManagerId()));
+
+        ProjectEntity project = new ProjectEntity();
+        copyCreateFields(dto, project);
+        project.setCreatedAt(LocalDateTime.now());
+        project.setCreatedBy(CommonUtils.getCurrentUserName());
+        project.setIsDeleted(false);
+
+        projectRepo.save(project);
+
+        // Create ProjectPermissionEntity for the manager
+        ProjectPermissionEntity permission = ProjectPermissionEntity.builder()
+                .users(projectManager)
+                .projects(project)
+                .role("Project Manager")
+                .isDeleted(false)
+                .createdAt(java.time.Instant.now())
+                .createdBy(CommonUtils.getCurrentUserName())
+                .version(1)
+                .build();
+
+        // Assuming you have a ProjectPermissionRepository injected as projectPermissionRepo
+        projectPermissionRepo.save(permission);
+
+        return project.getId();
+    }
+
+    @Override
+    public void updateProject(Integer id, ProjectDTO.UpdateProjectRequest dto) {
+
+    }
+
+    @Override
+    public void disableProject(Integer id) {
+
+    }
+
+    @Override
+    public ProjectDTO.ProjectDetail getProjectDetail(Integer id) {
+        return null;
+    }
+
+    @Override
+    public ProjectDTO.ProjectListResponse listProjects() {
+        return null;
+    }
+
+    /*--------- Helper copy fields ----------*/
+    private static void copyCreateFields(ProjectDTO.CreateProjectRequest src, ProjectEntity projectEntity) {
+        projectEntity.setCode(src.code());
+        projectEntity.setName(src.name());
+        projectEntity.setDescription(src.description());
+        projectEntity.setStartDate(src.startDate());
+        projectEntity.setEndDate(src.endDate());
+    }
+}
