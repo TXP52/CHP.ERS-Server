@@ -127,7 +127,8 @@ public class CompanyServiceImpl implements CompanyService {
                         c.getId(),
                         c.getName(),
                         c.getTaxCode(),
-                        c.getIndustry()
+                        c.getIndustry(),
+                        c.getLogo()
                 ))
                 .collect(Collectors.toList());
         return new CompanyDTO.ListCompanyResponse(list);
