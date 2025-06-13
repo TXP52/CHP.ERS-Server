@@ -1,15 +1,19 @@
 package com.chp.chpers.controller;
 
 import com.chp.chpers.common.dto.APIResponse;
+import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.CertificateDTO;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.CertificateService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/certificates")
@@ -18,13 +22,32 @@ import org.springframework.web.bind.annotation.*;
 public class CertificateController {
 
     private final CertificateService certificateService;
+    private final ObjectMapper objectMapper;
 
-    @PostMapping
-    @Operation(summary = "Tạo mới chứng chỉ cho người dùng")
+
+    @PostMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+    @Operation(summary = "Tạo mới chứng chỉ cho người dùng (kèm file upload trong nền)")
     public ResponseEntity<APIResponse<Integer>> createCertificate(
-            @Valid @RequestBody CertificateDTO.CreateCertificateRequest req) {
-        Integer id = certificateService.createCertificate(req);
-        return APIResponse.build(id);
+            @RequestPart("data") String certificateDtoString, // << THAY ĐỔI 1: Nhận data dạng String
+            @RequestPart(value = "file", required = false) MultipartFile file) {
+        try {
+            CertificateDTO.CreateCertificateRequest req = objectMapper.readValue(
+                    certificateDtoString,
+                    CertificateDTO.CreateCertificateRequest.class
+            );
+
+            // Logic xử lý vẫn như cũ
+            Integer id = certificateService.createCertificate(req, file);
+
+            APIResponse<Integer> response = new APIResponse<>();
+            response.setSuccess(true);
+            response.setMessage("Tạo chứng chỉ thành công. File (nếu có) sẽ được tải lên trong nền.");
+            response.setData(id);
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            throw new APIException("Dữ liệu không hợp lệ: " + e.getMessage());
+        }
     }
 
     @PutMapping("/{id}")
