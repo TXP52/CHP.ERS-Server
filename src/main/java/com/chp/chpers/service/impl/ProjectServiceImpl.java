@@ -62,9 +62,30 @@ public class ProjectServiceImpl implements ProjectService {
 
     }
 
+    @Transactional
     @Override
     public void disableProject(Integer id) {
+        ProjectEntity project = projectRepo.findByIdAndIsDeletedFalse(id);
+        if (project == null) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id);
+        }
+        project.setIsDeleted(true);
+        project.setUpdatedAt(LocalDateTime.now());
+        project.setUpdatedBy(CommonUtils.getCurrentUserName());
+        projectRepo.save(project);
 
+        // Disable all project permissions for this project
+        var permissions = projectPermissionRepo.findAll().stream()
+                .filter(p -> p.getProjects().getId().equals(id) && !Boolean.TRUE.equals(p.getIsDeleted()))
+                .toList();
+        for (ProjectPermissionEntity permission : permissions) {
+            permission.setIsDeleted(true);
+            permission.setUpdatedAt(java.time.Instant.now());
+            permission.setUpdatedBy(CommonUtils.getCurrentUserName());
+        }
+        if (!permissions.isEmpty()) {
+            projectPermissionRepo.saveAll(permissions);
+        }
     }
 
     @Override
