@@ -22,10 +22,10 @@ public class ProjectDTO {
             @NotNull(message = "Quản lý dự án không được để trống")
             Integer projectManagerId,
 
-            @NotBlank(message = "Ngày bắt đầu không được để trống")
+            @NotNull(message = "Ngày bắt đầu không được để trống")
             LocalDate startDate,
 
-            @NotBlank(message = "Ngày kết thúc không được để trống")
+            @NotNull(message = "Ngày kết thúc không được để trống")
             LocalDate endDate
     ) {}
 
