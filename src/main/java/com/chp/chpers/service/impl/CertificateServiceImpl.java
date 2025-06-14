@@ -244,6 +244,7 @@ public class CertificateServiceImpl implements CertificateService {
                 .updatedBy(cert.getUpdatedBy())
                 .version(cert.getVersion())
                 .isDeleted(cert.getIsDeleted())
+                .fileUrl(cert.getFileUrl())
                 .build();
     }
 
