@@ -8,26 +8,29 @@ import com.chp.chpers.dto.UserSkillDTO;
 import com.chp.chpers.entity.*;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.*;
+import com.chp.chpers.service.AsyncFileService;
 import com.chp.chpers.service.CertificateService;
 import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.transaction.Transactional;
-import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.stereotype.Service;
 
+
+import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class CertificateServiceImpl implements CertificateService {
 
     private final CertificateRepository certificateRepo;
@@ -36,33 +39,52 @@ public class CertificateServiceImpl implements CertificateService {
     private final CertificateTagRepository tagRepo;
     private final UserSkillRepository userSkillRepo;
     private final UserCertificateValidatesUserSkillRepository userCertValidatesSkillRepo;
+    private final AsyncFileService asyncFileService;
+    private final BiConsumer<Integer, String> certificateFileUpdater;
+
+    public CertificateServiceImpl(
+            CertificateRepository certificateRepo,
+            UserRepository userRepo,
+            CertificateStandardRepository standardRepo,
+            CertificateTagRepository tagRepo,
+            UserSkillRepository userSkillRepo,
+            UserCertificateValidatesUserSkillRepository userCertValidatesSkillRepo,
+            AsyncFileService asyncFileService) {
+
+        this.certificateRepo = certificateRepo;
+        this.userRepo = userRepo;
+        this.standardRepo = standardRepo;
+        this.tagRepo = tagRepo;
+        this.userSkillRepo = userSkillRepo;
+        this.userCertValidatesSkillRepo = userCertValidatesSkillRepo;
+        this.asyncFileService = asyncFileService;
+
+        this.certificateFileUpdater = (certId, fileUrl) -> {
+            this.certificateRepo.findById(certId).ifPresent(cert -> {
+                cert.setFileUrl(fileUrl);
+                this.certificateRepo.save(cert);
+            });
+        };
+    }
 
     @Override
     @Transactional
-    public Integer createCertificate(CertificateDTO.CreateCertificateRequest dto) {
+    public Integer createCertificate(CertificateDTO.CreateCertificateRequest dto, MultipartFile file) {
         UserEntity user = userRepo.findById(dto.userId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User ID không tìm thấy: " + dto.userId()));
 
-        CertificateStandardEntity standard = null;
-        if (dto.standardId() != null) {
-            standard = standardRepo.findById(dto.standardId())
-                    .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Certificate Standard ID không tìm thấy: " + dto.standardId()));
-        }
 
         CertificateEntity cert = CertificateEntity.builder()
                 .user(user)
-                .standard(standard)
-                .certificateType(dto.certificateType() != null ? dto.certificateType() : (standard != null ? standard.getType() : null))
+                .certificateType(dto.certificateType())
                 .name(dto.name())
-                .institution(dto.institution() != null && !dto.institution().isBlank() ? dto.institution() : (standard != null ? standard.getIssuingOrganization() : null))
+                .institution(dto.institution())
                 .major(dto.major())
                 .rank(dto.rank())
                 .issueDate(dto.issueDate())
                 .expiryDate(dto.expiryDate())
                 .createdAt(LocalDateTime.now())
                 .createdBy(CommonUtils.getCurrentUserName())
-                .updatedAt(LocalDateTime.now())
-                .updatedBy(CommonUtils.getCurrentUserName())
                 .isDeleted(false)
                 .version(1)
                 .history(CommonUtils.MAPPER.createArrayNode())
@@ -82,22 +104,35 @@ public class CertificateServiceImpl implements CertificateService {
 
         CertificateEntity savedCert = certificateRepo.save(cert);
 
-        if (dto.validatedUserSkillIds() != null && !dto.validatedUserSkillIds().isEmpty()) {
-            for (Integer userSkillId : dto.validatedUserSkillIds()) {
-                UserSkillEntity userSkill = userSkillRepo.findById(userSkillId)
-                        .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "UserSkill ID không tìm thấy: " + userSkillId));
-                if (!userSkill.getUser().getId().equals(user.getId())) {
-                    throw new APIException(ErrorEnum.INVALID_REQUEST, "UserSkill ID " + userSkillId + " không thuộc về user " + user.getId());
-                }
-                userCertValidatesSkillRepo.save(UserCertificateValidatesUserSkill.builder().userCertificate(savedCert).userSkill(userSkill).createdAt(LocalDateTime.now()).createdBy(CommonUtils.getCurrentUserName()).build());
+
+        if (file != null && !file.isEmpty()) {
+            try {
+                // Đọc nội dung file vào bộ nhớ NGAY LẬP TỨC
+                byte[] fileContent = file.getBytes();
+                String originalFilename = file.getOriginalFilename();
+                String contentType = file.getContentType();
+                String destinationPath = "users/" + savedCert.getUser().getId() + "/certificates";
+
+                // Truyền mảng byte cho phương thức bất đồng bộ
+                asyncFileService.uploadAndAssociateFile(
+                        fileContent,
+                        originalFilename,
+                        contentType,
+                        destinationPath,
+                        savedCert.getId(),
+                        certificateFileUpdater
+                );
+            } catch (IOException e) {
+                throw new APIException(ErrorEnum.STORAGE_ERROR, "Lỗi khi đọc nội dung file: " + e.getMessage());
             }
         }
+
         return savedCert.getId();
     }
 
     @Override
     @Transactional
-    public void updateCertificate(Integer id, CertificateDTO.UpdateCertificateRequest dto) {
+    public void updateCertificate(Integer id, CertificateDTO.UpdateCertificateRequest dto, MultipartFile file) {
         CertificateEntity cert = certificateRepo.findById(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Certificate ID không tìm thấy: " + id));
 
@@ -105,13 +140,6 @@ public class CertificateServiceImpl implements CertificateService {
         ArrayNode newHistory = CommonUtils.appendHistory(cert.getHistory(), snap);
         cert.setHistory(newHistory);
 
-        if (dto.standardId() != null) {
-            CertificateStandardEntity standard = standardRepo.findById(dto.standardId())
-                    .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Certificate Standard ID không tìm thấy: " + dto.standardId()));
-            cert.setStandard(standard);
-        } else {
-            cert.setStandard(null);
-        }
 
         cert.setCertificateType(dto.certificateType());
         cert.setName(dto.name());
@@ -123,7 +151,6 @@ public class CertificateServiceImpl implements CertificateService {
         cert.setUpdatedAt(LocalDateTime.now());
         cert.setUpdatedBy(CommonUtils.getCurrentUserName());
 
-        // <<< BỔ SUNG: Cập nhật Tags và UserSkill validations (logic đầy đủ)
         cert.getTags().clear();
         if (dto.tagNames() != null && !dto.tagNames().isEmpty()) {
             Set<CertificateTagEntity> tagsToAssociate = new HashSet<>();
@@ -148,8 +175,29 @@ public class CertificateServiceImpl implements CertificateService {
         }
 
         certificateRepo.save(cert);
+
+        if (file != null && !file.isEmpty()) {
+            try {
+                byte[] fileContent = file.getBytes();
+                String originalFilename = file.getOriginalFilename();
+                String contentType = file.getContentType();
+                String destinationPath = "users/" + cert.getUser().getId() + "/certificates";
+
+                asyncFileService.uploadAndAssociateFile(
+                        fileContent,
+                        originalFilename,
+                        contentType,
+                        destinationPath,
+                        cert.getId(),
+                        certificateFileUpdater
+                );
+            } catch (IOException e) {
+                throw new APIException(ErrorEnum.STORAGE_ERROR, "Lỗi khi đọc nội dung file: " + e.getMessage());
+            }
+        }
     }
 
+    // ... các phương thức khác không thay đổi
     @Override
     @Transactional
     public CertificateDTO.CertificateDetail getCertificateDetail(Integer id) {
@@ -181,8 +229,6 @@ public class CertificateServiceImpl implements CertificateService {
                 .id(cert.getId())
                 .userId(user.getId())
                 .userName(user.getUsername())
-                .standardId(standard != null ? standard.getId() : null)
-                .standardName(standard != null ? standard.getName() : null)
                 .certificateType(cert.getCertificateType())
                 .name(cert.getName())
                 .institution(cert.getInstitution())
@@ -198,10 +244,10 @@ public class CertificateServiceImpl implements CertificateService {
                 .updatedBy(cert.getUpdatedBy())
                 .version(cert.getVersion())
                 .isDeleted(cert.getIsDeleted())
+                .fileUrl(cert.getFileUrl())
                 .build();
     }
 
-    // <<< BỔ SUNG: Logic đầy đủ cho hàm delete
     @Override
     @Transactional
     public void deleteCertificate(Integer id) {
@@ -218,7 +264,6 @@ public class CertificateServiceImpl implements CertificateService {
         certificateRepo.save(cert);
     }
 
-    // <<< BỔ SUNG: Logic đầy đủ cho hàm list by user skill
     @Override
     @Transactional
     public PaginatedResponse<CertificateDTO.CertificateListItem> listCertificatesByUserSkill(
@@ -265,7 +310,6 @@ public class CertificateServiceImpl implements CertificateService {
                 .build();
     }
 
-    // <<< BỔ SUNG: Logic đầy đủ cho hàm list by user
     @Override
     @Transactional
     public PaginatedResponse<CertificateDTO.CertificateListItem> listCertificatesByUser(

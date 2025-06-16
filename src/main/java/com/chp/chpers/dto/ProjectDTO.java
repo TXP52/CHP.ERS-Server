@@ -1,0 +1,73 @@
+package com.chp.chpers.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
+import java.time.LocalDate;
+import java.util.List;
+
+public class ProjectDTO {
+    /*---------- Create Request (bỏ id) ----------*/
+    public record CreateProjectRequest(
+
+            @NotBlank(message = "Tên dự án không được để trống")
+            String name,
+
+            @NotBlank(message = "Mô tả dự án không được để trống")
+            String description,
+
+            @NotBlank(message = "Mã dự án không được để trống")
+            String code,
+
+            @NotNull(message = "Quản lý dự án không được để trống")
+            Integer projectManagerId,
+
+            @NotBlank(message = "Ngày bắt đầu không được để trống")
+            LocalDate startDate,
+
+            @NotBlank(message = "Ngày kết thúc không được để trống")
+            LocalDate endDate
+    ) {}
+
+    /*---------- Update Request (bỏ id) ----------*/
+    public record UpdateProjectRequest(
+            @NotBlank(message = "Tên dự án không được để trống")
+            String name,
+
+            @NotBlank(message = "Mô tả dự án không được để trống")
+            String description,
+
+            @NotNull(message = "Quản lý dự án không được để trống")
+            Integer projectManagerId,
+
+            @NotBlank(message = "Ngày bắt đầu không được để trống")
+            LocalDate startDate,
+
+            @NotBlank(message = "Ngày kết thúc không được để trống")
+            LocalDate endDate
+    ) {}
+
+    /*---------- Project Detail ----------*/
+    public record ProjectDetail(
+            Integer id,
+            String name,
+            String description,
+            UsersDTO.UserSearchItemDTO projectManager,
+            LocalDate startDate,
+            LocalDate endDate
+    ) {}
+
+    /*---------- List Item ----------*/
+    public record ProjectListItem(
+            Integer id,
+            String name,
+            UsersDTO.UserSearchItemDTO projectManager,
+            LocalDate startDate,
+            LocalDate endDate
+    ) {}
+
+    /*---------- List Response ----------*/
+    public record ProjectListResponse(
+            List<ProjectDTO.ProjectListItem> projects
+    ) {}
+}

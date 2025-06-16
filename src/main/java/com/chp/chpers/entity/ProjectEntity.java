@@ -8,6 +8,7 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Map;
 
 @Entity
@@ -74,7 +75,7 @@ public class ProjectEntity {
     private LocalDate warrantyEndDate;
 
     @Column(name = "created_at")
-    private Instant createdAt;
+    private LocalDateTime createdAt;
 
     @Size(max = 255)
     @Column(name = "created_by")
@@ -88,7 +89,7 @@ public class ProjectEntity {
     private Boolean isDeleted;
 
     @Column(name = "updated_at")
-    private Instant updatedAt;
+    private LocalDateTime updatedAt;
 
     @Size(max = 255)
     @Column(name = "updated_by")

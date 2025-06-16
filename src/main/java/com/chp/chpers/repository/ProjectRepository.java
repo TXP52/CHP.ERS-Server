@@ -1,0 +1,14 @@
+package com.chp.chpers.repository;
+
+import com.chp.chpers.entity.ProjectEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface ProjectRepository extends JpaRepository<ProjectEntity, Integer> {
+    //Lấy tất cả dự án chưa xóa
+    List<ProjectEntity> findByIsDeletedFalse();
+
+    //Lấy dự án theo id và chưa xóa
+    ProjectEntity findByIdAndIsDeletedFalse(Integer id);
+}

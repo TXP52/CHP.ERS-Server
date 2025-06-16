@@ -102,7 +102,9 @@ public class CompanyDTO {
             Integer id,
             String name,
             String taxCode,
-            String industry
+            String industry,
+            String logo
+
     ) {}
 
 

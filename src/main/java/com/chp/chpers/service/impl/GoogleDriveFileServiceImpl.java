@@ -1,0 +1,139 @@
+package com.chp.chpers.service.impl;
+
+import com.chp.chpers.dto.FileDTO;
+import com.chp.chpers.service.FileService;
+import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
+import com.google.api.client.http.FileContent;
+import com.google.api.client.http.HttpTransport;
+import com.google.api.client.json.JsonFactory;
+import com.google.api.client.json.gson.GsonFactory;
+import com.google.api.services.drive.Drive;
+import com.google.api.services.drive.DriveScopes;
+import com.google.api.services.drive.model.File;
+import com.google.api.services.drive.model.FileList;
+import com.google.auth.http.HttpCredentialsAdapter;
+import com.google.auth.oauth2.GoogleCredentials;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.security.GeneralSecurityException;
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@Slf4j
+public class GoogleDriveFileServiceImpl implements FileService {
+
+    @Value("${gdrive.application.name}")
+    private String applicationName;
+
+    @Value("${gdrive.service-account.credentials-path}")
+    private Resource credentialsResource;
+
+    @Value("${gdrive.shared-drive.id}")
+    private String sharedDriveId;
+
+    private static final JsonFactory JSON_FACTORY = GsonFactory.getDefaultInstance();
+
+    private Drive getDriveService() throws IOException, GeneralSecurityException {
+        HttpTransport httpTransport = GoogleNetHttpTransport.newTrustedTransport();
+        GoogleCredentials credentials = GoogleCredentials.fromStream(credentialsResource.getInputStream())
+                .createScoped(Collections.singleton(DriveScopes.DRIVE));
+
+        return new Drive.Builder(httpTransport, JSON_FACTORY, new HttpCredentialsAdapter(credentials))
+                .setApplicationName(applicationName)
+                .build();
+    }
+
+    private String getOrCreateFolder(String path, Drive drive) throws IOException {
+        String parentId = getChpErsRootFolderId(drive);
+        String[] folderNames = path.split("/");
+
+        for (String name : folderNames) {
+            if (name == null || name.trim().isEmpty()) continue;
+
+            String query = "mimeType='application/vnd.google-apps.folder' and name='" + name + "' and '" + parentId + "' in parents and trashed=false";
+            FileList result = drive.files().list()
+                    .setQ(query)
+                    .setCorpora("drive")
+                    .setDriveId(sharedDriveId)
+                    .setIncludeItemsFromAllDrives(true)
+                    .setSupportsAllDrives(true)
+                    .setFields("files(id)")
+                    .execute();
+
+            if (result.getFiles().isEmpty()) {
+                File folder = new File();
+                folder.setName(name);
+                folder.setMimeType("application/vnd.google-apps.folder");
+                folder.setParents(Collections.singletonList(parentId));
+                File createdFolder = drive.files().create(folder).setSupportsAllDrives(true).execute();
+                parentId = createdFolder.getId();
+                log.info("Created folder '{}' with ID: {}", name, parentId);
+            } else {
+                parentId = result.getFiles().get(0).getId();
+            }
+        }
+        return parentId;
+    }
+
+    private String getChpErsRootFolderId(Drive drive) throws IOException {
+        final String rootFolderName = "CHP-ERS";
+        String query = "mimeType='application/vnd.google-apps.folder' and name='" + rootFolderName + "' and '" + sharedDriveId + "' in parents and trashed=false";
+
+        FileList result = drive.files().list()
+                .setQ(query)
+                .setCorpora("drive")
+                .setDriveId(sharedDriveId)
+                .setIncludeItemsFromAllDrives(true)
+                .setSupportsAllDrives(true)
+                .setFields("files(id)")
+                .execute();
+
+        if (result.getFiles().isEmpty()) {
+            log.info("Root folder '{}' not found in Shared Drive. Creating it...", rootFolderName);
+            File folder = new File();
+            folder.setName(rootFolderName);
+            folder.setMimeType("application/vnd.google-apps.folder");
+            folder.setParents(Collections.singletonList(sharedDriveId));
+            File createdFolder = drive.files().create(folder).setSupportsAllDrives(true).execute();
+            log.info("Created root folder '{}' with ID: {}", rootFolderName, createdFolder.getId());
+            return createdFolder.getId();
+        } else {
+            return result.getFiles().get(0).getId();
+        }
+    }
+
+    @Override
+    public FileDTO.FileResponse uploadFile(MultipartFile multipartFile, String destinationPath) throws IOException, GeneralSecurityException {
+        Drive drive = getDriveService();
+        String folderId = getOrCreateFolder(destinationPath, drive);
+
+        File fileMetadata = new File();
+        fileMetadata.setName(multipartFile.getOriginalFilename());
+        fileMetadata.setParents(Collections.singletonList(folderId));
+
+        java.io.File tempFile = java.io.File.createTempFile("upload-", multipartFile.getOriginalFilename());
+        multipartFile.transferTo(tempFile);
+        FileContent mediaContent = new FileContent(multipartFile.getContentType(), tempFile);
+
+        try {
+            File uploadedFile = drive.files().create(fileMetadata, mediaContent)
+                    .setSupportsAllDrives(true)
+                    .setFields("id, name, webViewLink, size")
+                    .execute();
+
+            log.info("Uploaded file '{}' with ID: {}", uploadedFile.getName(), uploadedFile.getId());
+            return new FileDTO.FileResponse(uploadedFile.getId(), uploadedFile.getName(), uploadedFile.getWebViewLink(), uploadedFile.getSize());
+        } finally {
+            tempFile.delete();
+        }
+    }
+
+}
