@@ -26,6 +26,8 @@ public class ProjectServiceImpl implements ProjectService {
     private final ProjectRepository projectRepo;
     private final ProjectPermissionRepository projectPermissionRepo;
     private final UserRepository userRepo;
+    private final DepartmentRepository departmentRepo;
+    private final CompanyRepository companyRepo;
 
     @Transactional
     @Override
@@ -40,16 +42,6 @@ public class ProjectServiceImpl implements ProjectService {
         project.setCreatedBy(CommonUtils.getCurrentUserName());
         project.setIsDeleted(false);
         projectRepo.save(project);
-
-        // Create project permission for the project manager
-        ProjectPermissionEntity projectPermission = new ProjectPermissionEntity();
-        projectPermission.setProjects(project);
-        projectPermission.setUsers(projectManager);
-        projectPermission.setRole("Project Manager");
-        projectPermission.setCreatedAt(java.time.Instant.now());
-        projectPermission.setCreatedBy(CommonUtils.getCurrentUserName());
-        projectPermission.setIsDeleted(false);
-        projectPermissionRepo.save(projectPermission);
 
         return project.getId();
     }
@@ -140,11 +132,34 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     /*--------- Helper copy fields ----------*/
-    private static void copyCreateFields(ProjectDTO.CreateProjectRequest src, ProjectEntity projectEntity) {
+    private void copyCreateFields(ProjectDTO.CreateProjectRequest src, ProjectEntity projectEntity) {
         projectEntity.setCode(src.code());
         projectEntity.setName(src.name());
         projectEntity.setDescription(src.description());
         projectEntity.setStartDate(src.startDate());
         projectEntity.setEndDate(src.endDate());
+        projectEntity.setType(src.type());
+        projectEntity.setFundingSource(src.fundingSource());
+        projectEntity.setInvestorName(src.investorName());
+        projectEntity.setLinkFolder(src.linkFolder());
+        projectEntity.setEstimatedStartDate(src.estimatedStartDate());
+        projectEntity.setEstimatedEndDate(src.estimatedEndDate());
+        projectEntity.setWarrantyEndDate(src.warrantyEndDate());
+
+        if (src.departmentsId() != null) {
+            DepartmentEntity department = departmentRepo.findByIdAndIsDeletedFalse(src.departmentsId());
+            if (department == null) {
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban với ID: " + src.departmentsId());
+            }
+            projectEntity.setDepartments(department);
+        }
+
+        if (src.companiesId() != null) {
+            CompanyEntity company = companyRepo.findByIdAndIsDeletedFalse(src.companiesId());
+            if(company == null) {
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công ty với ID: " + src.companiesId());
+            }
+            projectEntity.setCompanies(company);
+        }
     }
 }

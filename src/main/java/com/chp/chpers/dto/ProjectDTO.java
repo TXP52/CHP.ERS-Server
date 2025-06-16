@@ -26,7 +26,17 @@ public class ProjectDTO {
             LocalDate startDate,
 
             @NotNull(message = "Ngày kết thúc không được để trống")
-            LocalDate endDate
+            LocalDate endDate,
+
+            String type,
+            String fundingSource,
+            String investorName,
+            Integer departmentsId,
+            Integer companiesId,
+            String linkFolder,
+            LocalDate estimatedStartDate,
+            LocalDate estimatedEndDate,
+            LocalDate warrantyEndDate
     ) {}
 
     /*---------- Update Request (bỏ id) ----------*/
