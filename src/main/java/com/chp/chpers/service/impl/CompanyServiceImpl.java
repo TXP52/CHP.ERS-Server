@@ -8,6 +8,7 @@ import com.chp.chpers.entity.CompanyEntity;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.CompanyRepository;
 import com.chp.chpers.repository.UserRepository;
+import com.chp.chpers.service.AsyncFileService;
 import com.chp.chpers.service.CompanyService;
 import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -15,20 +16,42 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class CompanyServiceImpl implements CompanyService {
 
     private final CompanyRepository companyRepo;
     private final UserRepository userRepo;
+    private final AsyncFileService asyncFileService;
+
+    // Callback function để cập nhật URL logo cho CompanyEntity
+    private final BiConsumer<Integer, String> companyLogoUpdater;
+
+    // Constructor để inject dependencies và khởi tạo callback
+    public CompanyServiceImpl(CompanyRepository companyRepo, UserRepository userRepo, AsyncFileService asyncFileService) {
+        this.companyRepo = companyRepo;
+        this.userRepo = userRepo;
+        this.asyncFileService = asyncFileService;
+
+        // Khởi tạo hành động cập nhật logo
+        this.companyLogoUpdater = (companyId, logoUrl) -> {
+            this.companyRepo.findById(companyId).ifPresent(company -> {
+                company.setLogo(logoUrl);
+                this.companyRepo.save(company);
+            });
+        };
+    }
+
 
     @Transactional
     @Override
-    public Integer createCompany(CompanyDTO.CreateCompanyRequest dto) {
+    public Integer createCompany(CompanyDTO.CreateCompanyRequest dto, MultipartFile logoFile) {
         UserEntity director = userRepo.findById(dto.directorId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy directorId: " + dto.directorId()));
@@ -41,13 +64,34 @@ public class CompanyServiceImpl implements CompanyService {
         company.setIsDeleted(false);
         company.setHistory(CommonUtils.MAPPER.createArrayNode());
 
-        companyRepo.save(company);
-        return company.getId();
+        // Lưu entity để có ID
+        CompanyEntity savedCompany = companyRepo.save(company);
+
+        // Xử lý upload logo bất đồng bộ nếu có file
+        if (logoFile != null && !logoFile.isEmpty()) {
+            try {
+                byte[] fileContent = logoFile.getBytes();
+                String destinationPath = "companies/" + savedCompany.getId() + "/logos";
+
+                asyncFileService.uploadAndAssociateFile(
+                        fileContent,
+                        logoFile.getOriginalFilename(),
+                        logoFile.getContentType(),
+                        destinationPath,
+                        savedCompany.getId(),
+                        companyLogoUpdater
+                );
+            } catch (IOException e) {
+                throw new APIException(ErrorEnum.STORAGE_ERROR, "Lỗi khi đọc file logo: " + e.getMessage());
+            }
+        }
+
+        return savedCompany.getId();
     }
 
     @Transactional
     @Override
-    public void updateCompany(Integer id, CompanyDTO.UpdateCompanyRequest dto) {
+    public void updateCompany(Integer id, CompanyDTO.UpdateCompanyRequest dto, MultipartFile logoFile) {
         CompanyEntity company = companyRepo.findByIdAndIsDeletedFalse(id);
         if (company == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
@@ -63,13 +107,32 @@ public class CompanyServiceImpl implements CompanyService {
         ArrayNode newHistory = CommonUtils.appendHistory(company.getHistory(), snap);
         company.setHistory(newHistory);
 
-        // 2. Cập nhật
+        // 2. Cập nhật các trường text
         copyUpdateFields(dto, company);
         company.setDirector(director);
         company.setUpdatedAt(LocalDateTime.now());
         company.setUpdatedBy(CommonUtils.getCurrentUserName());
 
         companyRepo.save(company);
+
+        // 3. Xử lý upload logo mới nếu có
+        if (logoFile != null && !logoFile.isEmpty()) {
+            try {
+                byte[] fileContent = logoFile.getBytes();
+                String destinationPath = "companies/" + id + "/logos";
+
+                asyncFileService.uploadAndAssociateFile(
+                        fileContent,
+                        logoFile.getOriginalFilename(),
+                        logoFile.getContentType(),
+                        destinationPath,
+                        id,
+                        companyLogoUpdater
+                );
+            } catch (IOException e) {
+                throw new APIException(ErrorEnum.STORAGE_ERROR, "Lỗi khi đọc file logo: " + e.getMessage());
+            }
+        }
     }
 
     @Transactional
@@ -127,7 +190,8 @@ public class CompanyServiceImpl implements CompanyService {
                         c.getId(),
                         c.getName(),
                         c.getTaxCode(),
-                        c.getIndustry()
+                        c.getIndustry(),
+                        c.getLogo()
                 ))
                 .collect(Collectors.toList());
         return new CompanyDTO.ListCompanyResponse(list);
@@ -141,11 +205,11 @@ public class CompanyServiceImpl implements CompanyService {
         dst.setAddress(src.address());
         dst.setPhone(src.phone());
         dst.setEmail(src.email());
-        dst.setLogo(src.logo());
         dst.setRepresentativeName(src.representativeName());
         dst.setEstablishedDate(src.establishedDate());
         dst.setIndustry(src.industry());
         dst.setWebsite(src.website());
+        // Không copy logo ở đây, logo sẽ được cập nhật bất đồng bộ
     }
 
     private static void copyUpdateFields(CompanyDTO.UpdateCompanyRequest src, CompanyEntity dst) {
@@ -154,10 +218,10 @@ public class CompanyServiceImpl implements CompanyService {
         dst.setAddress(src.address());
         dst.setPhone(src.phone());
         dst.setEmail(src.email());
-        dst.setLogo(src.logo());
         dst.setRepresentativeName(src.representativeName());
         dst.setEstablishedDate(src.establishedDate());
         dst.setIndustry(src.industry());
         dst.setWebsite(src.website());
+        // Không copy logo ở đây
     }
 }

@@ -94,6 +94,9 @@ public class CertificateEntity {
     @Column(name = "history", columnDefinition = "jsonb")
     private JsonNode history;
 
+    @Column(name = "file_url", length = 512)
+    private String fileUrl;
+
     // Các phương thức equals và hashCode giữ nguyên
     @Override
     public final boolean equals(Object o) {

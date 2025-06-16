@@ -16,9 +16,6 @@ public class CertificateDTO {
             @NotNull(message = "User ID không được để trống")
             Integer userId,
 
-            // <<< THAY ĐỔI: Đổi tên và làm rõ vai trò
-            Integer standardId, // Optional: User có thể chọn một chuẩn có sẵn
-
             @NotNull(message = "Loại chứng chỉ không được để trống")
             CertificateTypeEnum certificateType,
 
@@ -29,7 +26,6 @@ public class CertificateDTO {
             @Size(max = 255)
             String institution,
 
-            // <<< THAY ĐỔI: Bổ sung các trường mới
             @Size(max = 255)
             String major,
 
@@ -42,12 +38,11 @@ public class CertificateDTO {
             LocalDate expiryDate,
 
             Set<String> tagNames,
-            Set<Integer> validatedUserSkillIds
+
+            String fileUrl
     ) {}
 
     public record UpdateCertificateRequest(
-            Integer standardId,
-
             @NotNull(message = "Loại chứng chỉ không được để trống")
             CertificateTypeEnum certificateType,
 
@@ -58,7 +53,6 @@ public class CertificateDTO {
             @Size(max = 255)
             String institution,
 
-            // <<< THAY ĐỔI: Bổ sung các trường mới
             @Size(max = 255)
             String major,
 
@@ -71,7 +65,10 @@ public class CertificateDTO {
             LocalDate expiryDate,
 
             Set<String> tagNames,
-            Set<Integer> validatedUserSkillIds
+            Set<Integer> validatedUserSkillIds,
+
+            String fileUrl
+
     ) {}
 
     @Getter @Setter @AllArgsConstructor @NoArgsConstructor @Builder
@@ -80,15 +77,10 @@ public class CertificateDTO {
         private Integer userId;
         private String userName;
 
-        // <<< THAY ĐỔI: Cập nhật tên trường
-        private Integer standardId;
-        private String standardName;
-
         private CertificateTypeEnum certificateType;
         private String name;
         private String institution;
 
-        // <<< THAY ĐỔI: Bổ sung các trường mới
         private String major;
         private String rank;
 
@@ -97,6 +89,8 @@ public class CertificateDTO {
 
         private Set<CertificateTagDTO.TagListItem> tags;
         private Set<UserSkillDTO.USListItem> validatedUserSkills;
+
+        private String fileUrl;
 
         private LocalDateTime createdAt;
         private String createdBy;

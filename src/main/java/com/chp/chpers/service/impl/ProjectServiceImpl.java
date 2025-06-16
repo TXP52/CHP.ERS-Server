@@ -39,22 +39,17 @@ public class ProjectServiceImpl implements ProjectService {
         project.setCreatedAt(LocalDateTime.now());
         project.setCreatedBy(CommonUtils.getCurrentUserName());
         project.setIsDeleted(false);
-
         projectRepo.save(project);
 
-        // Create ProjectPermissionEntity for the manager
-        ProjectPermissionEntity permission = ProjectPermissionEntity.builder()
-                .users(projectManager)
-                .projects(project)
-                .role("Project Manager")
-                .isDeleted(false)
-                .createdAt(java.time.Instant.now())
-                .createdBy(CommonUtils.getCurrentUserName())
-                .version(1)
-                .build();
-
-        // Assuming you have a ProjectPermissionRepository injected as projectPermissionRepo
-        projectPermissionRepo.save(permission);
+        // Create project permission for the project manager
+        ProjectPermissionEntity projectPermission = new ProjectPermissionEntity();
+        projectPermission.setProjects(project);
+        projectPermission.setUsers(projectManager);
+        projectPermission.setRole("Project Manager");
+        projectPermission.setCreatedAt(java.time.Instant.now());
+        projectPermission.setCreatedBy(CommonUtils.getCurrentUserName());
+        projectPermission.setIsDeleted(false);
+        projectPermissionRepo.save(projectPermission);
 
         return project.getId();
     }

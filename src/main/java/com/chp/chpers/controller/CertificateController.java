@@ -1,15 +1,19 @@
 package com.chp.chpers.controller;
 
 import com.chp.chpers.common.dto.APIResponse;
+import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.CertificateDTO;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.CertificateService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/certificates")
@@ -18,29 +22,55 @@ import org.springframework.web.bind.annotation.*;
 public class CertificateController {
 
     private final CertificateService certificateService;
+    private final ObjectMapper objectMapper;
 
-    @PostMapping
-    @Operation(summary = "Tạo mới chứng chỉ cho người dùng")
+
+    @PostMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+    @Operation(summary = "Tạo mới chứng chỉ cho người dùng (kèm file upload trong nền)")
     public ResponseEntity<APIResponse<Integer>> createCertificate(
-            @Valid @RequestBody CertificateDTO.CreateCertificateRequest req) {
-        Integer id = certificateService.createCertificate(req);
-        return APIResponse.build(id);
+            @RequestPart("data") String certificateDtoString,
+            @RequestPart(value = "file", required = false) MultipartFile file) {
+        try {
+            CertificateDTO.CreateCertificateRequest req = objectMapper.readValue(
+                    certificateDtoString,
+                    CertificateDTO.CreateCertificateRequest.class
+            );
+
+            // Logic xử lý vẫn như cũ
+            Integer id = certificateService.createCertificate(req, file);
+
+            APIResponse<Integer> response = new APIResponse<>();
+            response.setSuccess(true);
+            response.setMessage("Tạo chứng chỉ thành công. File (nếu có) sẽ được tải lên trong nền.");
+            response.setData(id);
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            throw new APIException("Dữ liệu không hợp lệ: " + e.getMessage());
+        }
     }
 
-    @PutMapping("/{id}")
-    @Operation(summary = "Cập nhật thông tin chứng chỉ")
+    @PutMapping(value = "/{id}", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+    @Operation(summary = "Cập nhật thông tin chứng chỉ (kèm file upload nếu có)")
     public ResponseEntity<APIResponse<Void>> updateCertificate(
             @PathVariable Integer id,
-            @Valid @RequestBody CertificateDTO.UpdateCertificateRequest req) {
-        certificateService.updateCertificate(id, req);
-        APIResponse<Void> response = new APIResponse<>();
-        response.setSuccess(true);
-        response.setMessage("Cập nhật chứng chỉ thành công.");
-        return ResponseEntity.ok(response);
+            @RequestPart("data") String certificateDtoString,
+            @RequestPart(value = "file", required = false) MultipartFile file) {
+        try {
+            CertificateDTO.UpdateCertificateRequest req = objectMapper.readValue(
+                    certificateDtoString,
+                    CertificateDTO.UpdateCertificateRequest.class
+            );
+            certificateService.updateCertificate(id, req, file);
+            APIResponse<Void> response = new APIResponse<>();
+            response.setSuccess(true);
+            response.setMessage("Cập nhật chứng chỉ thành công.");
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            throw new APIException("Dữ liệu không hợp lệ: " + e.getMessage());
+        }
     }
 
-    // Các endpoint còn lại (GET, DELETE, LIST) không có thay đổi về signature
-    // ...
     @GetMapping("/{id}")
     @Operation(summary = "Lấy chi tiết chứng chỉ")
     public ResponseEntity<APIResponse<CertificateDTO.CertificateDetail>> getCertificateDetail(@PathVariable Integer id) {
