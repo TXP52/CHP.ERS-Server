@@ -69,7 +69,7 @@ public class AuthServiceImpl implements AuthService {
             }
 
             // 2. Tìm hoặc tạo user
-            UserEntity user = userRepository.findByEmailWithUserInfo(email)
+            UserEntity user = userRepository.findByEmailAndGoogleIdWithUserInfo(email, googleId)
                     .orElseGet(() -> createGoogleUser(email, googleId, avatar, name));
 
             // 4. Cập nhật thông tin Google nếu cần
