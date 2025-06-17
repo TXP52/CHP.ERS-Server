@@ -2,12 +2,11 @@ package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.ProjectDTO;
-import com.chp.chpers.entity.DepartmentEntity;
-import com.chp.chpers.entity.ProjectEntity;
-import com.chp.chpers.entity.ProjectPermissionEntity;
-import com.chp.chpers.entity.UserEntity;
+import com.chp.chpers.dto.UsersDTO;
+import com.chp.chpers.entity.*;
 import com.chp.chpers.repository.*;
 import com.chp.chpers.service.ProjectService;
 import com.chp.chpers.util.CommonUtils;
@@ -16,6 +15,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +26,8 @@ public class ProjectServiceImpl implements ProjectService {
     private final ProjectRepository projectRepo;
     private final ProjectPermissionRepository projectPermissionRepo;
     private final UserRepository userRepo;
+    private final DepartmentRepository departmentRepo;
+    private final CompanyRepository companyRepo;
 
     @Transactional
     @Override
@@ -37,22 +41,7 @@ public class ProjectServiceImpl implements ProjectService {
         project.setCreatedAt(LocalDateTime.now());
         project.setCreatedBy(CommonUtils.getCurrentUserName());
         project.setIsDeleted(false);
-
         projectRepo.save(project);
-
-        // Create ProjectPermissionEntity for the manager
-        ProjectPermissionEntity permission = ProjectPermissionEntity.builder()
-                .users(projectManager)
-                .projects(project)
-                .role("Project Manager")
-                .isDeleted(false)
-                .createdAt(java.time.Instant.now())
-                .createdBy(CommonUtils.getCurrentUserName())
-                .version(1)
-                .build();
-
-        // Assuming you have a ProjectPermissionRepository injected as projectPermissionRepo
-        projectPermissionRepo.save(permission);
 
         return project.getId();
     }
@@ -95,15 +84,82 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public ProjectDTO.ProjectListResponse listProjects() {
-        return null;
+        List<ProjectEntity> projects = projectRepo.findByIsDeletedFalse();
+
+        // Sort by name (customize as needed)
+        projects.sort(Comparator.comparing(ProjectEntity::getName));
+
+        List<ProjectDTO.ProjectListItem> list = projects.stream().map(project -> {
+            // Get department name
+            String departmentName = null;
+            if (project.getDepartments() != null) {
+                departmentName = project.getDepartments().getName();
+            }
+
+            // Find the ProjectPermissionEntity with role "Project Manager" for this project
+            ProjectPermissionEntity managerPermission = projectPermissionRepo.findAll().stream()
+                    .filter(p -> p.getProjects().getId().equals(project.getId())
+                            && "Project Manager".equals(p.getRole())
+                            && !Boolean.TRUE.equals(p.getIsDeleted()))
+                    .findFirst()
+                    .orElse(null);
+
+            UserEntity manager = managerPermission != null ? managerPermission.getUsers() : null;
+
+            UsersDTO.UserSearchItemDTO managerDto = null;
+            if (manager != null && manager.getUserInfo() != null) {
+                String fullName = (manager.getUserInfo().getFirstName() != null ? manager.getUserInfo().getFirstName() : "")
+                        + " " + (manager.getUserInfo().getLastName() != null ? manager.getUserInfo().getLastName() : "");
+                managerDto = new UsersDTO.UserSearchItemDTO(
+                        manager.getId(),
+                        manager.getUsername(),
+                        fullName.trim(),
+                        manager.getAvatarUrl()
+                );
+            }
+            return new ProjectDTO.ProjectListItem(
+                    project.getId(),
+                    project.getName(),
+                    project.getCode(),
+                    departmentName,
+                    managerDto,
+                    project.getStartDate(),
+                    project.getEndDate()
+            );
+        }).collect(Collectors.toList());
+
+        return new ProjectDTO.ProjectListResponse(list);
     }
 
     /*--------- Helper copy fields ----------*/
-    private static void copyCreateFields(ProjectDTO.CreateProjectRequest src, ProjectEntity projectEntity) {
+    private void copyCreateFields(ProjectDTO.CreateProjectRequest src, ProjectEntity projectEntity) {
         projectEntity.setCode(src.code());
         projectEntity.setName(src.name());
         projectEntity.setDescription(src.description());
         projectEntity.setStartDate(src.startDate());
         projectEntity.setEndDate(src.endDate());
+        projectEntity.setType(src.type());
+        projectEntity.setFundingSource(src.fundingSource());
+        projectEntity.setInvestorName(src.investorName());
+        projectEntity.setLinkFolder(src.linkFolder());
+        projectEntity.setEstimatedStartDate(src.estimatedStartDate());
+        projectEntity.setEstimatedEndDate(src.estimatedEndDate());
+        projectEntity.setWarrantyEndDate(src.warrantyEndDate());
+
+        if (src.departmentsId() != null) {
+            DepartmentEntity department = departmentRepo.findByIdAndIsDeletedFalse(src.departmentsId());
+            if (department == null) {
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban với ID: " + src.departmentsId());
+            }
+            projectEntity.setDepartments(department);
+        }
+
+        if (src.companiesId() != null) {
+            CompanyEntity company = companyRepo.findByIdAndIsDeletedFalse(src.companiesId());
+            if(company == null) {
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công ty với ID: " + src.companiesId());
+            }
+            projectEntity.setCompanies(company);
+        }
     }
 }

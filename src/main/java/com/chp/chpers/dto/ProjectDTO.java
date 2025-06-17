@@ -22,11 +22,21 @@ public class ProjectDTO {
             @NotNull(message = "Quản lý dự án không được để trống")
             Integer projectManagerId,
 
-            @NotBlank(message = "Ngày bắt đầu không được để trống")
+            @NotNull(message = "Ngày bắt đầu không được để trống")
             LocalDate startDate,
 
-            @NotBlank(message = "Ngày kết thúc không được để trống")
-            LocalDate endDate
+            @NotNull(message = "Ngày kết thúc không được để trống")
+            LocalDate endDate,
+
+            String type,
+            String fundingSource,
+            String investorName,
+            Integer departmentsId,
+            Integer companiesId,
+            String linkFolder,
+            LocalDate estimatedStartDate,
+            LocalDate estimatedEndDate,
+            LocalDate warrantyEndDate
     ) {}
 
     /*---------- Update Request (bỏ id) ----------*/
@@ -61,6 +71,8 @@ public class ProjectDTO {
     public record ProjectListItem(
             Integer id,
             String name,
+            String code,
+            String departmentName,
             UsersDTO.UserSearchItemDTO projectManager,
             LocalDate startDate,
             LocalDate endDate

@@ -99,7 +99,8 @@ public class ProjectEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, Object> history;
 
+    @Version
     @Column(name = "version")
-    private Integer version;
+    private Integer version = 1;
 
 }

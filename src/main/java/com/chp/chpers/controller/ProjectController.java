@@ -2,6 +2,7 @@ package com.chp.chpers.controller;
 
 
 import com.chp.chpers.common.dto.APIResponse;
+import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.ProjectDTO;
 import com.chp.chpers.service.ProjectService;
@@ -43,5 +44,13 @@ public class ProjectController {
         resp.setSuccess(true);
         resp.setMessage("Vô hiệu hoá dự án thành công");
         return ResponseEntity.ok(resp);
+    }
+
+    /*---------- 5. Danh sách dự án ----------*/
+    @GetMapping
+    @Operation(summary = "Danh sách dự án chưa xóa")
+    public ResponseEntity<APIResponse<ProjectDTO.ProjectListResponse>> listProjects() {
+        ProjectDTO.ProjectListResponse list = projectService.listProjects();
+        return APIResponse.build(list);
     }
 }
