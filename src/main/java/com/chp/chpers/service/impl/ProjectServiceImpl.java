@@ -10,6 +10,8 @@ import com.chp.chpers.entity.*;
 import com.chp.chpers.repository.*;
 import com.chp.chpers.service.ProjectService;
 import com.chp.chpers.util.CommonUtils;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -48,7 +50,21 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public void updateProject(Integer id, ProjectDTO.UpdateProjectRequest dto) {
+        ProjectEntity projectUpdate = projectRepo.findByIdAndIsDeletedFalse(id);
+        if (projectUpdate == null) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id);
+        }
 
+        //1.Old snap
+        ObjectNode oldSnap = CommonUtils.MAPPER.createObjectNode();
+        ArrayNode newHistory = CommonUtils.appendHistory(projectUpdate.getHistory(), oldSnap);
+        projectUpdate.setHistory(newHistory);
+
+        //2.Update field
+        copyUpdateFields(dto, projectUpdate);
+        projectUpdate.setUpdatedAt(LocalDateTime.now());
+        projectUpdate.setUpdatedBy(CommonUtils.getCurrentUserName());
+        projectRepo.save(projectUpdate);
     }
 
     @Transactional
@@ -133,6 +149,37 @@ public class ProjectServiceImpl implements ProjectService {
 
     /*--------- Helper copy fields ----------*/
     private void copyCreateFields(ProjectDTO.CreateProjectRequest src, ProjectEntity projectEntity) {
+        projectEntity.setCode(src.code());
+        projectEntity.setName(src.name());
+        projectEntity.setDescription(src.description());
+        projectEntity.setStartDate(src.startDate());
+        projectEntity.setEndDate(src.endDate());
+        projectEntity.setType(src.type());
+        projectEntity.setFundingSource(src.fundingSource());
+        projectEntity.setInvestorName(src.investorName());
+        projectEntity.setLinkFolder(src.linkFolder());
+        projectEntity.setEstimatedStartDate(src.estimatedStartDate());
+        projectEntity.setEstimatedEndDate(src.estimatedEndDate());
+        projectEntity.setWarrantyEndDate(src.warrantyEndDate());
+
+        if (src.departmentsId() != null) {
+            DepartmentEntity department = departmentRepo.findByIdAndIsDeletedFalse(src.departmentsId());
+            if (department == null) {
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban với ID: " + src.departmentsId());
+            }
+            projectEntity.setDepartments(department);
+        }
+
+        if (src.companiesId() != null) {
+            CompanyEntity company = companyRepo.findByIdAndIsDeletedFalse(src.companiesId());
+            if(company == null) {
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công ty với ID: " + src.companiesId());
+            }
+            projectEntity.setCompanies(company);
+        }
+    }
+
+    private void copyUpdateFields(ProjectDTO.UpdateProjectRequest src, ProjectEntity projectEntity) {
         projectEntity.setCode(src.code());
         projectEntity.setName(src.name());
         projectEntity.setDescription(src.description());

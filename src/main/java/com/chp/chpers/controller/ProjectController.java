@@ -35,6 +35,20 @@ public class ProjectController {
         return ResponseEntity.ok(resp);
     }
 
+    /*---------- 2. Cập nhật dự án ----------*/
+    @PutMapping("/{id}")
+    @Operation(summary = "Cập nhật dự án")
+    public ResponseEntity<APIResponse<Void>> updateProject(
+            @PathVariable Integer id,
+            @Valid @RequestBody ProjectDTO.UpdateProjectRequest req) {
+
+        projectService.updateProject(id, req);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Cập nhật dự án thành công");
+        return ResponseEntity.ok(resp);
+    }
+
     /*---------- 3. Vô hiệu hoá dự án ----------*/
     @DeleteMapping("/{id}")
     @Operation(summary = "Vô hiệu hoá dự án (soft delete)")
