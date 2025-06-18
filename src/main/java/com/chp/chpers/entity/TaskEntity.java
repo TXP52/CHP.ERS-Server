@@ -1,5 +1,6 @@
 package com.chp.chpers.entity;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -75,12 +76,12 @@ public class TaskEntity {
     @Column(name = "updated_by")
     private String updatedBy;
 
-    @Column(name = "history")
-    @JdbcTypeCode(SqlTypes.JSON)
-    private Map<String, Object> history;
-
-    @NotNull
+    @Version
     @Column(name = "version", nullable = false)
-    private Integer version;
+    private Integer version = 1;
+
+    @Column(name = "history", columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
+    private JsonNode history;
 
 }
