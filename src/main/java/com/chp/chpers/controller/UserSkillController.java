@@ -26,11 +26,6 @@ public class UserSkillController {
             @PathVariable Integer userId,
             @Valid @RequestBody UserSkillDTO.CreateUSRequest req) {
 
-        // Bảo đảm userId trong path trùng với body
-        if (!userId.equals(req.userId())) {
-            throw new RuntimeException("Path userId ≠ body.userId");
-        }
-
         Integer id = userSkillService.addUserSkill(userId, req);
         APIResponse<Integer> resp = new APIResponse<>();
         resp.setSuccess(true);

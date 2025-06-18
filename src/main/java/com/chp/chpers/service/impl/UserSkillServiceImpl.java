@@ -20,6 +20,7 @@ import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -47,20 +48,31 @@ public class UserSkillServiceImpl implements UserSkillService {
                         "Không tìm thấy skill ID " + dto.skillId()
                 ));
 
-        // 3. Kiểm tra tồn tại mapping
-        UserSkillEntity existing = userSkillRepo.findByUser_IdAndSkill_Id(userId, dto.skillId());
-        if (existing != null) {
-            throw new APIException(
-                    ErrorEnum.INVALID_REQUEST,
-                    "Người dùng đã sở hữu kỹ năng này"
-            );
+        // 3. Kiểm tra và xử lý trường hợp skill đã tồn tại (bao gồm cả bị xóa mềm)
+        Optional<UserSkillEntity> existingUserSkillOpt = userSkillRepo.findByUser_IdAndSkill_Id(userId, dto.skillId());
+        if (existingUserSkillOpt.isPresent()) {
+            UserSkillEntity existing = existingUserSkillOpt.get();
+            if (Boolean.TRUE.equals(existing.getIsDeleted())) {
+                // Nếu tồn tại và bị xóa mềm, khôi phục lại
+                existing.setIsDeleted(false);
+                existing.setDescription(dto.description()); // Cập nhật mô tả
+                existing.setUpdatedAt(LocalDateTime.now());
+                existing.setUpdatedBy(CommonUtils.getCurrentUserName());
+                userSkillRepo.save(existing);
+                return existing.getId();
+            } else {
+                // Nếu tồn tại và CHƯA bị xóa mềm, báo lỗi trùng lặp
+                throw new APIException(
+                        ErrorEnum.INVALID_REQUEST,
+                        "Người dùng đã sở hữu kỹ năng này"
+                );
+            }
         }
 
-        // 4. Khởi tạo mới
+        // 4. Khởi tạo mới nếu chưa tồn tại
         UserSkillEntity us = UserSkillEntity.builder()
                 .user(user)
                 .skill(skill)
-                .isVerified(dto.isVerified())
                 .description(dto.description())
                 .createdAt(LocalDateTime.now())
                 .createdBy(CommonUtils.getCurrentUserName())
