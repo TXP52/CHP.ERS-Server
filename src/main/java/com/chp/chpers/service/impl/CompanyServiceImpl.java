@@ -11,6 +11,7 @@ import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.AsyncFileService;
 import com.chp.chpers.service.CompanyService;
 import com.chp.chpers.util.CommonUtils;
+import com.chp.chpers.util.FileLocationHelper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.transaction.Transactional;
@@ -29,17 +30,15 @@ public class CompanyServiceImpl implements CompanyService {
     private final CompanyRepository companyRepo;
     private final UserRepository userRepo;
     private final AsyncFileService asyncFileService;
-
-    // Callback function để cập nhật URL logo cho CompanyEntity
+    private final FileLocationHelper fileLocationHelper; // <-- INJECT HELPER
     private final BiConsumer<Integer, String> companyLogoUpdater;
 
-    // Constructor để inject dependencies và khởi tạo callback
-    public CompanyServiceImpl(CompanyRepository companyRepo, UserRepository userRepo, AsyncFileService asyncFileService) {
+    public CompanyServiceImpl(CompanyRepository companyRepo, UserRepository userRepo, AsyncFileService asyncFileService, FileLocationHelper fileLocationHelper) {
         this.companyRepo = companyRepo;
         this.userRepo = userRepo;
         this.asyncFileService = asyncFileService;
+        this.fileLocationHelper = fileLocationHelper; // <-- GÁN HELPER
 
-        // Khởi tạo hành động cập nhật logo
         this.companyLogoUpdater = (companyId, logoUrl) -> {
             this.companyRepo.findById(companyId).ifPresent(company -> {
                 company.setLogo(logoUrl);
@@ -48,10 +47,10 @@ public class CompanyServiceImpl implements CompanyService {
         };
     }
 
-
     @Transactional
     @Override
     public Integer createCompany(CompanyDTO.CreateCompanyRequest dto, MultipartFile logoFile) {
+        // ... (logic tìm director giữ nguyên)
         UserEntity director = userRepo.findById(dto.directorId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy directorId: " + dto.directorId()));
@@ -64,18 +63,29 @@ public class CompanyServiceImpl implements CompanyService {
         company.setIsDeleted(false);
         company.setHistory(CommonUtils.MAPPER.createArrayNode());
 
-        // Lưu entity để có ID
         CompanyEntity savedCompany = companyRepo.save(company);
 
-        // Xử lý upload logo bất đồng bộ nếu có file
         if (logoFile != null && !logoFile.isEmpty()) {
             try {
                 byte[] fileContent = logoFile.getBytes();
-                String destinationPath = "companies/" + savedCompany.getId() + "/logos";
+
+                // === SỬ DỤNG HELPER ===
+                String destinationPath = fileLocationHelper.generateDestinationPath(
+                        "companies",
+                        savedCompany.getId(),
+                        savedCompany.getName(),
+                        "logos"
+                );
+                String newFileName = fileLocationHelper.generateNewFileName(
+                        "COMPANY",
+                        savedCompany.getId(),
+                        "logo",
+                        logoFile
+                );
 
                 asyncFileService.uploadAndAssociateFile(
                         fileContent,
-                        logoFile.getOriginalFilename(),
+                        newFileName, // <-- Dùng tên file mới
                         logoFile.getContentType(),
                         destinationPath,
                         savedCompany.getId(),
@@ -92,38 +102,45 @@ public class CompanyServiceImpl implements CompanyService {
     @Transactional
     @Override
     public void updateCompany(Integer id, CompanyDTO.UpdateCompanyRequest dto, MultipartFile logoFile) {
+        // ... (logic tìm company, director, snapshot giữ nguyên)
         CompanyEntity company = companyRepo.findByIdAndIsDeletedFalse(id);
         if (company == null) {
-            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
-                    "Không tìm thấy công ty với id: " + id);
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công ty với id: " + id);
         }
-
         UserEntity director = userRepo.findById(dto.directorId())
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
-                        "Không tìm thấy directorId: " + dto.directorId()));
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy directorId: " + dto.directorId()));
 
-        // 1. Snapshot cũ
         ObjectNode snap = CommonUtils.toCompanySnapshot(company);
         ArrayNode newHistory = CommonUtils.appendHistory(company.getHistory(), snap);
         company.setHistory(newHistory);
 
-        // 2. Cập nhật các trường text
         copyUpdateFields(dto, company);
         company.setDirector(director);
         company.setUpdatedAt(LocalDateTime.now());
         company.setUpdatedBy(CommonUtils.getCurrentUserName());
-
         companyRepo.save(company);
 
-        // 3. Xử lý upload logo mới nếu có
         if (logoFile != null && !logoFile.isEmpty()) {
             try {
                 byte[] fileContent = logoFile.getBytes();
-                String destinationPath = "companies/" + id + "/logos";
+
+                // === SỬ DỤNG HELPER ===
+                String destinationPath = fileLocationHelper.generateDestinationPath(
+                        "companies",
+                        id,
+                        company.getName(),
+                        "logos"
+                );
+                String newFileName = fileLocationHelper.generateNewFileName(
+                        "COMPANY",
+                        id,
+                        "logo",
+                        logoFile
+                );
 
                 asyncFileService.uploadAndAssociateFile(
                         fileContent,
-                        logoFile.getOriginalFilename(),
+                        newFileName, // <-- Dùng tên file mới
                         logoFile.getContentType(),
                         destinationPath,
                         id,
@@ -134,6 +151,7 @@ public class CompanyServiceImpl implements CompanyService {
             }
         }
     }
+
 
     @Transactional
     @Override

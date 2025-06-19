@@ -27,7 +27,7 @@ public class AsyncFileServiceImpl implements AsyncFileService {
     @Async
     public <T> void uploadAndAssociateFile(
             byte[] fileContent,
-            String originalFilename,
+            String newFileName, // <-- THAY ĐỔI: Sử dụng tên file mới
             String contentType,
             String destinationPath,
             T entityId,
@@ -38,11 +38,10 @@ public class AsyncFileServiceImpl implements AsyncFileService {
             return;
         }
 
-        log.info("BACKGROUND JOB: Starting file upload for entityId: {}", entityId);
+        log.info("BACKGROUND JOB: Starting file upload for entityId: {}. New filename: {}", entityId, newFileName);
         try {
-            // Tạo một đối tượng MultipartFile "an toàn" từ mảng byte trong bộ nhớ.
-            // Đối tượng này có thể được truyền đi giữa các luồng mà không sợ mất file.
-            MultipartFile multipartFile = new ByteArrayMultipartFile(fileContent, originalFilename, originalFilename, contentType);
+            // Tạo một đối tượng MultipartFile "an toàn" sử dụng tên file MỚI.
+            MultipartFile multipartFile = new ByteArrayMultipartFile(fileContent, newFileName, newFileName, contentType);
 
             // Gọi FileService hiện có với đối tượng an toàn này
             FileDTO.FileResponse driveResponse = fileService.uploadFile(multipartFile, destinationPath);

@@ -18,8 +18,8 @@ public interface UserRepository extends JpaRepository<UserEntity, Integer>, JpaS
 
     Optional<UserEntity> findByEmail(String email);
 
-    @Query("SELECT u FROM UserEntity u LEFT JOIN FETCH u.userInfo WHERE u.email = :email")
-    Optional<UserEntity> findByEmailWithUserInfo(@Param("email") String email);
+    @Query("SELECT u FROM UserEntity u LEFT JOIN FETCH u.userInfo WHERE u.email = :email AND u.googleId = :googleId")
+    Optional<UserEntity> findByEmailAndGoogleIdWithUserInfo(@Param("email") String email, @Param("googleId") String googleId);
 
     @Query("SELECT u FROM UserEntity u LEFT JOIN FETCH u.userInfo WHERE u.id = :id")
     Optional<UserEntity> findByIdWithUserInfo(@Param("id") Integer id);
