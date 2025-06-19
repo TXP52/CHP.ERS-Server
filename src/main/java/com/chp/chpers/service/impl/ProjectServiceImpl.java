@@ -46,10 +46,12 @@ public class ProjectServiceImpl implements ProjectService {
     @Transactional
     @Override
     public Integer createProject(ProjectDTO.CreateProjectRequest dto) {
+        // Find the user designated as the project manager.
         UserEntity projectManager = userRepo.findById(dto.projectManagerId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy projectManagerId: " + dto.projectManagerId()));
 
+        // Create and populate the new project entity.
         ProjectEntity project = new ProjectEntity();
         copyCreateFields(dto, project);
         project.setCreatedAt(LocalDateTime.now());
@@ -72,17 +74,18 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public void updateProject(Integer id, ProjectDTO.UpdateProjectRequest dto) {
+        // Find the project by ID, ensuring it's not deleted.
         ProjectEntity projectUpdate = projectRepo.findByIdAndIsDeletedFalse(id);
         if (projectUpdate == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id);
         }
 
-        //1.Old snap
+        // 1. Create a snapshot of the current state for history tracking.
         ObjectNode oldSnap = CommonUtils.MAPPER.createObjectNode();
         ArrayNode newHistory = CommonUtils.appendHistory(projectUpdate.getHistory(), oldSnap);
         projectUpdate.setHistory(newHistory);
 
-        //2.Update field
+        // 2. Update the project fields with new data from the DTO.
         copyUpdateFields(dto, projectUpdate);
         projectUpdate.setUpdatedAt(LocalDateTime.now());
         projectUpdate.setUpdatedBy(CommonUtils.getCurrentUserName());
@@ -92,16 +95,19 @@ public class ProjectServiceImpl implements ProjectService {
     @Transactional
     @Override
     public void disableProject(Integer id) {
+        // Find the project by ID, ensuring it's not already deleted.
         ProjectEntity project = projectRepo.findByIdAndIsDeletedFalse(id);
         if (project == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id);
         }
+
+        // Mark the project as deleted.
         project.setIsDeleted(true);
         project.setUpdatedAt(LocalDateTime.now());
         project.setUpdatedBy(CommonUtils.getCurrentUserName());
         projectRepo.save(project);
 
-        // Disable all project permissions for this project
+        // Find and disable all active project permissions for this project.
         var permissions = projectPermissionRepo.findAll().stream()
                 .filter(p -> p.getProjects().getId().equals(id) && !Boolean.TRUE.equals(p.getIsDeleted()))
                 .toList();
@@ -130,37 +136,42 @@ public class ProjectServiceImpl implements ProjectService {
             int page,
             int size
     ) {
+        // 1. Build Sort and Pageable objects for the database query.
         Sort sort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
         sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
         Pageable pageable = PageRequest.of(page, size, sort);
 
+        // 2. Fetch a page of projects from the repository. Note: This fetches data *before* applying filters.
         Page<ProjectEntity> projectPage = projectRepo.findAll(pageable);
         List<ProjectEntity> projects = projectPage.getContent();
 
+        // 3. Filter the fetched projects in memory and map them to DTOs.
         List<ProjectDTO.ProjectListItem> list = projects.stream()
                 .filter(project -> {
+                    // Exclude projects that are marked as deleted.
                     if (Boolean.TRUE.equals(project.getIsDeleted())) {
                         return false;
                     }
-
+                    // Filter by project name if searchName is provided.
                     boolean matchesName = true;
                     if (StringUtils.hasText(searchName)) {
                         matchesName = project.getName() != null && project.getName().toLowerCase().contains(searchName.toLowerCase());
                     }
-
+                    // Filter by company name if companyName is provided.
                     boolean matchesCompany = true;
                     if (StringUtils.hasText(companyName)) {
                         matchesCompany = project.getCompanies() != null && companyName.equals(project.getCompanies().getName());
                     }
-
+                    // Filter by project type if type is provided.
                     boolean matchesType = true;
                     if (StringUtils.hasText(type)) {
                         matchesType = type.equals(project.getType());
                     }
-
+                    // The project must match all active filter criteria.
                     return matchesName && matchesCompany && matchesType;
                 })
                 .map(project -> {
+                    // Find the project manager for the current project.
                     UsersDTO.UserSearchItemDTO projectManagerDTO = projectPermissionRepo.findAll().stream()
                             .filter(p -> p.getProjects().getId().equals(project.getId()) && "Project Manager".equalsIgnoreCase(p.getRole()) && !Boolean.TRUE.equals(p.getIsDeleted()))
                             .map(ProjectPermissionEntity::getUsers)
@@ -172,7 +183,7 @@ public class ProjectServiceImpl implements ProjectService {
                                     userEntity.getAvatarUrl()
                             ))
                             .orElse(null);
-
+                    // Create a DTO for the project's department, if it exists.
                     DepartmentDTO.DepartmentListItem departmentDTO = null;
                     if (project.getDepartments() != null) {
                         departmentDTO = new DepartmentDTO.DepartmentListItem(
@@ -189,9 +200,10 @@ public class ProjectServiceImpl implements ProjectService {
                                         : null
                         );
                     }
-
+                    // Get the company name, if it exists.
                     String companyNameStr = project.getCompanies() != null ? project.getCompanies().getName() : null;
 
+                    // Create the final list item DTO.
                     return new ProjectDTO.ProjectListItem(
                             project.getId(),
                             project.getName(),
@@ -205,9 +217,11 @@ public class ProjectServiceImpl implements ProjectService {
                 })
                 .collect(Collectors.toList());
 
+        // 4. Calculate total items and pages for the pagination response.
         long totalItems = projectRepo.count();
         int totalPages = (int) Math.ceil((double) totalItems / size);
 
+        // 5. Return the paginated response.
         return new PaginatedResponse(
                 list,
                 projectPage.getNumber(),
