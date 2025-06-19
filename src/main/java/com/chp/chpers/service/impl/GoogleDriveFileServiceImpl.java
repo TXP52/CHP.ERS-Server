@@ -37,7 +37,7 @@ public class GoogleDriveFileServiceImpl implements FileService {
     @Value("${gdrive.application.name}")
     private String applicationName;
 
-    @Value("${gdrive.service-account.credentials-path}")
+    @Value("${gdrive.service-account.credentials-path:#{null}}")
     private Resource credentialsResource;
 
     @Value("${gdrive.shared-drive.id}")
