@@ -20,6 +20,7 @@ public class TaskController {
 
     private final TaskService taskService;
 
+    /*---------- 1. Lấy danh sách công việc theo dự án ----------*/
     @Operation(summary = "Lấy danh sách công việc theo dự án")
     @GetMapping("/project/{projectId}")
     public ResponseEntity<APIResponse<List<TaskDTO.TaskListDTO>>> listTasksByProject(@PathVariable Integer projectId) {
@@ -27,6 +28,7 @@ public class TaskController {
         return APIResponse.build(taskListDTO);
     }
 
+    /*---------- 2. Tạo mới công việc trong dự án ----------*/
     @PostMapping
     @Operation(summary = "Tạo mới công việc trong dự án ")
     public ResponseEntity<APIResponse<TaskDTO.TaskListDTO>> createTask(
@@ -41,4 +43,32 @@ public class TaskController {
 
         return ResponseEntity.ok(resp);
     }
+
+    /*---------- 3. Cập nhật công việc ----------*/
+    @PutMapping("/{id}")
+    @Operation(summary = "Cập nhật công việc")
+    public ResponseEntity<APIResponse<Void>> updateTask(
+            @PathVariable("id") Integer id,
+            @Valid @RequestBody TaskDTO.UpdateTaskRequest request
+    ) {
+        taskService.updateTask(id, request);
+
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Cập nhật task thành công");
+
+        return ResponseEntity.ok(resp);
+    }
+
+    /*---------- 4. Xóa (soft delete) công việc ----------*/
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Xóa (soft delete) công việc")
+    public ResponseEntity<APIResponse<String>> deleteTask(@PathVariable Integer id) {
+        taskService.deleteTask(id);
+        APIResponse<String> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Xóa công việc thành công");
+        return ResponseEntity.ok(resp);
+    }
+
 }
