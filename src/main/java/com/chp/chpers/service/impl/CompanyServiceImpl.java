@@ -1,6 +1,7 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.event.CompanyCreatedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.dto.UsersDTO;
@@ -16,6 +17,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -32,12 +34,15 @@ public class CompanyServiceImpl implements CompanyService {
     private final AsyncFileService asyncFileService;
     private final FileLocationHelper fileLocationHelper; // <-- INJECT HELPER
     private final BiConsumer<Integer, String> companyLogoUpdater;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public CompanyServiceImpl(CompanyRepository companyRepo, UserRepository userRepo, AsyncFileService asyncFileService, FileLocationHelper fileLocationHelper) {
+
+    public CompanyServiceImpl(CompanyRepository companyRepo, UserRepository userRepo, AsyncFileService asyncFileService, FileLocationHelper fileLocationHelper, ApplicationEventPublisher eventPublisher) {
         this.companyRepo = companyRepo;
         this.userRepo = userRepo;
         this.asyncFileService = asyncFileService;
-        this.fileLocationHelper = fileLocationHelper; // <-- GÁN HELPER
+        this.fileLocationHelper = fileLocationHelper;
+        this.eventPublisher = eventPublisher;
 
         this.companyLogoUpdater = (companyId, logoUrl) -> {
             this.companyRepo.findById(companyId).ifPresent(company -> {
@@ -50,7 +55,6 @@ public class CompanyServiceImpl implements CompanyService {
     @Transactional
     @Override
     public Integer createCompany(CompanyDTO.CreateCompanyRequest dto, MultipartFile logoFile) {
-        // ... (logic tìm director giữ nguyên)
         UserEntity director = userRepo.findById(dto.directorId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy directorId: " + dto.directorId()));
@@ -95,6 +99,8 @@ public class CompanyServiceImpl implements CompanyService {
                 throw new APIException(ErrorEnum.STORAGE_ERROR, "Lỗi khi đọc file logo: " + e.getMessage());
             }
         }
+        String actorUsername = CommonUtils.getCurrentUserName() != null ? CommonUtils.getCurrentUserName() : "SYSTEM";
+        eventPublisher.publishEvent(new CompanyCreatedEvent(this, savedCompany.getId(), savedCompany.getName(), actorUsername));
 
         return savedCompany.getId();
     }

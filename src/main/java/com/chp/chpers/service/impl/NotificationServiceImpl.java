@@ -1,5 +1,6 @@
 package com.chp.chpers.service.impl;
 
+import com.chp.chpers.common.event.CompanyCreatedEvent;
 import com.chp.chpers.common.event.RoleAssignedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.constant.ErrorEnum;
@@ -42,6 +43,7 @@ public class NotificationServiceImpl implements NotificationService {
     private final UserRepository userRepo;
     private final RoleRepository roleRepo;
     private final DepartmentRepository departmentRepo;
+    private final CompanyRepository companyRepo;
 
     @Override
     @Transactional
@@ -110,31 +112,37 @@ public class NotificationServiceImpl implements NotificationService {
         String content = resolvePlaceholders(template.getContentTemplate(), context);
         JsonNode navigationPayload = createNavigationPayload(template.getEventType(), context);
 
-        // 4. Tạo và lưu thông báo
-        NotificationEntity notification = NotificationEntity.builder()
+        // 4. Phân loại và lưu thông báo
+        boolean isBroadcast = "ALL_USERS".equalsIgnoreCase(template.getRecipientType());
+
+        NotificationEntity.NotificationEntityBuilder builder = NotificationEntity.builder()
                 .template(template)
                 .title(title)
                 .content(content)
                 .navigationPayload(navigationPayload)
-                .notificationType("TARGETED") // Event-driven notifications are always targeted
                 .createdAt(LocalDateTime.now())
                 .createdBy("SYSTEM")
-                .isDeleted(false)
-                .build();
-        notificationRepo.save(notification);
+                .isDeleted(false);
 
-        // 5. Tạo trạng thái cho từng người nhận
-        List<NotificationUserStatusEntity> statuses = recipients.stream().map(user ->
-                NotificationUserStatusEntity.builder()
-                        .user(user)
-                        .notification(notification)
-                        .isRead(false)
-                        .createdAt(LocalDateTime.now())
-                        .build()
-        ).collect(Collectors.toList());
-        userStatusRepo.saveAll(statuses);
+        if (isBroadcast) {
+            builder.notificationType("BROADCAST");
+            notificationRepo.save(builder.build());
+            log.info("Processed event '{}' and created a BROADCAST notification.", template.getEventType());
+        } else {
+            builder.notificationType("TARGETED");
+            NotificationEntity notification = notificationRepo.save(builder.build());
 
-        log.info("Processed event '{}' and sent notifications to {} users.", template.getEventType(), recipients.size());
+            List<NotificationUserStatusEntity> statuses = recipients.stream().map(user ->
+                    NotificationUserStatusEntity.builder()
+                            .user(user)
+                            .notification(notification)
+                            .isRead(false)
+                            .createdAt(LocalDateTime.now())
+                            .build()
+            ).collect(Collectors.toList());
+            userStatusRepo.saveAll(statuses);
+            log.info("Processed event '{}' and sent TARGETED notifications to {} users.", template.getEventType(), recipients.size());
+        }
     }
 
     @Override
@@ -257,8 +265,21 @@ public class NotificationServiceImpl implements NotificationService {
                     .additionalData(Map.of("role", role))
                     .build());
         }
-        // Thêm các `else if` cho các loại event khác ở đây
-        // else if (event instanceof ContractApprovedEvent e) { ... }
+        // === **FIX HERE**: THÊM LOGIC XỬ LÝ CHO CompanyCreatedEvent ===
+        else if (event instanceof CompanyCreatedEvent e) {
+            UserEntity actor = userRepo.findOneByUsername(e.getActorUsername()).orElse(null);
+            CompanyEntity company = companyRepo.findById(e.getCompanyId()).orElse(null);
+
+            if (actor == null || company == null) {
+                log.error("Could not find all entities for CompanyCreatedEvent. Actor: {}, CompanyId: {}", e.getActorUsername(), e.getCompanyId());
+                return Optional.empty();
+            }
+
+            return Optional.of(NotificationContext.builder()
+                    .actor(actor)
+                    .additionalData(Map.of("company", company))
+                    .build());
+        }
 
         return Optional.empty();
     }
@@ -269,11 +290,11 @@ public class NotificationServiceImpl implements NotificationService {
 
         switch (recipientType.toUpperCase()) {
             case "TARGET_USER":
-                return Set.of(context.getTargetUser());
+                return context.getTargetUser() != null ? Set.of(context.getTargetUser()) : Collections.emptySet();
             case "ACTOR":
-                return Set.of(context.getActor());
+                return context.getActor() != null ? Set.of(context.getActor()) : Collections.emptySet();
             case "DEPARTMENT_MANAGER":
-                if (context.getTargetUser().getDepartment() != null && context.getTargetUser().getDepartment().getDepartmentHead() != null) {
+                if (context.getTargetUser() != null && context.getTargetUser().getDepartment() != null && context.getTargetUser().getDepartment().getDepartmentHead() != null) {
                     return Set.of(context.getTargetUser().getDepartment().getDepartmentHead());
                 }
                 return Collections.emptySet();
@@ -284,6 +305,9 @@ public class NotificationServiceImpl implements NotificationService {
                     return userRepo.findByRoles_NameInAndIsDeletedFalse(roleNames);
                 }
                 return Collections.emptySet();
+            // === **FIX HERE**: THÊM LOGIC XỬ LÝ CHO ALL_USERS ===
+            case "ALL_USERS":
+                return new HashSet<>(userRepo.findAll()); // Lấy tất cả user
             default:
                 log.warn("Unsupported recipient type in template: {}", recipientType);
                 return Collections.emptySet();
@@ -325,13 +349,16 @@ public class NotificationServiceImpl implements NotificationService {
             if (obj instanceof UserEntity user) {
                 if ("username".equals(propertyName)) return user.getUsername();
                 if ("fullName".equals(propertyName)) return CommonUtil.generateFullName(user.getUserInfo());
-            }
-            if (obj instanceof RoleEntity role) {
+            } else if (obj instanceof RoleEntity role) {
                 if ("name".equals(propertyName)) return role.getName();
             }
-            // Add more entity types and properties here
+            // === **FIX HERE**: THÊM LOGIC LẤY THUỘC TÍNH TỪ CompanyEntity ===
+            else if (obj instanceof CompanyEntity company) {
+                if ("name".equals(propertyName)) return company.getName();
+            }
             return "";
         } catch (Exception e) {
+            log.error("Error getting property '{}' from object of type {}", propertyName, obj.getClass().getSimpleName(), e);
             return "";
         }
     }
