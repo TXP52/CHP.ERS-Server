@@ -42,28 +42,42 @@ public class GoogleDriveFileServiceImpl implements FileService {
 
     private static final JsonFactory JSON_FACTORY = GsonFactory.getDefaultInstance();
 
-// src/main/java/com/chp/chpers/service/impl/GoogleDriveFileServiceImpl.java
-
     private Drive getDriveService() throws IOException, GeneralSecurityException {
         HttpTransport httpTransport = GoogleNetHttpTransport.newTrustedTransport();
         GoogleCredentials credentials;
 
-        // Nếu credentialsResource có tồn tại (cho môi trường dev), dùng nó
-        if (credentialsResource != null && credentialsResource.exists()) {
-            log.info("Loading Google Drive credentials from resource: {}", credentialsResource.getFilename());
+        // Lấy chuỗi credentials ĐÃ ĐƯỢC MÃ HÓA BASE64 từ biến môi trường
+        String encodedCredentials = System.getenv("GDRIVE_CREDENTIALS_JSON");
+
+        if (encodedCredentials != null && !encodedCredentials.isEmpty()) {
+            // Chạy trên môi trường PROD (Cloud Run)
+            log.info("Found 'GDRIVE_CREDENTIALS_JSON' env var. Decoding from Base64...");
+
+            // BƯỚC QUAN TRỌNG: GIẢI MÃ BASE64 TRƯỚC
+            byte[] decodedBytes = Base64.getDecoder().decode(encodedCredentials);
+
+            // Tạo InputStream từ chuỗi đã được giải mã
+            InputStream credentialsStream = new ByteArrayInputStream(decodedBytes);
+            credentials = GoogleCredentials.fromStream(credentialsStream)
+                    .createScoped(Collections.singleton(DriveScopes.DRIVE));
+
+        } else if (credentialsResource != null && credentialsResource.exists()) {
+            // Chạy trên môi trường DEV, đọc từ file path (không cần Base64)
+            log.info("Loading Google Drive credentials from resource file: {}", credentialsResource.getFilename());
             credentials = GoogleCredentials.fromStream(credentialsResource.getInputStream())
                     .createScoped(Collections.singleton(DriveScopes.DRIVE));
+
         } else {
-            // Ngược lại (môi trường prod/CI), tìm credentials mặc định của môi trường
-            log.info("Google Drive credentials resource not found. Using Application Default Credentials.");
-            credentials = GoogleCredentials.getApplicationDefault()
-                    .createScoped(Collections.singleton(DriveScopes.DRIVE));
+            // Trường hợp dự phòng hoặc không tìm thấy credentials
+            throw new IOException("Google Drive credentials not found. Please set either GDRIVE_CREDENTIALS_JSON env var or gdrive.service-account.credentials-path property.");
         }
+
 
         return new Drive.Builder(httpTransport, JSON_FACTORY, new HttpCredentialsAdapter(credentials))
                 .setApplicationName(applicationName)
                 .build();
     }
+
 
     private String getOrCreateFolder(String path, Drive drive) throws IOException {
         String parentId = getChpErsRootFolderId(drive);
