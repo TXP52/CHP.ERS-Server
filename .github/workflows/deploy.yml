@@ -1,3 +1,4 @@
+# .github/workflows/deploy.yml
 name: Deploy to Google Cloud Run
 
 on:
@@ -43,22 +44,31 @@ jobs:
           docker build -t $IMAGE .
           docker push $IMAGE
 
+      # TẠO FILE MÔI TRƯỜNG MỘT CÁCH AN TOÀN
       - name: Create environment file for Cloud Run
+        env:
+          # Đưa JSON vào biến môi trường của step để xử lý an toàn
+          GDRIVE_JSON_CONTENT: ${{ secrets.GDRIVE_SA_KEY }}
         run: |
-          cat <<EOF > env.yaml
-          SPRING_PROFILES_ACTIVE: "prod"
-          SPRING_DATASOURCE_URL: "${{ secrets.PROD_DB_URL }}"
-          SPRING_DATASOURCE_USERNAME: "${{ secrets.PROD_DB_USERNAME }}"
-          SPRING_DATASOURCE_PASSWORD: "${{ secrets.PROD_DB_PASSWORD }}"
-          JWT_SECRET_KEY: "${{ secrets.PROD_JWT_SECRET }}"
-          JWT_EXPIRATION: "1d"
-          JWT_REFRESH_EXPIRATION: "7d"
-          GOOGLE_CLIENT_ID: "${{ secrets.PROD_GOOGLE_CLIENT_ID }}"
-          GDRIVE_SHARED_DRIVE_ID: "${{ secrets.PROD_GDRIVE_ID }}"
-          GDRIVE_CREDENTIALS_JSON: |
-            ${{ secrets.GDRIVE_SA_KEY }}
-          EOF
+          # Bắt đầu ghi file env.yaml
+          # Ghi các biến đơn giản trước
+          printf 'SPRING_PROFILES_ACTIVE: "prod"\n' > env.yaml
+          printf 'SPRING_DATASOURCE_URL: "${{ secrets.PROD_DB_URL }}"\n' >> env.yaml
+          printf 'SPRING_DATASOURCE_USERNAME: "${{ secrets.PROD_DB_USERNAME }}"\n' >> env.yaml
+          printf 'SPRING_DATASOURCE_PASSWORD: "${{ secrets.PROD_DB_PASSWORD }}"\n' >> env.yaml
+          printf 'JWT_SECRET_KEY: "${{ secrets.PROD_JWT_SECRET }}"\n' >> env.yaml
+          printf 'JWT_EXPIRATION: "1d"\n' >> env.yaml
+          printf 'JWT_REFRESH_EXPIRATION: "7d"\n' >> env.yaml
+          printf 'GOOGLE_CLIENT_ID: "${{ secrets.PROD_GOOGLE_CLIENT_ID }}"\n' >> env.yaml
+          printf 'GDRIVE_SHARED_DRIVE_ID: "${{ secrets.PROD_GDRIVE_ID }}"\n' >> env.yaml
 
+          # Xử lý biến JSON phức tạp
+          # Ghi key và ký tự literal block '|'
+          printf 'GDRIVE_CREDENTIALS_JSON: |\n' >> env.yaml
+          # Ghi nội dung JSON, thêm 2 khoảng trắng thụt đầu dòng cho mỗi dòng
+          printf '%s' "$GDRIVE_JSON_CONTENT" | sed 's/^/  /' >> env.yaml
+
+      # DEPLOY SỬ DỤNG FILE MÔI TRƯỜNG
       - name: Deploy to Cloud Run
         run: |
           IMAGE="asia-southeast1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/springboot-repo/springboot-app"
