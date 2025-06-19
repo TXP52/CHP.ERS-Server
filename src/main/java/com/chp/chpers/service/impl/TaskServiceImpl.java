@@ -1,6 +1,7 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.constant.UserTaskEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.TaskDTO;
 import com.chp.chpers.entity.*;
@@ -111,11 +112,9 @@ public class TaskServiceImpl implements TaskService {
         // Save TaskEntity
         task = taskRepository.save(task);
 
-        // Save UserTask cho assigner (role = 0)
-        userTaskRepository.save(new UserTaskEntity(null, assigner, task, 0));
+        userTaskRepository.save(new UserTaskEntity(null, assigner, task, UserTaskEnum.ASSIGNER.getCode()));
 
-        // Save UserTask cho assignee (role = 1)
-        userTaskRepository.save(new UserTaskEntity(null, assignee, task, 1));
+        userTaskRepository.save(new UserTaskEntity(null, assignee, task, UserTaskEnum.ASSIGNEE.getCode()));
 
         return mapToTaskListDTO(task, assigner, assignee);
     }
