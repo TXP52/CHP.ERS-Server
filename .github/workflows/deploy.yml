@@ -44,32 +44,30 @@ jobs:
           docker build -t $IMAGE .
           docker push $IMAGE
 
+      # TẠO FILE MÔI TRƯỜNG TẠM THỜI ĐỂ DEPLOY
+      - name: Create environment file for Cloud Run
+        run: |
+          cat <<EOF > env.yaml
+          SPRING_PROFILES_ACTIVE: "prod"
+          SPRING_DATASOURCE_URL: "${{ secrets.PROD_DB_URL }}"
+          SPRING_DATASOURCE_USERNAME: "${{ secrets.PROD_DB_USERNAME }}"
+          SPRING_DATASOURCE_PASSWORD: "${{ secrets.PROD_DB_PASSWORD }}"
+          JWT_SECRET_KEY: "${{ secrets.PROD_JWT_SECRET }}"
+          JWT_EXPIRATION: "1d"
+          JWT_REFRESH_EXPIRATION: "7d"
+          GOOGLE_CLIENT_ID: "${{ secrets.PROD_GOOGLE_CLIENT_ID }}"
+          GDRIVE_SHARED_DRIVE_ID: "${{ secrets.PROD_GDRIVE_ID }}"
+          GDRIVE_CREDENTIALS_JSON: |
+            ${{ secrets.GDRIVE_SA_KEY }}
+          EOF
+
+      # DEPLOY SỬ DỤNG FILE MÔI TRƯỜNG
       - name: Deploy to Cloud Run
-        env:
-          GDRIVE_JSON: ${{ secrets.GDRIVE_SA_KEY }}
-          GCP_REGION: ${{ secrets.GCP_REGION }}
         run: |
           IMAGE="asia-southeast1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/springboot-repo/springboot-app"
-
-          ENCODED_GDRIVE=$(echo -n "$GDRIVE_JSON" | base64 -w 0)
-
-          # --- SỬA LẠI KHỐI NÀY ---
-          # Thêm JWT_EXPIRATION và JWT_REFRESH_EXPIRATION
-          ENV_VARS="\
-          SPRING_PROFILES_ACTIVE=prod,\
-          SPRING_DATASOURCE_URL=${{ secrets.PROD_DB_URL }},\
-          SPRING_DATASOURCE_USERNAME=${{ secrets.PROD_DB_USERNAME }},\
-          SPRING_DATASOURCE_PASSWORD=${{ secrets.PROD_DB_PASSWORD }},\
-          JWT_SECRET_KEY=${{ secrets.PROD_JWT_SECRET }},\
-          JWT_EXPIRATION="1d",\
-          JWT_REFRESH_EXPIRATION="7d",\
-          GOOGLE_CLIENT_ID=${{ secrets.PROD_GOOGLE_CLIENT_ID }},\
-          GDRIVE_SHARED_DRIVE_ID=${{ secrets.PROD_GDRIVE_ID }},\
-          GDRIVE_CREDENTIALS_JSON=$ENCODED_GDRIVE"
-          
           gcloud run deploy springboot-app \
             --image "$IMAGE" \
-            --region "$GCP_REGION" \
+            --region ${{ secrets.GCP_REGION }} \
             --platform managed \
             --allow-unauthenticated \
-            --set-env-vars "$ENV_VARS"
+            --env-vars-from-file=env.yaml
