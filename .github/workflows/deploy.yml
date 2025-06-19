@@ -44,11 +44,22 @@ jobs:
           docker push $IMAGE
 
       - name: Deploy to Cloud Run
+        # --- THAY ĐỔI LỚN NẰM Ở ĐÂY ---
+        # 1. Khai báo biến môi trường cho riêng step này
+        env:
+          # Đưa nội dung JSON của key vào biến GDRIVE_JSON
+          GDRIVE_JSON: ${{ secrets.GDRIVE_SA_KEY }}
         run: |
           IMAGE="asia-southeast1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/springboot-repo/springboot-app"
+          
+          # 2. Gộp các biến môi trường vào một biến duy nhất để dễ đọc
+          #    Lưu ý cách chúng ta dùng $GDRIVE_JSON ở cuối cùng
+          ENV_VARS="SPRING_PROFILES_ACTIVE=prod,SPRING_DATASOURCE_URL=${{ secrets.PROD_DB_URL }},SPRING_DATASOURCE_USERNAME=${{ secrets.PROD_DB_USERNAME }},SPRING_DATASOURCE_PASSWORD=${{ secrets.PROD_DB_PASSWORD }},JWT_SECRET_KEY=${{ secrets.PROD_JWT_SECRET }},GOOGLE_CLIENT_ID=${{ secrets.PROD_GOOGLE_CLIENT_ID }},GDRIVE_SHARED_DRIVE_ID=${{ secrets.PROD_GDRIVE_ID }},GDRIVE_CREDENTIALS_JSON=$GDRIVE_JSON"
+
+          # 3. Chạy lệnh gcloud với biến đã được gộp
           gcloud run deploy springboot-app \
             --image $IMAGE \
             --region ${{ secrets.GCP_REGION }} \
             --platform managed \
             --allow-unauthenticated \
-            --set-env-vars="SPRING_PROFILES_ACTIVE=prod,SPRING_DATASOURCE_URL=${{ secrets.PROD_DB_URL }},SPRING_DATASOURCE_USERNAME=${{ secrets.PROD_DB_USERNAME }},SPRING_DATASOURCE_PASSWORD=${{ secrets.PROD_DB_PASSWORD }},JWT_SECRET_KEY=${{ secrets.PROD_JWT_SECRET }},GOOGLE_CLIENT_ID=${{ secrets.PROD_GOOGLE_CLIENT_ID }},GDRIVE_SHARED_DRIVE_ID=${{ secrets.PROD_GDRIVE_ID }},GDRIVE_CREDENTIALS_JSON='${{ secrets.GDRIVE_SA_KEY }}'"
+            --set-env-vars="$ENV_VARS"
