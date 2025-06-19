@@ -13,4 +13,5 @@ public interface DepartmentService {
     DepartmentDTO.DepartmentListResponse listDepartments();
     void assignUsersToDepartment(Integer departmentId, List<Integer> userIds);
 
+
 }
