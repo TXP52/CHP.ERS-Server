@@ -5,6 +5,7 @@ import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.ProjectDTO;
+import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.ProjectService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -62,9 +63,17 @@ public class ProjectController {
 
     /*---------- 5. Danh sách dự án ----------*/
     @GetMapping
-    @Operation(summary = "Danh sách dự án chưa xóa")
-    public ResponseEntity<APIResponse<ProjectDTO.ProjectListResponse>> listProjects() {
-        ProjectDTO.ProjectListResponse list = projectService.listProjects();
-        return APIResponse.build(list);
+    @Operation(summary = "Danh sách dự án")
+    public ResponseEntity<APIResponse<PaginatedResponse<ProjectDTO.ProjectListResponse>>> listProjects(
+            @RequestParam(name = "searchName", required = false) String searchName,
+            @RequestParam(name = "companyName", required = false) String companyName,
+            @RequestParam(name = "type", required = false) String type,
+            @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
+            @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size
+    ) {
+        PaginatedResponse<ProjectDTO.ProjectListResponse> response = projectService.listProjects(searchName, companyName, type, sortBy, sortDir, page, size);
+        return APIResponse.build(response);
     }
 }

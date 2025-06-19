@@ -2,21 +2,33 @@ package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.ProjectDTO;
 import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.entity.*;
+import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.*;
 import com.chp.chpers.service.ProjectService;
 import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -109,52 +121,100 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public ProjectDTO.ProjectListResponse listProjects() {
-        List<ProjectEntity> projects = projectRepo.findByIsDeletedFalse();
+    public PaginatedResponse<ProjectDTO.ProjectListResponse> listProjects(
+            String searchName,
+            String companyName,
+            String type,
+            String sortBy,
+            String sortDir,
+            int page,
+            int size
+    ) {
+        Sort sort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
+        sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
+        Pageable pageable = PageRequest.of(page, size, sort);
 
-        // Sort by name (customize as needed)
-        projects.sort(Comparator.comparing(ProjectEntity::getName));
+        Page<ProjectEntity> projectPage = projectRepo.findAll(pageable);
+        List<ProjectEntity> projects = projectPage.getContent();
 
-        List<ProjectDTO.ProjectListItem> list = projects.stream().map(project -> {
-            // Get department name
-            String departmentName = null;
-            if (project.getDepartments() != null) {
-                departmentName = project.getDepartments().getName();
-            }
+        List<ProjectDTO.ProjectListItem> list = projects.stream()
+                .filter(project -> {
+                    if (Boolean.TRUE.equals(project.getIsDeleted())) {
+                        return false;
+                    }
 
-            // Find the ProjectPermissionEntity with role "Project Manager" for this project
-            ProjectPermissionEntity managerPermission = projectPermissionRepo.findAll().stream()
-                    .filter(p -> p.getProjects().getId().equals(project.getId())
-                            && "Project Manager".equals(p.getRole())
-                            && !Boolean.TRUE.equals(p.getIsDeleted()))
-                    .findFirst()
-                    .orElse(null);
+                    boolean matchesName = true;
+                    if (StringUtils.hasText(searchName)) {
+                        matchesName = project.getName() != null && project.getName().toLowerCase().contains(searchName.toLowerCase());
+                    }
 
-            UserEntity manager = managerPermission != null ? managerPermission.getUsers() : null;
+                    boolean matchesCompany = true;
+                    if (StringUtils.hasText(companyName)) {
+                        matchesCompany = project.getCompanies() != null && companyName.equals(project.getCompanies().getName());
+                    }
 
-            UsersDTO.UserSearchItemDTO managerDto = null;
-            if (manager != null && manager.getUserInfo() != null) {
-                String fullName = (manager.getUserInfo().getFirstName() != null ? manager.getUserInfo().getFirstName() : "")
-                        + " " + (manager.getUserInfo().getLastName() != null ? manager.getUserInfo().getLastName() : "");
-                managerDto = new UsersDTO.UserSearchItemDTO(
-                        manager.getId(),
-                        manager.getUsername(),
-                        fullName.trim(),
-                        manager.getAvatarUrl()
-                );
-            }
-            return new ProjectDTO.ProjectListItem(
-                    project.getId(),
-                    project.getName(),
-                    project.getCode(),
-                    departmentName,
-                    managerDto,
-                    project.getStartDate(),
-                    project.getEndDate()
-            );
-        }).collect(Collectors.toList());
+                    boolean matchesType = true;
+                    if (StringUtils.hasText(type)) {
+                        matchesType = type.equals(project.getType());
+                    }
 
-        return new ProjectDTO.ProjectListResponse(list);
+                    return matchesName && matchesCompany && matchesType;
+                })
+                .map(project -> {
+                    UsersDTO.UserSearchItemDTO projectManagerDTO = projectPermissionRepo.findAll().stream()
+                            .filter(p -> p.getProjects().getId().equals(project.getId()) && "Project Manager".equalsIgnoreCase(p.getRole()) && !Boolean.TRUE.equals(p.getIsDeleted()))
+                            .map(ProjectPermissionEntity::getUsers)
+                            .findFirst()
+                            .map(userEntity -> new UsersDTO.UserSearchItemDTO(
+                                    userEntity.getId(),
+                                    userEntity.getUsername(),
+                                    CommonUtil.generateFullName(userEntity.getUserInfo()),
+                                    userEntity.getAvatarUrl()
+                            ))
+                            .orElse(null);
+
+                    DepartmentDTO.DepartmentListItem departmentDTO = null;
+                    if (project.getDepartments() != null) {
+                        departmentDTO = new DepartmentDTO.DepartmentListItem(
+                                project.getDepartments().getId(),
+                                project.getDepartments().getDepartmentCode(),
+                                project.getDepartments().getName(),
+                                project.getDepartments().getDepartmentHead() != null
+                                        ? new UsersDTO.UserSearchItemDTO(
+                                                project.getDepartments().getDepartmentHead().getId(),
+                                                project.getDepartments().getDepartmentHead().getUsername(),
+                                                CommonUtil.generateFullName(project.getDepartments().getDepartmentHead().getUserInfo()),
+                                                project.getDepartments().getDepartmentHead().getAvatarUrl()
+                                        )
+                                        : null
+                        );
+                    }
+
+                    String companyNameStr = project.getCompanies() != null ? project.getCompanies().getName() : null;
+
+                    return new ProjectDTO.ProjectListItem(
+                            project.getId(),
+                            project.getName(),
+                            project.getCode(),
+                            departmentDTO,
+                            companyNameStr,
+                            projectManagerDTO,
+                            project.getStartDate(),
+                            project.getEndDate()
+                    );
+                })
+                .collect(Collectors.toList());
+
+        long totalItems = projectRepo.count();
+        int totalPages = (int) Math.ceil((double) totalItems / size);
+
+        return new PaginatedResponse(
+                list,
+                projectPage.getNumber(),
+                projectPage.getSize(),
+                totalItems,
+                totalPages
+        );
     }
 
     /*--------- Helper copy fields ----------*/

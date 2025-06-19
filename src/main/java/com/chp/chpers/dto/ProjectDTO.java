@@ -85,7 +85,8 @@ public class ProjectDTO {
             Integer id,
             String name,
             String code,
-            String departmentName,
+            DepartmentDTO.DepartmentListItem departmentName,
+            String companyName,
             UsersDTO.UserSearchItemDTO projectManager,
             LocalDate startDate,
             LocalDate endDate
