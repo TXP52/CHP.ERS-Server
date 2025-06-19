@@ -42,10 +42,23 @@ public class GoogleDriveFileServiceImpl implements FileService {
 
     private static final JsonFactory JSON_FACTORY = GsonFactory.getDefaultInstance();
 
+// src/main/java/com/chp/chpers/service/impl/GoogleDriveFileServiceImpl.java
+
     private Drive getDriveService() throws IOException, GeneralSecurityException {
         HttpTransport httpTransport = GoogleNetHttpTransport.newTrustedTransport();
-        GoogleCredentials credentials = GoogleCredentials.fromStream(credentialsResource.getInputStream())
-                .createScoped(Collections.singleton(DriveScopes.DRIVE));
+        GoogleCredentials credentials;
+
+        // Nếu credentialsResource có tồn tại (cho môi trường dev), dùng nó
+        if (credentialsResource != null && credentialsResource.exists()) {
+            log.info("Loading Google Drive credentials from resource: {}", credentialsResource.getFilename());
+            credentials = GoogleCredentials.fromStream(credentialsResource.getInputStream())
+                    .createScoped(Collections.singleton(DriveScopes.DRIVE));
+        } else {
+            // Ngược lại (môi trường prod/CI), tìm credentials mặc định của môi trường
+            log.info("Google Drive credentials resource not found. Using Application Default Credentials.");
+            credentials = GoogleCredentials.getApplicationDefault()
+                    .createScoped(Collections.singleton(DriveScopes.DRIVE));
+        }
 
         return new Drive.Builder(httpTransport, JSON_FACTORY, new HttpCredentialsAdapter(credentials))
                 .setApplicationName(applicationName)

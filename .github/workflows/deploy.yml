@@ -18,6 +18,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      # Authenticate to Google Cloud. GCP_SA_KEY là nội dung của file JSON
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v1
         with:
@@ -31,6 +32,7 @@ jobs:
       - name: Make mvnw executable
         run: chmod +x mvnw
 
+      # Build mà không cần file credentials.json trong source code
       - name: Build JAR
         run: ./mvnw clean package -DskipTests
 
@@ -50,4 +52,14 @@ jobs:
             --image $IMAGE \
             --region ${{ secrets.GCP_REGION }} \
             --platform managed \
-            --allow-unauthenticated
+            --allow-unauthenticated \
+            --set-env-vars="SPRING_PROFILES_ACTIVE=prod" \
+            --set-env-vars="SPRING_DATASOURCE_URL=${{ secrets.PROD_DB_URL }}" \
+            --set-env-vars="SPRING_DATASOURCE_USERNAME=${{ secrets.PROD_DB_USERNAME }}" \
+            --set-env-vars="SPRING_DATASOURCE_PASSWORD=${{ secrets.PROD_DB_PASSWORD }}" \
+            --set-env-vars="JWT_SECRET_KEY=${{ secrets.PROD_JWT_SECRET }}" \
+            --set-env-vars="JWT_EXPIRATION=1d" \
+            --set-env-vars="JWT_REFRESH_EXPIRATION=7d" \
+            --set-env-vars="GOOGLE_CLIENT_ID=${{ secrets.PROD_GOOGLE_CLIENT_ID }}" \
+            --set-env-vars="GDRIVE_SHARED_DRIVE_ID=${{ secrets.PROD_GDRIVE_ID }}" \
+            # Lưu ý: gdrive.service-account.credentials-path không cần thiết ở đây vì đã xác thực ở step 'Authenticate to Google Cloud'
