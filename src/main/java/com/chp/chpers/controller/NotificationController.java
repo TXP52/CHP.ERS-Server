@@ -16,26 +16,28 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/notifications")
 @RequiredArgsConstructor
 @Tag(name = "Thông báo", description = "API quản lý thông báo")
 public class NotificationController {
 
     private final NotificationService notificationService;
 
-    @GetMapping("/me/notifications")
+    @GetMapping("")
     @Operation(summary = "Lấy danh sách thông báo cho người dùng hiện tại")
     public ResponseEntity<APIResponse<PaginatedResponse<NotificationDTO.NotificationItem>>> getMyNotifications(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
 
         Integer currentUserId = CommonUtils.getCurrentUserId();
-        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by("created_at").descending());
+
         PaginatedResponse<NotificationDTO.NotificationItem> response = notificationService.getNotificationsForUser(currentUserId, pageable);
         return APIResponse.build(response);
     }
 
-    @PostMapping("/notifications/{id}/read")
+    @PostMapping("/{id}/read")
     @Operation(summary = "Đánh dấu một thông báo là đã đọc")
     public ResponseEntity<APIResponse<Void>> markAsRead(@PathVariable Long id) {
         Integer currentUserId = CommonUtils.getCurrentUserId();
@@ -43,7 +45,7 @@ public class NotificationController {
         return APIResponse.build(null);
     }
 
-    @GetMapping("/me/notifications/unread-count")
+    @GetMapping("/unread-count")
     @Operation(summary = "Đếm số thông báo chưa đọc")
     public ResponseEntity<APIResponse<Long>> countUnread() {
         Integer currentUserId = CommonUtils.getCurrentUserId();
@@ -51,7 +53,7 @@ public class NotificationController {
         return APIResponse.build(count);
     }
 
-    @PostMapping("/admin/notifications")
+    @PostMapping("/create")
     // Thêm annotation phân quyền, ví dụ: @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Admin tạo thông báo thủ công")
     public ResponseEntity<APIResponse<Void>> createManualNotification(
