@@ -11,6 +11,7 @@ import com.chp.chpers.repository.*;
 import com.chp.chpers.service.AsyncFileService;
 import com.chp.chpers.service.CertificateService;
 import com.chp.chpers.util.CommonUtils;
+import com.chp.chpers.util.FileLocationHelper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.transaction.Transactional;
@@ -41,6 +42,8 @@ public class CertificateServiceImpl implements CertificateService {
     private final UserCertificateValidatesUserSkillRepository userCertValidatesSkillRepo;
     private final AsyncFileService asyncFileService;
     private final BiConsumer<Integer, String> certificateFileUpdater;
+    private final FileLocationHelper fileLocationHelper;
+
 
     public CertificateServiceImpl(
             CertificateRepository certificateRepo,
@@ -49,7 +52,8 @@ public class CertificateServiceImpl implements CertificateService {
             CertificateTagRepository tagRepo,
             UserSkillRepository userSkillRepo,
             UserCertificateValidatesUserSkillRepository userCertValidatesSkillRepo,
-            AsyncFileService asyncFileService) {
+            AsyncFileService asyncFileService,
+            FileLocationHelper fileLocationHelper) {
 
         this.certificateRepo = certificateRepo;
         this.userRepo = userRepo;
@@ -58,6 +62,7 @@ public class CertificateServiceImpl implements CertificateService {
         this.userSkillRepo = userSkillRepo;
         this.userCertValidatesSkillRepo = userCertValidatesSkillRepo;
         this.asyncFileService = asyncFileService;
+        this.fileLocationHelper = fileLocationHelper;
 
         this.certificateFileUpdater = (certId, fileUrl) -> {
             this.certificateRepo.findById(certId).ifPresent(cert -> {
@@ -70,10 +75,11 @@ public class CertificateServiceImpl implements CertificateService {
     @Override
     @Transactional
     public Integer createCertificate(CertificateDTO.CreateCertificateRequest dto, MultipartFile file) {
+        // 1. Tìm user sở hữu chứng chỉ
         UserEntity user = userRepo.findById(dto.userId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User ID không tìm thấy: " + dto.userId()));
 
-
+        // 2. Build đối tượng CertificateEntity từ DTO
         CertificateEntity cert = CertificateEntity.builder()
                 .user(user)
                 .certificateType(dto.certificateType())
@@ -92,6 +98,12 @@ public class CertificateServiceImpl implements CertificateService {
                 .validatedUserSkills(new HashSet<>())
                 .build();
 
+        // 3. Xử lý fileUrl nếu người dùng cung cấp link trực tiếp (không upload file)
+        if ((file == null || file.isEmpty()) && dto.fileUrl() != null && !dto.fileUrl().isBlank()) {
+            cert.setFileUrl(dto.fileUrl());
+        }
+
+        // 4. Xử lý tags
         if (dto.tagNames() != null && !dto.tagNames().isEmpty()) {
             Set<CertificateTagEntity> tagsToAssociate = new HashSet<>();
             for (String tagName : dto.tagNames()) {
@@ -102,21 +114,33 @@ public class CertificateServiceImpl implements CertificateService {
             cert.setTags(tagsToAssociate);
         }
 
+        // 5. Lưu entity vào DB để lấy ID
         CertificateEntity savedCert = certificateRepo.save(cert);
 
-
+        // 6. Xử lý upload file bất đồng bộ nếu có file được đính kèm
         if (file != null && !file.isEmpty()) {
             try {
-                // Đọc nội dung file vào bộ nhớ NGAY LẬP TỨC
                 byte[] fileContent = file.getBytes();
-                String originalFilename = file.getOriginalFilename();
                 String contentType = file.getContentType();
-                String destinationPath = "users/" + savedCert.getUser().getId() + "/certificates";
 
-                // Truyền mảng byte cho phương thức bất đồng bộ
+                // SỬ DỤNG HELPER ĐỂ TẠO ĐƯỜNG DẪN VÀ TÊN FILE CHUẨN HÓA
+                String destinationPath = fileLocationHelper.generateDestinationPath(
+                        "users",
+                        user.getId(),
+                        user.getUsername(),
+                        "certificates"
+                );
+                String newFileName = fileLocationHelper.generateNewFileName(
+                        "CERT",
+                        savedCert.getId(),
+                        dto.name(),
+                        file
+                );
+
+                // Gọi service bất đồng bộ với thông tin đã được chuẩn hóa
                 asyncFileService.uploadAndAssociateFile(
                         fileContent,
-                        originalFilename,
+                        newFileName,
                         contentType,
                         destinationPath,
                         savedCert.getId(),
@@ -127,20 +151,24 @@ public class CertificateServiceImpl implements CertificateService {
             }
         }
 
+        // 7. Trả về ID của chứng chỉ vừa được tạo
         return savedCert.getId();
     }
+
 
     @Override
     @Transactional
     public void updateCertificate(Integer id, CertificateDTO.UpdateCertificateRequest dto, MultipartFile file) {
+        // 1. Tìm chứng chỉ hiện có trong DB
         CertificateEntity cert = certificateRepo.findById(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Certificate ID không tìm thấy: " + id));
 
+        // 2. Tạo snapshot của trạng thái cũ để lưu vào lịch sử
         ObjectNode snap = CommonUtils.toCertificateSnapshot(cert);
         ArrayNode newHistory = CommonUtils.appendHistory(cert.getHistory(), snap);
         cert.setHistory(newHistory);
 
-
+        // 3. Cập nhật các trường thông tin từ DTO
         cert.setCertificateType(dto.certificateType());
         cert.setName(dto.name());
         cert.setInstitution(dto.institution());
@@ -151,7 +179,15 @@ public class CertificateServiceImpl implements CertificateService {
         cert.setUpdatedAt(LocalDateTime.now());
         cert.setUpdatedBy(CommonUtils.getCurrentUserName());
 
-        cert.getTags().clear();
+        // 4. Xử lý file đính kèm
+        // Nếu có file mới được upload, URL sẽ được cập nhật bất đồng bộ sau.
+        // Nếu không có file mới, ta sẽ cập nhật URL từ DTO (cho phép người dùng dán link trực tiếp).
+        if (file == null || file.isEmpty()) {
+            cert.setFileUrl(dto.fileUrl());
+        }
+
+        // 5. Cập nhật danh sách tags liên quan
+        cert.getTags().clear(); // Xóa các tag cũ
         if (dto.tagNames() != null && !dto.tagNames().isEmpty()) {
             Set<CertificateTagEntity> tagsToAssociate = new HashSet<>();
             for (String tagName : dto.tagNames()) {
@@ -162,7 +198,8 @@ public class CertificateServiceImpl implements CertificateService {
             cert.setTags(tagsToAssociate);
         }
 
-        userCertValidatesSkillRepo.deleteByUserCertificateId(cert.getId());
+        // 6. Cập nhật các kỹ năng được xác thực bởi chứng chỉ này
+        userCertValidatesSkillRepo.deleteByUserCertificateId(cert.getId()); // Xóa các liên kết cũ
         if (dto.validatedUserSkillIds() != null && !dto.validatedUserSkillIds().isEmpty()) {
             for (Integer userSkillId : dto.validatedUserSkillIds()) {
                 UserSkillEntity userSkill = userSkillRepo.findById(userSkillId)
@@ -174,18 +211,33 @@ public class CertificateServiceImpl implements CertificateService {
             }
         }
 
+        // 7. Lưu lại các thay đổi vào DB
         certificateRepo.save(cert);
 
+        // 8. Nếu có file mới, thực hiện upload bất đồng bộ
         if (file != null && !file.isEmpty()) {
             try {
                 byte[] fileContent = file.getBytes();
-                String originalFilename = file.getOriginalFilename();
                 String contentType = file.getContentType();
-                String destinationPath = "users/" + cert.getUser().getId() + "/certificates";
 
+                // Sử dụng helper để tạo đường dẫn và tên file chuẩn hóa
+                String destinationPath = fileLocationHelper.generateDestinationPath(
+                        "users",
+                        cert.getUser().getId(),
+                        cert.getUser().getUsername(),
+                        "certificates"
+                );
+                String newFileName = fileLocationHelper.generateNewFileName(
+                        "CERT",
+                        cert.getId(),
+                        dto.name(),
+                        file
+                );
+
+                // Gọi service bất đồng bộ
                 asyncFileService.uploadAndAssociateFile(
                         fileContent,
-                        originalFilename,
+                        newFileName,
                         contentType,
                         destinationPath,
                         cert.getId(),
@@ -197,7 +249,6 @@ public class CertificateServiceImpl implements CertificateService {
         }
     }
 
-    // ... các phương thức khác không thay đổi
     @Override
     @Transactional
     public CertificateDTO.CertificateDetail getCertificateDetail(Integer id) {

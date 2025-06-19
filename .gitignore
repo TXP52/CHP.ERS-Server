@@ -25,7 +25,11 @@ replay_pid*
 
 /target
 
-
 # Ignore JetBrains IDE settings
 .idea/
 
+# Ignore local environment properties
+application-dev.properties
+
+# Ignore sensitive credentials files
+*.json

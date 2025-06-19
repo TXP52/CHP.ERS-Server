@@ -2,11 +2,20 @@ package com.chp.chpers.service;
 
 import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.dto.ProjectDTO;
+import com.chp.chpers.model.PaginatedResponse;
 
 public interface ProjectService {
     Integer createProject(ProjectDTO.CreateProjectRequest dto);
-    void updateProject(Integer id, ProjectDTO.UpdateProjectRequest dto);  // thêm param id
+    void updateProject(Integer id, ProjectDTO.UpdateProjectRequest dto);
     void disableProject(Integer id);
     ProjectDTO.ProjectDetail getProjectDetail(Integer id);
-    ProjectDTO.ProjectListResponse listProjects();
+    PaginatedResponse<ProjectDTO.ProjectListResponse> listProjects(
+            String searchName,
+            String companyName,
+            String type,
+            String sortBy,
+            String sortDir,
+            int page,
+            int size
+    );
 }

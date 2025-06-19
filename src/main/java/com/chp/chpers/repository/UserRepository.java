@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface UserRepository extends JpaRepository<UserEntity, Integer>, JpaSpecificationExecutor<UserEntity> { // Add JpaSpecificationExecutor
@@ -18,8 +19,8 @@ public interface UserRepository extends JpaRepository<UserEntity, Integer>, JpaS
 
     Optional<UserEntity> findByEmail(String email);
 
-    @Query("SELECT u FROM UserEntity u LEFT JOIN FETCH u.userInfo WHERE u.email = :email")
-    Optional<UserEntity> findByEmailWithUserInfo(@Param("email") String email);
+    @Query("SELECT u FROM UserEntity u LEFT JOIN FETCH u.userInfo WHERE u.email = :email AND u.googleId = :googleId")
+    Optional<UserEntity> findByEmailAndGoogleIdWithUserInfo(@Param("email") String email, @Param("googleId") String googleId);
 
     @Query("SELECT u FROM UserEntity u LEFT JOIN FETCH u.userInfo WHERE u.id = :id")
     Optional<UserEntity> findByIdWithUserInfo(@Param("id") Integer id);
@@ -80,4 +81,11 @@ public interface UserRepository extends JpaRepository<UserEntity, Integer>, JpaS
     Optional<UserEntity> findByIdWithRolesAndPermissions(@Param("id") Integer id);
 
     boolean existsByUsername(String username);
+
+    @Query("SELECT u FROM UserEntity u JOIN u.roles r WHERE r.name IN :roleNames AND u.isDeleted = false")
+    Set<UserEntity> findByRoles_NameInAndIsDeletedFalse(@Param("roleNames") Set<String> roleNames);
+
+    @Query("SELECT u FROM UserEntity u WHERE u.department.id IN :departmentIds AND u.isDeleted = false")
+    Set<UserEntity> findAllByDepartment_IdInAndIsDeletedFalse(@Param("departmentIds") Set<Integer> departmentIds);
+
 }

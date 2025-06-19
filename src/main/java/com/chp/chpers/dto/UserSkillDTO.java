@@ -11,15 +11,8 @@ public class UserSkillDTO {
 
     /* ========== CreateRequest (userId, skillId, isVerified, description) ========== */
     public record CreateUSRequest(
-            @NotNull(message = "UserId không được để trống")
-            Integer userId,
-
             @NotNull(message = "SkillId không được để trống")
             Integer skillId,
-
-            @NotNull(message = "isVerified không được để trống")
-            Boolean isVerified,
-
             String description
     ) {}
 

@@ -2,8 +2,10 @@ package com.chp.chpers.controller;
 
 
 import com.chp.chpers.common.dto.APIResponse;
+import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.ProjectDTO;
+import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.ProjectService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,6 +36,20 @@ public class ProjectController {
         return ResponseEntity.ok(resp);
     }
 
+    /*---------- 2. Cập nhật dự án ----------*/
+    @PutMapping("/{id}")
+    @Operation(summary = "Cập nhật dự án")
+    public ResponseEntity<APIResponse<Void>> updateProject(
+            @PathVariable Integer id,
+            @Valid @RequestBody ProjectDTO.UpdateProjectRequest req) {
+
+        projectService.updateProject(id, req);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Cập nhật dự án thành công");
+        return ResponseEntity.ok(resp);
+    }
+
     /*---------- 3. Vô hiệu hoá dự án ----------*/
     @DeleteMapping("/{id}")
     @Operation(summary = "Vô hiệu hoá dự án (soft delete)")
@@ -43,5 +59,29 @@ public class ProjectController {
         resp.setSuccess(true);
         resp.setMessage("Vô hiệu hoá dự án thành công");
         return ResponseEntity.ok(resp);
+    }
+
+    /*---------- 4. Chi tiết dự án ----------*/
+    @GetMapping("/{id}")
+    @Operation(summary = "Lấy chi tiết dự án")
+    public ResponseEntity<APIResponse<ProjectDTO.ProjectDetail>> getProjectDetail(@PathVariable Integer id) {
+        ProjectDTO.ProjectDetail projectDetail = projectService.getProjectDetail(id);
+        return APIResponse.build(projectDetail);
+    }
+
+    /*---------- 5. Danh sách dự án ----------*/
+    @GetMapping
+    @Operation(summary = "Danh sách dự án")
+    public ResponseEntity<APIResponse<PaginatedResponse<ProjectDTO.ProjectListResponse>>> listProjects(
+            @RequestParam(name = "searchName", required = false) String searchName,
+            @RequestParam(name = "companyName", required = false) String companyName,
+            @RequestParam(name = "type", required = false) String type,
+            @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
+            @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size
+    ) {
+        PaginatedResponse<ProjectDTO.ProjectListResponse> response = projectService.listProjects(searchName, companyName, type, sortBy, sortDir, page, size);
+        return APIResponse.build(response);
     }
 }

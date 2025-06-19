@@ -1,0 +1,19 @@
+package com.chp.chpers.repository;
+
+import com.chp.chpers.entity.NotificationUserStatusEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import java.util.Optional;
+
+public interface NotificationUserStatusRepository extends JpaRepository<NotificationUserStatusEntity, Long> {
+    Optional<NotificationUserStatusEntity> findByUser_IdAndNotification_Id(Integer userId, Integer notificationId);
+
+    @Modifying
+    @Query("UPDATE NotificationUserStatusEntity nus SET nus.isRead = true, nus.readAt = CURRENT_TIMESTAMP WHERE nus.user.id = :userId AND nus.id = :notificationUserStatusId AND nus.isRead = false")
+    int markAsRead(@Param("userId") Integer userId, @Param("notificationUserStatusId") Long notificationUserStatusId);
+
+    long countByUser_IdAndIsReadFalse(Integer userId);
+
+}

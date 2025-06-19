@@ -11,6 +11,7 @@ import com.google.api.services.drive.Drive;
 import com.google.api.services.drive.DriveScopes;
 import com.google.api.services.drive.model.File;
 import com.google.api.services.drive.model.FileList;
+import com.google.api.services.drive.model.Permission; // <-- THÊM IMPORT NÀY
 import com.google.auth.http.HttpCredentialsAdapter;
 import com.google.auth.oauth2.GoogleCredentials;
 import lombok.extern.slf4j.Slf4j;
@@ -19,9 +20,12 @@ import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.security.GeneralSecurityException;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -33,7 +37,7 @@ public class GoogleDriveFileServiceImpl implements FileService {
     @Value("${gdrive.application.name}")
     private String applicationName;
 
-    @Value("${gdrive.service-account.credentials-path}")
+    @Value("${gdrive.service-account.credentials-path:#{null}}")
     private Resource credentialsResource;
 
     @Value("${gdrive.shared-drive.id}")
@@ -43,13 +47,40 @@ public class GoogleDriveFileServiceImpl implements FileService {
 
     private Drive getDriveService() throws IOException, GeneralSecurityException {
         HttpTransport httpTransport = GoogleNetHttpTransport.newTrustedTransport();
-        GoogleCredentials credentials = GoogleCredentials.fromStream(credentialsResource.getInputStream())
-                .createScoped(Collections.singleton(DriveScopes.DRIVE));
+        GoogleCredentials credentials;
+
+        // Lấy chuỗi credentials ĐÃ ĐƯỢC MÃ HÓA BASE64 từ biến môi trường
+        String encodedCredentials = System.getenv("GDRIVE_CREDENTIALS_JSON");
+
+        if (encodedCredentials != null && !encodedCredentials.isEmpty()) {
+            // Chạy trên môi trường PROD (Cloud Run)
+            log.info("Found 'GDRIVE_CREDENTIALS_JSON' env var. Decoding from Base64...");
+
+            // BƯỚC QUAN TRỌNG: GIẢI MÃ BASE64 TRƯỚC
+            byte[] decodedBytes = Base64.getDecoder().decode(encodedCredentials);
+
+            // Tạo InputStream từ chuỗi đã được giải mã
+            InputStream credentialsStream = new ByteArrayInputStream(decodedBytes);
+            credentials = GoogleCredentials.fromStream(credentialsStream)
+                    .createScoped(Collections.singleton(DriveScopes.DRIVE));
+
+        } else if (credentialsResource != null && credentialsResource.exists()) {
+            // Chạy trên môi trường DEV, đọc từ file path (không cần Base64)
+            log.info("Loading Google Drive credentials from resource file: {}", credentialsResource.getFilename());
+            credentials = GoogleCredentials.fromStream(credentialsResource.getInputStream())
+                    .createScoped(Collections.singleton(DriveScopes.DRIVE));
+
+        } else {
+            // Trường hợp dự phòng hoặc không tìm thấy credentials
+            throw new IOException("Google Drive credentials not found. Please set either GDRIVE_CREDENTIALS_JSON env var or gdrive.service-account.credentials-path property.");
+        }
+
 
         return new Drive.Builder(httpTransport, JSON_FACTORY, new HttpCredentialsAdapter(credentials))
                 .setApplicationName(applicationName)
                 .build();
     }
+
 
     private String getOrCreateFolder(String path, Drive drive) throws IOException {
         String parentId = getChpErsRootFolderId(drive);
@@ -124,16 +155,55 @@ public class GoogleDriveFileServiceImpl implements FileService {
         FileContent mediaContent = new FileContent(multipartFile.getContentType(), tempFile);
 
         try {
+            // Bước 1: Upload file lên Drive như bình thường
             File uploadedFile = drive.files().create(fileMetadata, mediaContent)
                     .setSupportsAllDrives(true)
-                    .setFields("id, name, webViewLink, size")
+                    .setFields("id, name, webViewLink, size") // Lấy webViewLink để dùng cho file không phải ảnh
                     .execute();
-
             log.info("Uploaded file '{}' with ID: {}", uploadedFile.getName(), uploadedFile.getId());
-            return new FileDTO.FileResponse(uploadedFile.getId(), uploadedFile.getName(), uploadedFile.getWebViewLink(), uploadedFile.getSize());
+
+            String finalUrl;
+
+            // Bước 2: Kiểm tra nếu là file ảnh thì public và tạo link trực tiếp
+            if (isImage(multipartFile)) {
+                log.info("File is an image. Making it public and generating direct view link.");
+                // 2a. Set quyền công khai
+                makeFilePublic(drive, uploadedFile.getId());
+                // 2b. Tạo URL xem trực tiếp
+                finalUrl = "https://drive.google.com/uc?export=view&id=" + uploadedFile.getId();
+            } else {
+                // Nếu không phải ảnh, giữ nguyên link private
+                log.info("File is not an image. Using private webViewLink.");
+                finalUrl = uploadedFile.getWebViewLink();
+            }
+
+            // Bước 3: Trả về DTO với URL đã được xử lý
+            return new FileDTO.FileResponse(
+                    uploadedFile.getId(),
+                    uploadedFile.getName(),
+                    finalUrl,
+                    uploadedFile.getSize()
+            );
+
         } finally {
             tempFile.delete();
         }
+    }
+
+    private boolean isImage(MultipartFile file) {
+        String contentType = file.getContentType();
+        return contentType != null && contentType.startsWith("image/");
+    }
+
+    private void makeFilePublic(Drive drive, String fileId) throws IOException {
+        Permission filePermission = new Permission()
+                .setType("anyone")
+                .setRole("reader");
+
+        drive.permissions().create(fileId, filePermission)
+                .setSupportsAllDrives(true) // Cần thiết khi làm việc với Shared Drive
+                .execute();
+        log.info("Successfully made file public with ID: {}", fileId);
     }
 
 }
