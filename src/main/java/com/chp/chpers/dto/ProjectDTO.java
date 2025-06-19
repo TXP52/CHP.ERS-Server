@@ -74,10 +74,20 @@ public class ProjectDTO {
     public record ProjectDetail(
             Integer id,
             String name,
+            String code,
             String description,
             UsersDTO.UserSearchItemDTO projectManager,
             LocalDate startDate,
-            LocalDate endDate
+            LocalDate endDate,
+            String type,
+            String fundingSource,
+            String investorName,
+            DepartmentDTO.DepartmentListItem department,
+            String companyName,
+            String linkFolder,
+            LocalDate estimatedStartDate,
+            LocalDate estimatedEndDate,
+            LocalDate warrantyEndDate
     ) {}
 
     /*---------- List Item ----------*/

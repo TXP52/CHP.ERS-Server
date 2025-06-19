@@ -61,6 +61,14 @@ public class ProjectController {
         return ResponseEntity.ok(resp);
     }
 
+    /*---------- 4. Chi tiết dự án ----------*/
+    @GetMapping("/{id}")
+    @Operation(summary = "Lấy chi tiết dự án")
+    public ResponseEntity<APIResponse<ProjectDTO.ProjectDetail>> getProjectDetail(@PathVariable Integer id) {
+        ProjectDTO.ProjectDetail projectDetail = projectService.getProjectDetail(id);
+        return APIResponse.build(projectDetail);
+    }
+
     /*---------- 5. Danh sách dự án ----------*/
     @GetMapping
     @Operation(summary = "Danh sách dự án")

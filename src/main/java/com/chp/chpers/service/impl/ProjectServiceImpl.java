@@ -72,6 +72,7 @@ public class ProjectServiceImpl implements ProjectService {
         return savedProject.getId();
     }
 
+    @Transactional
     @Override
     public void updateProject(Integer id, ProjectDTO.UpdateProjectRequest dto) {
         // Find the project by ID, ensuring it's not deleted.
@@ -123,7 +124,65 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public ProjectDTO.ProjectDetail getProjectDetail(Integer id) {
-        return null;
+        // Find the project by ID, ensuring it's not deleted.
+        ProjectEntity project = projectRepo.findByIdAndIsDeletedFalse(id);
+        if (project == null) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id);
+        }
+
+        // Find the project manager for the current project.
+        UsersDTO.UserSearchItemDTO projectManagerDTO = projectPermissionRepo.findAll().stream()
+                .filter(p -> p.getProjects().getId().equals(project.getId()) && "Project Manager".equalsIgnoreCase(p.getRole()) && !Boolean.TRUE.equals(p.getIsDeleted()))
+                .map(ProjectPermissionEntity::getUsers)
+                .findFirst()
+                .map(userEntity -> new UsersDTO.UserSearchItemDTO(
+                        userEntity.getId(),
+                        userEntity.getUsername(),
+                        CommonUtil.generateFullName(userEntity.getUserInfo()),
+                        userEntity.getAvatarUrl()
+                ))
+                .orElse(null);
+
+        // Create a DTO for the project's department, if it exists.
+        DepartmentDTO.DepartmentListItem departmentDTO = null;
+        if (project.getDepartments() != null) {
+            departmentDTO = new DepartmentDTO.DepartmentListItem(
+                    project.getDepartments().getId(),
+                    project.getDepartments().getDepartmentCode(),
+                    project.getDepartments().getName(),
+                    project.getDepartments().getDepartmentHead() != null
+                            ? new UsersDTO.UserSearchItemDTO(
+                            project.getDepartments().getDepartmentHead().getId(),
+                            project.getDepartments().getDepartmentHead().getUsername(),
+                            CommonUtil.generateFullName(project.getDepartments().getDepartmentHead().getUserInfo()),
+                            project.getDepartments().getDepartmentHead().getAvatarUrl()
+                    )
+                            : null
+            );
+        }
+
+        // Get the company name, if it exists.
+        String companyNameStr = project.getCompanies() != null ? project.getCompanies().getName() : null;
+
+        // Create and return the final detail DTO.
+        return new ProjectDTO.ProjectDetail(
+                project.getId(),
+                project.getName(),
+                project.getCode(),
+                project.getDescription(),
+                projectManagerDTO,
+                project.getStartDate(),
+                project.getEndDate(),
+                project.getType(),
+                project.getFundingSource(),
+                project.getInvestorName(),
+                departmentDTO,
+                companyNameStr,
+                project.getLinkFolder(),
+                project.getEstimatedStartDate(),
+                project.getEstimatedEndDate(),
+                project.getWarrantyEndDate()
+        );
     }
 
     @Override
