@@ -18,7 +18,6 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      # Authenticate to Google Cloud. GCP_SA_KEY là nội dung của file JSON
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v1
         with:
@@ -32,7 +31,6 @@ jobs:
       - name: Make mvnw executable
         run: chmod +x mvnw
 
-      # Build mà không cần file credentials.json trong source code
       - name: Build JAR
         run: ./mvnw clean package -DskipTests
 
@@ -53,4 +51,4 @@ jobs:
             --region ${{ secrets.GCP_REGION }} \
             --platform managed \
             --allow-unauthenticated \
-            --set-env-vars="SPRING_PROFILES_ACTIVE=prod,SPRING_DATASOURCE_URL=${{ secrets.PROD_DB_URL }},SPRING_DATASOURCE_USERNAME=${{ secrets.PROD_DB_USERNAME }},SPRING_DATASOURCE_PASSWORD=${{ secrets.PROD_DB_PASSWORD }},JWT_SECRET_KEY=${{ secrets.PROD_JWT_SECRET }},GOOGLE_CLIENT_ID=${{ secrets.PROD_GOOGLE_CLIENT_ID }},GDRIVE_SHARED_DRIVE_ID=${{ secrets.PROD_GDRIVE_ID }},GDRIVE_CREDENTIALS_JSON=${{ secrets.GDRIVE_SA_KEY }}"
+            --set-env-vars="SPRING_PROFILES_ACTIVE=prod,SPRING_DATASOURCE_URL=${{ secrets.PROD_DB_URL }},SPRING_DATASOURCE_USERNAME=${{ secrets.PROD_DB_USERNAME }},SPRING_DATASOURCE_PASSWORD=${{ secrets.PROD_DB_PASSWORD }},JWT_SECRET_KEY=${{ secrets.PROD_JWT_SECRET }},GOOGLE_CLIENT_ID=${{ secrets.PROD_GOOGLE_CLIENT_ID }},GDRIVE_SHARED_DRIVE_ID=${{ secrets.PROD_GDRIVE_ID }},GDRIVE_CREDENTIALS_JSON='${{ secrets.GDRIVE_SA_KEY }}'"
