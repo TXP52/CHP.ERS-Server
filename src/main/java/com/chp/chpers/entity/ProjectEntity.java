@@ -1,5 +1,6 @@
 package com.chp.chpers.entity;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Size;
 import lombok.*;
@@ -95,11 +96,12 @@ public class ProjectEntity {
     @Column(name = "updated_by")
     private String updatedBy;
 
-    @Column(name = "history")
     @JdbcTypeCode(SqlTypes.JSON)
-    private Map<String, Object> history;
+    @Column(name = "history", columnDefinition = "jsonb")
+    private JsonNode history;
 
+    @Version
     @Column(name = "version")
-    private Integer version;
+    private Integer version = 1;
 
 }

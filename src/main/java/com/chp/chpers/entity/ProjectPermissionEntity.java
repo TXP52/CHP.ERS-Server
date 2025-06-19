@@ -62,8 +62,8 @@ public class ProjectPermissionEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, Object> history;
 
-    @NotNull
-    @Column(name = "version", nullable = false)
-    private Integer version;
+    @Version
+    @Column(name = "version")
+    private Integer version = 1;
 
 }
