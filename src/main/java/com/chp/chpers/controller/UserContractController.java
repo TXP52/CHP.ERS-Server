@@ -1,46 +1,64 @@
 package com.chp.chpers.controller;
 
-import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.ContractsDTO;
 import com.chp.chpers.service.ContractService;
-import com.chp.chpers.service.UserService;
+import com.fasterxml.jackson.databind.ObjectMapper; // Thêm import
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType; // Thêm import
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile; // Thêm import
 
 @RestController
-@RequestMapping("/users")      // tránh lặp “…/contracts/contracts”
+@RequestMapping("/users")
 @RequiredArgsConstructor
 @Tag(name = "Quản lý hợp đồng", description = "API hợp đồng của nhân viên")
 public class UserContractController {
 
     private final ContractService contractService;
+    private final ObjectMapper objectMapper;
 
     /* ---------- 1. Tạo hợp đồng ---------- */
-    @PostMapping("/contracts")
-    @Operation(summary = "Tạo hợp đồng mới cho user")
-    public ResponseEntity<APIResponse<Void>> createContract(@Valid @RequestBody ContractsDTO.CreateContractRequest req) {
-       contractService.create(req);
-        APIResponse<Void> resp = new APIResponse<>();
-        resp.setSuccess(true);
-        resp.setMessage("Tạo hợp đồng thành công");
-        return ResponseEntity.ok(resp);
+    @PostMapping(value = "/contracts", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+    @Operation(summary = "Tạo hợp đồng mới cho user (kèm file upload)")
+    public ResponseEntity<APIResponse<Void>> createContract(
+            @RequestPart("data") String contractDtoString,
+            @RequestPart(value = "file", required = false) MultipartFile file
+    ) {
+        try {
+            ContractsDTO.CreateContractRequest req = objectMapper.readValue(contractDtoString, ContractsDTO.CreateContractRequest.class);
+            contractService.create(req, file);
+            APIResponse<Void> resp = new APIResponse<>();
+            resp.setSuccess(true);
+            resp.setMessage("Tạo hợp đồng thành công. File sẽ được tải lên trong nền.");
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            throw new APIException("Dữ liệu JSON không hợp lệ: " + e.getMessage());
+        }
     }
 
     /* ---------- 2. Cập nhật hợp đồng ---------- */
-    @PutMapping("/contracts")
-    @Operation(summary = "Cập nhật hợp đồng")
-    public ResponseEntity<APIResponse<Void>> updateContract(@Valid @RequestBody ContractsDTO.UpdateContractRequest req) {
-        contractService.update(req);
-        APIResponse<Void> resp = new APIResponse<>();
-        resp.setSuccess(true);
-        resp.setMessage("Cập nhật hợp đồng thành công");
-        return ResponseEntity.ok(resp);
+    @PutMapping(value = "/contracts", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+    @Operation(summary = "Cập nhật hợp đồng (kèm file upload)")
+    public ResponseEntity<APIResponse<Void>> updateContract(
+            @RequestPart("data") String contractDtoString,
+            @RequestPart(value = "file", required = false) MultipartFile file
+    ) {
+        try {
+            ContractsDTO.UpdateContractRequest req = objectMapper.readValue(contractDtoString, ContractsDTO.UpdateContractRequest.class);
+            contractService.update(req, file); // Thay đổi
+            APIResponse<Void> resp = new APIResponse<>();
+            resp.setSuccess(true);
+            resp.setMessage("Cập nhật hợp đồng thành công.");
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            throw new APIException("Dữ liệu JSON không hợp lệ: " + e.getMessage());
+        }
     }
 
     /* ---------- 3. Vô hiệu hoá (soft delete) ---------- */
@@ -77,5 +95,3 @@ public class UserContractController {
         return APIResponse.build(list);
     }
 }
-
-
