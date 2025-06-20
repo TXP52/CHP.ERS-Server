@@ -313,4 +313,64 @@ class AuthzServiceImplTest {
         assertEquals(ErrorEnum.RESOURCE_NOT_FOUND.getCode(), ex.getErrorCode());
     }
 
+    // ================== createRole ==================
+    // Role đã tồn tại
+    @Test
+    void createRole_whenDuplicate_thenThrowException() {
+        CreateRoleRequest req = new CreateRoleRequest("ROLE_USER", "desc");
+        when(roleRepo.findByName("ROLE_USER")).thenReturn(Optional.of(new RoleEntity()));
+
+        APIException ex = assertThrows(APIException.class, () -> authzService.createRole(req));
+        assertEquals(ErrorEnum.DUPLICATE_ENTRY.getCode(), ex.getErrorCode());
+    }
+
+    // Role chưa tồn tại => tạo mới
+    @Test
+    void createRole_whenValid_thenCreateAndReturnDto() {
+        CreateRoleRequest req = new CreateRoleRequest("ROLE_USER", "desc");
+        when(roleRepo.findByName("ROLE_USER")).thenReturn(Optional.empty());
+
+        RoleEntity savedRole = new RoleEntity();
+        savedRole.setId(1);
+        savedRole.setName("ROLE_USER");
+        savedRole.setDescription("desc");
+        when(roleRepo.save(any(RoleEntity.class))).thenReturn(savedRole);
+
+        RoleDto roleDto = new RoleDto(1, "ROLE_USER", "desc");
+        when(mapper.map(savedRole, RoleDto.class)).thenReturn(roleDto);
+
+        RoleDto dto = authzService.createRole(req);
+
+        assertNotNull(dto);
+        verify(roleRepo).save(any(RoleEntity.class));
+    }
+
+    // ================== updateRole ==================
+    //Role không tồn tại
+    @Test
+    void updateRole_whenRoleNotFound_thenThrowException() {
+        UpdateRoleRequest req = new UpdateRoleRequest(99, "NEW_ROLE", "new desc");
+        when(roleRepo.findById(99)).thenReturn(Optional.empty());
+
+        APIException ex = assertThrows(APIException.class, () -> authzService.updateRole(req));
+        assertEquals(ErrorEnum.RESOURCE_NOT_FOUND.getCode(), ex.getErrorCode());
+    }
+
+    // Role tồn tại => cập nhật
+    @Test
+    void updateRole_whenRoleExists_thenUpdateAndReturnDto() {
+        UpdateRoleRequest req = new UpdateRoleRequest(1, "NEW_ROLE", "new desc");
+        when(roleRepo.findById(1)).thenReturn(Optional.of(roleEntity));
+        when(roleRepo.save(roleEntity)).thenReturn(roleEntity);
+
+        RoleDto roleDto = new RoleDto(1, "NEW_ROLE", "new desc");
+        when(mapper.map(roleEntity, RoleDto.class)).thenReturn(roleDto);
+
+        RoleDto dto = authzService.updateRole(req);
+
+        assertNotNull(dto);
+        assertEquals("NEW_ROLE", roleEntity.getName());
+        assertEquals("new desc", roleEntity.getDescription());
+        verify(roleRepo).save(roleEntity);
+    }
 }
