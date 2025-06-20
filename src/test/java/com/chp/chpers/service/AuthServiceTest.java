@@ -12,6 +12,8 @@ import com.chp.chpers.repository.UserInfoRepository;
 import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.impl.AuthServiceImpl;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+
+import java.io.IOException;
 import java.lang.reflect.Method;
 
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
@@ -380,4 +382,232 @@ class AuthServiceTest {
         assertEquals("mail", resp.email());
         assertEquals(123, resp.id());
     }
+
+    //==========================================  googleLogin  =======================================
+//    @Test
+//    void googleLogin_success_existingUser() throws Exception {
+//        // Arrange
+//        String token = "validToken";
+//        String email = "user@example.com";
+//        String googleId = "googleId";
+//        String avatar = "avatar";
+//        String name = "User Name";
+//
+//        GoogleIdToken.Payload payload = mock(GoogleIdToken.Payload.class);
+//        when(payload.getEmail()).thenReturn(email);
+//        when(payload.getEmailVerified()).thenReturn(true);
+//        when(payload.getSubject()).thenReturn(googleId);
+//        when(payload.get("picture")).thenReturn(avatar);
+//        when(payload.get("name")).thenReturn(name);
+//
+//        // Use spy to override private method via doReturn
+//        doReturn(payload).when(authService).verifyGoogleIdToken(token);
+//
+//        UserEntity user = new UserEntity();
+//        user.setEmail(email);
+//        user.setGoogleId(googleId);
+//        user.setAvatarUrl(avatar);
+//        user.setStatus(UserStatusEnum.ACTIVE);
+//        user.setIsDeleted(false);
+//        user.setUsername("user");
+//        user.setUserInfo(new UserInfoEntity());
+//
+//        when(userRepository.findByEmailAndGoogleIdWithUserInfo(email, googleId)).thenReturn(Optional.of(user));
+//        doNothing().when(authService).updateGoogleUserInfo(any(), any(), any());
+//        doNothing().when(authService).validateUserStatus(any());
+//        doReturn(new UsernamePasswordAuthenticationToken("user", null)).when(authService).createGoogleAuthentication(any());
+//        doReturn(new AuthDTO.LoginResponse("access", "refresh", 123L, 1, email, "user", "User Name", avatar))
+//                .when(authService).generateTokenResponse(any(), any());
+//
+//        // Act
+//        AuthDTO.LoginResponse resp = authService.googleLogin(new AuthDTO.GoogleLoginRequest(token));
+//
+//        // Assert
+//        assertNotNull(resp);
+//        assertEquals(email, resp.email());
+//        assertEquals("user", resp.username());
+//        verify(userRepository).findByEmailAndGoogleIdWithUserInfo(email, googleId);
+//        verify(authService).updateGoogleUserInfo(user, googleId, avatar);
+//        verify(authService).validateUserStatus(user);
+//        verify(authService).generateTokenResponse(eq(user), any());    }
+//
+//    @Test
+//    void googleLogin_success_newUser() throws Exception {
+//        // Arrange
+//        String token = "validToken";
+//        String email = "newuser@example.com";
+//        String googleId = "googleId";
+//        String avatar = "avatar";
+//        String name = "New User";
+//
+//        GoogleIdToken.Payload payload = mock(GoogleIdToken.Payload.class);
+//        when(payload.getEmail()).thenReturn(email);
+//        when(payload.getEmailVerified()).thenReturn(true);
+//        when(payload.getSubject()).thenReturn(googleId);
+//        when(payload.get("picture")).thenReturn(avatar);
+//        when(payload.get("name")).thenReturn(name);
+//
+//        doReturn(payload).when(authService).verifyGoogleIdToken(token);
+//
+//        when(userRepository.findByEmailAndGoogleIdWithUserInfo(email, googleId)).thenReturn(Optional.empty());
+//        UserEntity newUser = new UserEntity();
+//        newUser.setEmail(email);
+//        newUser.setGoogleId(googleId);
+//        newUser.setAvatarUrl(avatar);
+//        newUser.setStatus(UserStatusEnum.ACTIVE);
+//        newUser.setIsDeleted(false);
+//        newUser.setUsername("newuser");
+//        newUser.setUserInfo(new UserInfoEntity());
+//        doReturn(newUser).when(authService).createGoogleUser(email, googleId, avatar, name);
+//        doNothing().when(authService).updateGoogleUserInfo(any(), any(), any());
+//        doNothing().when(authService).validateUserStatus(any());
+//        doReturn(new UsernamePasswordAuthenticationToken("newuser", null)).when(authService).createGoogleAuthentication(any());
+//        doReturn(new AuthDTO.LoginResponse("access", "refresh", 123L, 2, email, "newuser", "New User", avatar))
+//                .when(authService).generateTokenResponse(any(), any());
+//
+//        // Act
+//        AuthDTO.LoginResponse resp = authService.googleLogin(new AuthDTO.GoogleLoginRequest(token));
+//
+//        // Assert
+//        assertNotNull(resp);
+//        assertEquals(email, resp.email());
+//        assertEquals("newuser", resp.username());
+//        verify(userRepository).findByEmailAndGoogleIdWithUserInfo(email, googleId);
+//        verify(authService).createGoogleUser(email, googleId, avatar, name);
+//        verify(authService).updateGoogleUserInfo(newUser, googleId, avatar);
+//        verify(authService).validateUserStatus(newUser);
+//        verify(authService).generateTokenResponse(eq(newUser), any());
+//    }
+//
+//    @Test
+//    void googleLogin_emailNotVerified_throwsAPIException() throws Exception {
+//        // Arrange
+//        String token = "token";
+//        GoogleIdToken.Payload payload = mock(GoogleIdToken.Payload.class);
+//        when(payload.getEmail()).thenReturn("user@example.com");
+//        when(payload.getEmailVerified()).thenReturn(false);
+//
+//        doReturn(payload).when(authService).verifyGoogleIdToken(token);
+//
+//        // Act & Assert
+//        APIException ex = assertThrows(APIException.class, () ->
+//                authService.googleLogin(new AuthDTO.GoogleLoginRequest(token)));
+//        assertTrue(ex.getMessage().contains("Email Google chưa được xác thực"));
+//    }
+//
+//    @Test
+//    void googleLogin_invalidToken_throwsAPIException() throws Exception {
+//        // Arrange
+//        String token = "bad";
+//        doThrow(new IOException("bad token")).when(authService).verifyGoogleIdToken(token);
+//
+//        // Act & Assert
+//        APIException ex = assertThrows(APIException.class, () ->
+//                authService.googleLogin(new AuthDTO.GoogleLoginRequest(token)));
+//        assertTrue(ex.getMessage().contains("Token Google không hợp lệ"));
+//    }
+//    @Test
+//    void googleLogin_deletedUser_throwsAPIException() throws Exception {
+//        String token = "validToken";
+//        String email = "user@example.com";
+//        String googleId = "googleId";
+//        String avatar = "avatar";
+//        String name = "User Name";
+//
+//        GoogleIdToken.Payload payload = mock(GoogleIdToken.Payload.class);
+//        when(payload.getEmail()).thenReturn(email);
+//        when(payload.getEmailVerified()).thenReturn(true);
+//        when(payload.getSubject()).thenReturn(googleId);
+//        when(payload.get("picture")).thenReturn(avatar);
+//        when(payload.get("name")).thenReturn(name);
+//
+//        doReturn(payload).when(authService).verifyGoogleIdToken(token);
+//
+//        UserEntity user = new UserEntity();
+//        user.setEmail(email);
+//        user.setGoogleId(googleId);
+//        user.setAvatarUrl(avatar);
+//        user.setStatus(UserStatusEnum.ACTIVE);
+//        user.setIsDeleted(true); // Mark as deleted
+//        user.setUsername("user");
+//        user.setUserInfo(new UserInfoEntity());
+//
+//        when(userRepository.findByEmailAndGoogleIdWithUserInfo(email, googleId)).thenReturn(Optional.of(user));
+//
+//        APIException ex = assertThrows(APIException.class, () ->
+//                authService.googleLogin(new AuthDTO.GoogleLoginRequest(token))
+//        );
+//        assertTrue(ex.getMessage().contains("Tài khoản bị khóa"));
+//    }
+//    @Test
+//    void googleLogin_inactiveUser_throwsAPIException() throws Exception {
+//        String token = "validToken";
+//        String email = "user@example.com";
+//        String googleId = "googleId";
+//        String avatar = "avatar";
+//        String name = "User Name";
+//
+//        GoogleIdToken.Payload payload = mock(GoogleIdToken.Payload.class);
+//        when(payload.getEmail()).thenReturn(email);
+//        when(payload.getEmailVerified()).thenReturn(true);
+//        when(payload.getSubject()).thenReturn(googleId);
+//        when(payload.get("picture")).thenReturn(avatar);
+//        when(payload.get("name")).thenReturn(name);
+//
+//        doReturn(payload).when(authService).verifyGoogleIdToken(token);
+//
+//        UserEntity user = new UserEntity();
+//        user.setEmail(email);
+//        user.setGoogleId(googleId);
+//        user.setAvatarUrl(avatar);
+//        user.setStatus(UserStatusEnum.INACTIVE); // Mark as inactive
+//        user.setIsDeleted(false);
+//        user.setUsername("user");
+//        user.setUserInfo(new UserInfoEntity());
+//
+//        when(userRepository.findByEmailAndGoogleIdWithUserInfo(email, googleId)).thenReturn(Optional.of(user));
+//
+//        APIException ex = assertThrows(APIException.class, () ->
+//                authService.googleLogin(new AuthDTO.GoogleLoginRequest(token))
+//        );
+//        assertTrue(ex.getMessage().contains("Tài khoản chưa được kích hoạt"));
+//    }
+//    @Test
+//    void googleLogin_updateGoogleUserInfo_shouldUpdateAndSave() throws Exception {
+//        String token = "validToken";
+//        String email = "user@example.com";
+//        String googleId = "newGoogleId";
+//        String avatar = "newAvatar";
+//        String name = "User Name";
+//
+//        GoogleIdToken.Payload payload = mock(GoogleIdToken.Payload.class);
+//        when(payload.getEmail()).thenReturn(email);
+//        when(payload.getEmailVerified()).thenReturn(true);
+//        when(payload.getSubject()).thenReturn(googleId);
+//        when(payload.get("picture")).thenReturn(avatar);
+//        when(payload.get("name")).thenReturn(name);
+//
+//        doReturn(payload).when(authService).verifyGoogleIdToken(token);
+//
+//        UserEntity user = new UserEntity();
+//        user.setEmail(email);
+//        user.setGoogleId("oldGoogleId"); // Different from new googleId
+//        user.setAvatarUrl("oldAvatar");  // Different from new avatar
+//        user.setStatus(UserStatusEnum.ACTIVE);
+//        user.setIsDeleted(false);
+//        user.setUsername("user");
+//        user.setUserInfo(new UserInfoEntity());
+//
+//        when(userRepository.findByEmailAndGoogleIdWithUserInfo(email, googleId)).thenReturn(Optional.of(user));
+//        doNothing().when(authService).validateUserStatus(any());
+//        doReturn(new UsernamePasswordAuthenticationToken("user", null)).when(authService).createGoogleAuthentication(any());
+//        doReturn(new AuthDTO.LoginResponse("access", "refresh", 123L, 1, email, "user", "User Name", avatar))
+//                .when(authService).generateTokenResponse(any(), any());
+//
+//        AuthDTO.LoginResponse resp = authService.googleLogin(new AuthDTO.GoogleLoginRequest(token));
+//
+//        assertNotNull(resp);
+//        verify(userRepository).save(user); // Should be called due to update
+//    }
+
 }
