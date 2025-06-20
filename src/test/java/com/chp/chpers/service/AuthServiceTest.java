@@ -36,6 +36,7 @@ import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -274,4 +275,109 @@ class AuthServiceTest {
         assertNull(user.getRefreshToken());
     }
 
+    // =======================================  refresh  =======================================
+    @Test
+    void refresh_nullToken_throwsException() {
+        AuthDTO.RefreshTokenRequest request = new AuthDTO.RefreshTokenRequest(null);
+        APIException ex = assertThrows(APIException.class, () -> authService.refresh(request));
+        assertEquals(ErrorEnum.UNAUTHORIZED.getCode(), ex.getErrorCode());
+    }
+
+    @Test
+    void refresh_emptyToken_throwsException() {
+        AuthDTO.RefreshTokenRequest request = new AuthDTO.RefreshTokenRequest("");
+        APIException ex = assertThrows(APIException.class, () -> authService.refresh(request));
+        assertEquals(ErrorEnum.UNAUTHORIZED.getCode(), ex.getErrorCode());
+    }
+
+    @Test
+    void refresh_invalidToken_throwsException() {
+        String token = "bad";
+        AuthDTO.RefreshTokenRequest request = new AuthDTO.RefreshTokenRequest(token);
+        when(jwtService.extractAllClaims(token)).thenThrow(new io.jsonwebtoken.JwtException("bad token"));        APIException ex = assertThrows(APIException.class, () -> authService.refresh(request));
+        assertEquals(ErrorEnum.UNAUTHORIZED.getCode(), ex.getErrorCode());
+    }
+
+    @Test
+    void refresh_tokenNotRefreshType_throwsException() {
+        String token = "notRefresh";
+        Claims claims = mock(Claims.class);
+        when(jwtService.extractAllClaims(token)).thenReturn(claims);
+        when(claims.get(ClaimConstant.TOKEN_TYPE, String.class)).thenReturn("ACCESS_TOKEN");
+        AuthDTO.RefreshTokenRequest request = new AuthDTO.RefreshTokenRequest(token);
+        APIException ex = assertThrows(APIException.class, () -> authService.refresh(request));
+        assertEquals(ErrorEnum.INVALID_INPUT_COMMON.getCode(), ex.getErrorCode());
+    }
+
+    @Test
+    void refresh_userIdNull_throwsException() {
+        String token = "refresh";
+        Claims claims = mock(Claims.class);
+        when(jwtService.extractAllClaims(token)).thenReturn(claims);
+        when(claims.get(ClaimConstant.TOKEN_TYPE, String.class)).thenReturn(ClaimConstant.REFRESH_TOKEN);
+        when(claims.get(ClaimConstant.AUTH_USER_ID, Integer.class)).thenReturn(null);
+        AuthDTO.RefreshTokenRequest request = new AuthDTO.RefreshTokenRequest(token);
+        APIException ex = assertThrows(APIException.class, () -> authService.refresh(request));
+        assertEquals(ErrorEnum.UNAUTHORIZED.getCode(), ex.getErrorCode());
+    }
+
+    @Test
+    void refresh_userNotFound_throwsException() {
+        String token = "refresh";
+        Claims claims = mock(Claims.class);
+        when(jwtService.extractAllClaims(token)).thenReturn(claims);
+        when(claims.get(ClaimConstant.TOKEN_TYPE, String.class)).thenReturn(ClaimConstant.REFRESH_TOKEN);
+        when(claims.get(ClaimConstant.AUTH_USER_ID, Integer.class)).thenReturn(123);
+        when(userRepository.findByIdWithUserInfo(123)).thenReturn(Optional.empty());
+        AuthDTO.RefreshTokenRequest request = new AuthDTO.RefreshTokenRequest(token);
+        APIException ex = assertThrows(APIException.class, () -> authService.refresh(request));
+        assertEquals(ErrorEnum.NOT_FOUND.getCode(), ex.getErrorCode());
+    }
+
+    @Test
+    void refresh_tokenMismatch_throwsException() {
+        String token = "refresh";
+        Claims claims = mock(Claims.class);
+        when(jwtService.extractAllClaims(token)).thenReturn(claims);
+        when(claims.get(ClaimConstant.TOKEN_TYPE, String.class)).thenReturn(ClaimConstant.REFRESH_TOKEN);
+        when(claims.get(ClaimConstant.AUTH_USER_ID, Integer.class)).thenReturn(123);
+        UserEntity user = new UserEntity();
+        user.setRefreshToken("otherToken");
+        when(userRepository.findByIdWithUserInfo(123)).thenReturn(Optional.of(user));
+        AuthDTO.RefreshTokenRequest request = new AuthDTO.RefreshTokenRequest(token);
+        APIException ex = assertThrows(APIException.class, () -> authService.refresh(request));
+        assertEquals(ErrorEnum.UNAUTHORIZED.getCode(), ex.getErrorCode());
+    }
+
+    @Test
+    void refresh_validToken_success() {
+        String token = "refresh";
+        Claims claims = mock(Claims.class);
+        when(jwtService.extractAllClaims(token)).thenReturn(claims);
+        when(claims.get(ClaimConstant.TOKEN_TYPE, String.class)).thenReturn(ClaimConstant.REFRESH_TOKEN);
+        when(claims.get(ClaimConstant.AUTH_USER_ID, Integer.class)).thenReturn(123);
+        UserEntity user = new UserEntity();
+        user.setId(123);
+        user.setUsername("user");
+        user.setEmail("mail");
+        user.setRefreshToken(token);
+        user.setAvatarUrl("avatar");
+        UserInfoEntity info = new UserInfoEntity();
+        info.setFirstName("A");
+        info.setLastName("B");
+        user.setUserInfo(info);
+        when(userRepository.findByIdWithUserInfo(123)).thenReturn(Optional.of(user));
+        when(jwtService.generateAccessToken(anyMap(), any())).thenReturn("access");
+        when(jwtService.generateRefreshToken(anyMap(), any())).thenReturn("refresh");
+        AuthDTO.RefreshTokenRequest request = new AuthDTO.RefreshTokenRequest(token);
+        AuthDTO.LoginResponse resp = authService.refresh(request);
+        assertNotNull(resp);
+        assertEquals("access", resp.accessToken());
+        assertEquals("refresh", resp.refreshToken());
+        assertEquals("user", resp.username());
+        assertEquals("A B", resp.fullName());
+        assertEquals("avatar", resp.avatarUrl());
+        assertEquals("mail", resp.email());
+        assertEquals(123, resp.id());
+    }
 }
