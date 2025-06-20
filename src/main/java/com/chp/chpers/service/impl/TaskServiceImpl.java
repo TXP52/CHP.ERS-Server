@@ -1,6 +1,7 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.constant.TaskEnum;
 import com.chp.chpers.common.constant.UserTaskEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.TaskDTO;
@@ -35,7 +36,8 @@ public class TaskServiceImpl implements TaskService {
     public List<TaskDTO.TaskListDTO> listTasksByProject(Integer projectId) {
         List<Object[]> rawResults = taskRepository.findByProjectIdWithUserRoleTask(projectId);
 
-        Map<Integer, TaskDTO.TaskListDTO> taskMap = new LinkedHashMap<>();
+        Map<Integer, TaskDTO.TaskListDTO> dtoMap = new LinkedHashMap<>();
+        Map<Integer, Integer> parentMap = new HashMap<>();
 
         for (Object[] row : rawResults) {
             TaskEntity task = (TaskEntity) row[0];
@@ -47,32 +49,51 @@ public class TaskServiceImpl implements TaskService {
             String fullName = ((firstName != null ? firstName : "") + " " + (lastName != null ? lastName : "")).trim();
             String nameToUse = !fullName.isBlank() ? fullName : username;
 
-            TaskDTO.TaskListDTO dto = taskMap.computeIfAbsent(task.getId(), id -> new TaskDTO.TaskListDTO(
-                    task.getId(),
-                    task.getTitle(),
-                    task.getStatus(),
-                    task.getNote(),
-                    task.getDeadline() != null ? task.getDeadline() : null,
-                    task.getRequestStatus(),
-                    task.getCreatedAt() != null ? task.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime() : null,
-                    task.getCreatedBy(),
-                    task.getIsDeleted(),
-                    task.getUpdatedAt() != null ? task.getUpdatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime() : null,
-                    task.getUpdatedBy(),
-                    task.getVersion(),
-                    null,
-                    null
-            ));
+            TaskDTO.TaskListDTO dto = dtoMap.computeIfAbsent(task.getId(), id -> TaskDTO.TaskListDTO.builder()
+                    .id(task.getId())
+                    .heading(task.getHeading())
+                    .title(task.getTitle())
+                    .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))      // Tiếng Việt
+                    .note(task.getNote())
+                    .deadline(task.getDeadline())
+                    .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus())) // Tiếng Việt
+                    .createdAt(task.getCreatedAt() != null ? task.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime() : null)
+                    .createdBy(task.getCreatedBy())
+                    .updatedAt(task.getUpdatedAt() != null ? task.getUpdatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime() : null)
+                    .updatedBy(task.getUpdatedBy())
+                    .version(task.getVersion())
+                    .subTasks(new ArrayList<>())
+                    .build());
 
+            // Map parentId nếu có
+            if (task.getParent() != null) {
+                parentMap.put(task.getId(), task.getParent().getId());
+            }
+
+            // Gán thông tin người dùng theo role
             if (role != null) {
-                if (role == 0) dto.setAssigner(nameToUse);
+                if (role == 0) dto.setApprover(nameToUse);
                 else if (role == 1) dto.setAssignee(nameToUse);
             }
         }
 
-        return new ArrayList<>(taskMap.values());
-    }
+        // Build cây
+        List<TaskDTO.TaskListDTO> roots = new ArrayList<>();
+        for (TaskDTO.TaskListDTO dto : dtoMap.values()) {
+            Integer parentId = parentMap.get(dto.getId());
+            if (parentId != null) {
+                TaskDTO.TaskListDTO parentDto = dtoMap.get(parentId);
+                if (parentDto != null) parentDto.getSubTasks().add(dto);
+            } else {
+                roots.add(dto);
+            }
+        }
 
+        // Sắp xếp cây theo heading
+        roots.sort(Comparator.comparing(TaskDTO.TaskListDTO::getHeading, Comparator.nullsLast(Comparator.naturalOrder())));
+
+        return roots;
+    }
 
     @Transactional
     @Override
@@ -85,23 +106,26 @@ public class TaskServiceImpl implements TaskService {
             parent = taskRepository.findById(request.parentId())
                     .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Parent TaskId: " + request.parentId()));
         }
-
-        UserEntity assigner = userRepository.findById(request.assignerId())
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy AssignerId: " + request.assignerId()));
-
-        UserEntity assignee = userRepository.findById(request.assigneeId())
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy AssigneeId: " + request.assigneeId()));
-
+        UserEntity approver = null;
+        if (request.approverId() != null) {
+            approver = userRepository.findById(request.approverId())
+                    .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy ApproverId: " + request.approverId()));
+        }
+        UserEntity assignee = null;
+        if(request.assigneeId() != null) {
+            assignee = userRepository.findById(request.assigneeId())
+                    .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy AssigneeId: " + request.assigneeId()));
+        }
         TaskEntity task = TaskEntity.builder()
                 .parent(parent)
                 .projects(project)
                 .heading(request.heading())
                 .title(request.title())
                 .content(request.content())
-                .status(request.status())
+                .status(TaskEnum.Status.IN_PROGRESS.getCode())
                 .note(request.note())
                 .deadline(request.deadline())
-                .requestStatus(0)
+                .requestStatus(TaskEnum.RequestStatus.PENDING.getCode())
                 .createdAt(LocalDateTime.now())
                 .createdBy(CommonUtils.getCurrentUserName())
                 .isDeleted(false)
@@ -111,12 +135,12 @@ public class TaskServiceImpl implements TaskService {
 
         // Save TaskEntity
         task = taskRepository.save(task);
-
-        userTaskRepository.save(new UserTaskEntity(null, assigner, task, UserTaskEnum.ASSIGNER.getCode()));
-
-        userTaskRepository.save(new UserTaskEntity(null, assignee, task, UserTaskEnum.ASSIGNEE.getCode()));
-
-        return mapToTaskListDTO(task, assigner, assignee);
+        // Thêm các UserTask liên quan
+        addUserTaskIfPresent(request.assignerId(), task, UserTaskEnum.ASSIGNER);
+        addUserTaskIfPresent(request.assigneeId(), task, UserTaskEnum.ASSIGNEE);
+        addUserTaskIfPresent(request.approverId(), task, UserTaskEnum.APPROVER);
+        addUserTasks(request.observerIds(), task, UserTaskEnum.OBSERVER);
+        return mapToTaskListDTO(task, approver, assignee);
     }
 
     @Transactional
@@ -124,9 +148,11 @@ public class TaskServiceImpl implements TaskService {
     public void updateTask(Integer id, TaskDTO.UpdateTaskRequest request) {
         TaskEntity task = taskRepository.findById(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + id));
+
         ObjectNode snap = CommonUtils.toTaskSnapshot(task);
         ArrayNode newHistory = CommonUtils.appendHistory(task.getHistory(), snap);
         task.setHistory(newHistory);
+
         if (request.heading() != null) task.setHeading(request.heading());
         if (request.title() != null) task.setTitle(request.title());
         if (request.content() != null) task.setContent(request.content());
@@ -140,17 +166,13 @@ public class TaskServiceImpl implements TaskService {
 
         taskRepository.save(task);
 
-        if (request.assignerId() != null) {
-            UserEntity assigner = userRepository.findById(request.assignerId())
-                    .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy AssignerId: " + request.assignerId()));
-            userTaskRepository.save(new UserTaskEntity(null, assigner, task, 0));
-        }
+        userTaskRepository.deleteAll(userTaskRepository.findByTasks_Id(task.getId()));
 
-        if (request.assigneeId() != null) {
-            UserEntity assignee = userRepository.findById(request.assigneeId())
-                    .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy AssigneeId: " + request.assigneeId()));
-            userTaskRepository.save(new UserTaskEntity(null, assignee, task, 1));
-        }
+        addUserTaskIfPresent(request.assignerId(), task, UserTaskEnum.ASSIGNER);
+        addUserTaskIfPresent(request.assigneeId(), task, UserTaskEnum.ASSIGNEE);
+        addUserTaskIfPresent(request.approverId(), task, UserTaskEnum.APPROVER);
+        addUserTasks(request.observerIds(), task, UserTaskEnum.OBSERVER);
+        addUserTasks(request.observerIds(), task, UserTaskEnum.OBSERVER);
     }
 
     @Override
@@ -168,24 +190,24 @@ public class TaskServiceImpl implements TaskService {
     }
 
     // ============= PRIVATE HELPER METHODS =============
-    private TaskDTO.TaskListDTO mapToTaskListDTO(TaskEntity task, UserEntity assigner, UserEntity assignee) {
+    private TaskDTO.TaskListDTO mapToTaskListDTO(TaskEntity task, UserEntity approver, UserEntity assignee) {
         return TaskDTO.TaskListDTO.builder()
                 .id(task.getId())
                 .title(task.getTitle())
-                .status(task.getStatus())
+                .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
                 .note(task.getNote())
                 .deadline(task.getDeadline())
-                .requestStatus(task.getRequestStatus())
+                .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
                 .createdAt(task.getCreatedAt())
                 .createdBy(task.getCreatedBy())
-                .isDeleted(task.getIsDeleted())
                 .updatedAt(task.getUpdatedAt())
                 .updatedBy(task.getUpdatedBy())
                 .version(task.getVersion())
-                .assigner(getUserDisplayName(assigner))
+                .approver(getUserDisplayName(approver))
                 .assignee(getUserDisplayName(assignee))
                 .build();
     }
+
     private String getUserDisplayName(UserEntity user) {
         if (user == null) return null;
         UserInfoEntity info = user.getUserInfo();
@@ -194,6 +216,22 @@ public class TaskServiceImpl implements TaskService {
             if (!fullName.isBlank()) return fullName;
         }
         return user.getUsername();
+    }
+
+    private void addUserTaskIfPresent(Integer userId, TaskEntity task, UserTaskEnum userTaskEnum) {
+        if (userId != null) {
+            UserEntity user = userRepository.findById(userId)
+                    .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy UserId: " + userId));
+            userTaskRepository.save(new UserTaskEntity(null, user, task, userTaskEnum.getCode()));
+        }
+    }
+
+    private void addUserTasks(List<Integer> userIds, TaskEntity task, UserTaskEnum userTaskEnum) {
+        if (userIds != null && !userIds.isEmpty()) {
+            for (Integer userId : userIds) {
+                addUserTaskIfPresent(userId, task, userTaskEnum);
+            }
+        }
     }
 
 

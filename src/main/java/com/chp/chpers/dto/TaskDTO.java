@@ -7,6 +7,7 @@ import lombok.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public class TaskDTO {
 
@@ -17,18 +18,19 @@ public class TaskDTO {
     public static class TaskListDTO{
             Integer id;
             String title;
-            Integer status;
+            String status;
             String note;
+            Integer heading;
             LocalDate deadline;
-            Integer requestStatus;
+            String requestStatus;
             LocalDateTime createdAt;
             String createdBy;
-            Boolean isDeleted;
             LocalDateTime updatedAt;
             String updatedBy;
             Integer version;
+            String approver;
             String assignee;
-            String assigner;
+            List<TaskListDTO> subTasks;
     }
 
     public record CreateTaskRequest(
@@ -47,6 +49,8 @@ public class TaskDTO {
             LocalDate deadline,
             Integer assigneeId,
             Integer assignerId,
+            Integer approverId,
+            List<Integer> observerIds,
             String description
     ) {}
     public record UpdateTaskRequest(
@@ -62,6 +66,8 @@ public class TaskDTO {
             LocalDate deadline,
             Integer assigneeId,
             Integer assignerId,
+            Integer approverId,
+            List<Integer> observerIds,
             String description
     ) {}
 
