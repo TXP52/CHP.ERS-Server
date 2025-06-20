@@ -25,4 +25,13 @@ public interface CertificateService {
             int page,
             int size
     );
+
+    PaginatedResponse<CertificateDTO.CertificateListItem> listCertificatesByUser(
+            Integer userId,
+            String searchTerm,
+            String sortBy,
+            String sortDir,
+            int page,
+            int size
+    );
 }

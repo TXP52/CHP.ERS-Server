@@ -6,6 +6,7 @@ import com.chp.chpers.dto.ContractsDTO;
 import com.chp.chpers.entity.CompanyEntity;
 import com.chp.chpers.entity.EmployeeContractEntity;
 import com.chp.chpers.entity.UserEntity;
+import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.CompanyRepository;
 import com.chp.chpers.repository.EmployeeContractRepository;
 import com.chp.chpers.repository.UserRepository;
@@ -14,13 +15,21 @@ import com.chp.chpers.service.ContractService;
 import com.chp.chpers.util.CommonUtils;
 import com.chp.chpers.util.FileLocationHelper; // Thêm import
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile; // Thêm import
 
 import java.io.IOException; // Thêm import
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer; // Thêm import
 
@@ -159,6 +168,52 @@ public class ContractServiceImpl implements ContractService {
                 throw new APIException(ErrorEnum.STORAGE_ERROR, "Lỗi khi đọc file hợp đồng: " + e.getMessage());
             }
         }
+    }
+
+    @Override
+    public PaginatedResponse<ContractsDTO.ContractListItem> listByUser(
+            Integer userId, String searchTerm, int page, int size, String sortBy, String sortDir) {
+
+        // 1. Kiểm tra user tồn tại
+        userRepo.findById(userId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User không tồn tại"));
+
+        // 2. Xây dựng đối tượng Pageable
+        Sort sort = Sort.by(sortBy == null || sortBy.isBlank() ? "effectiveDate" : sortBy);
+        sort = "desc".equalsIgnoreCase(sortDir) ? sort.descending() : sort.ascending();
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        // 3. Khai báo biến chứa kết quả trang
+        Page<EmployeeContractEntity> pageData;
+
+        // 4. Gọi repository dựa trên việc searchTerm có tồn tại hay không
+        if (StringUtils.hasText(searchTerm)) {
+            // Nếu có tìm kiếm, gọi hàm có ContainingIgnoreCase
+            pageData = contractRepo.findByUser_IdAndIsDeletedFalseAndContractNoContainingIgnoreCase(userId, searchTerm, pageable);
+        } else {
+            // Nếu không, gọi hàm gốc
+            pageData = contractRepo.findByUser_IdAndIsDeletedFalse(userId, pageable);
+        }
+
+        // 5. Chuyển đổi sang DTO
+        var items = pageData.getContent().stream()
+                .map(ec -> new ContractsDTO.ContractListItem(
+                        ec.getId(),
+                        ec.getContractNo(),
+                        ec.getContractType(),
+                        ec.getEffectiveDate(),
+                        ec.getExpiryDate(),
+                        ec.getCompany().getName()
+                )).toList();
+
+        // 6. Trả về PaginatedResponse
+        return PaginatedResponse.<ContractsDTO.ContractListItem>builder()
+                .data(items)
+                .currentPage(pageData.getNumber())
+                .pageSize(pageData.getSize())
+                .totalItems(pageData.getTotalElements())
+                .totalPages(pageData.getTotalPages())
+                .build();
     }
 
     // Các phương thức còn lại giữ nguyên

@@ -1,6 +1,7 @@
 package com.chp.chpers.service;
 
 import com.chp.chpers.dto.ContractsDTO;
+import com.chp.chpers.model.PaginatedResponse;
 import org.springframework.web.multipart.MultipartFile; // Thêm import
 
 public interface ContractService {
@@ -11,4 +12,13 @@ public interface ContractService {
     void disable(Integer contractId);
     ContractsDTO.ContractDetail getDetail(Integer contractId);
     ContractsDTO.ContractListResponse listByUser(Integer userId);
+
+    PaginatedResponse<ContractsDTO.ContractListItem> listByUser(
+            Integer userId,
+            String searchTerm,
+            int page,
+            int size,
+            String sortBy,
+            String sortDir
+    );
 }

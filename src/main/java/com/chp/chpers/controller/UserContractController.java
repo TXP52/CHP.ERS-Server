@@ -3,6 +3,7 @@ package com.chp.chpers.controller;
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.ContractsDTO;
+import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.ContractService;
 import com.fasterxml.jackson.databind.ObjectMapper; // Thêm import
 import io.swagger.v3.oas.annotations.Operation;
@@ -92,6 +93,20 @@ public class UserContractController {
             @PathVariable Integer userId) {
 
         ContractsDTO.ContractListResponse list = contractService.listByUser(userId);
+        return APIResponse.build(list);
+    }
+
+    @GetMapping("/{userId}/contracts/search")
+    @Operation(summary = "Danh sách hợp đồng của user (có tìm kiếm, phân trang)")
+    public ResponseEntity<APIResponse<PaginatedResponse<ContractsDTO.ContractListItem>>> listContracts(
+            @PathVariable Integer userId,
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "effectiveDate") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir
+    ) {
+        PaginatedResponse<ContractsDTO.ContractListItem> list = contractService.listByUser(userId, search, page, size, sortBy, sortDir);
         return APIResponse.build(list);
     }
 }
