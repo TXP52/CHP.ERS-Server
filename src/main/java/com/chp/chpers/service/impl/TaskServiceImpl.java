@@ -6,6 +6,7 @@ import com.chp.chpers.common.constant.UserTaskEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.TaskDTO;
 import com.chp.chpers.entity.*;
+import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.ProjectRepository;
 import com.chp.chpers.repository.TaskRepository;
 import com.chp.chpers.repository.UserRepository;
@@ -16,9 +17,13 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -33,13 +38,33 @@ public class TaskServiceImpl implements TaskService {
     private final UserRepository userRepository;
 
     @Override
-    public List<TaskDTO.TaskListDTO> listTasksByProject(Integer projectId) {
-        List<Object[]> rawResults = taskRepository.findByProjectIdWithUserRoleTask(projectId);
+    public PaginatedResponse<TaskDTO.TaskListDTO> listTasksByProject(TaskDTO.TaskSearchRequest request) {
+        Sort sort = Sort.by(request.getSortBy() == null || request.getSortBy().isBlank() ? "heading" : request.getSortBy());
+        sort = "desc".equalsIgnoreCase(request.getSortDirection()) ? sort.descending() : sort.ascending();
+        Pageable pageable = PageRequest.of(request.getPage(), request.getSize(), sort);
+
+        Page<Object[]> pageData;
+        if (StringUtils.hasText(request.getKeyword())) {
+            pageData = taskRepository.searchByProjectWithUsersAndKeyword(
+                    request.getProjectId(),
+                    request.getKeyword(),
+                    request.getStatus(),
+                    request.getRequestStatus(),
+                    pageable
+            );
+        } else {
+            pageData = taskRepository.searchByProjectWithUsers(
+                    request.getProjectId(),
+                    request.getStatus(),
+                    request.getRequestStatus(),
+                    pageable
+            );
+        }
 
         Map<Integer, TaskDTO.TaskListDTO> dtoMap = new LinkedHashMap<>();
         Map<Integer, Integer> parentMap = new HashMap<>();
 
-        for (Object[] row : rawResults) {
+        for (Object[] row : pageData.getContent()) {
             TaskEntity task = (TaskEntity) row[0];
             String username = (String) row[1];
             String firstName = (String) row[2];
@@ -65,19 +90,16 @@ public class TaskServiceImpl implements TaskService {
                     .subTasks(new ArrayList<>())
                     .build());
 
-            // Map parentId nếu có
             if (task.getParent() != null) {
                 parentMap.put(task.getId(), task.getParent().getId());
             }
 
-            // Gán thông tin người dùng theo role
             if (role != null) {
                 if (role == 0) dto.setApprover(nameToUse);
                 else if (role == 1) dto.setAssignee(nameToUse);
             }
         }
 
-        // Build cây
         List<TaskDTO.TaskListDTO> roots = new ArrayList<>();
         for (TaskDTO.TaskListDTO dto : dtoMap.values()) {
             Integer parentId = parentMap.get(dto.getId());
@@ -89,11 +111,17 @@ public class TaskServiceImpl implements TaskService {
             }
         }
 
-        // Sắp xếp cây theo heading
         roots.sort(Comparator.comparing(TaskDTO.TaskListDTO::getHeading, Comparator.nullsLast(Comparator.naturalOrder())));
 
-        return roots;
+        return PaginatedResponse.<TaskDTO.TaskListDTO>builder()
+                .data(roots)
+                .currentPage(pageData.getNumber())
+                .pageSize(pageData.getSize())
+                .totalItems(pageData.getTotalElements())
+                .totalPages(pageData.getTotalPages())
+                .build();
     }
+
 
     @Transactional
     @Override

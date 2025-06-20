@@ -2,6 +2,7 @@ package com.chp.chpers.controller;
 
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.dto.TaskDTO;
+import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.TaskService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,11 +22,13 @@ public class TaskController {
     private final TaskService taskService;
 
     /*---------- 1. Lấy danh sách công việc theo dự án ----------*/
-    @Operation(summary = "Lấy danh sách công việc theo dự án")
-    @GetMapping("/project/{projectId}")
-    public ResponseEntity<APIResponse<List<TaskDTO.TaskListDTO>>> listTasksByProject(@PathVariable Integer projectId) {
-        List<TaskDTO.TaskListDTO> taskListDTO = taskService.listTasksByProject(projectId);
-        return APIResponse.build(taskListDTO);
+    @Operation(summary = "Lấy danh sách công việc theo dự án (có tìm kiếm, phân trang, sắp xếp)")
+    @GetMapping("/project")
+    public ResponseEntity<APIResponse<PaginatedResponse<TaskDTO.TaskListDTO>>> listTasksByProject(
+            @Valid TaskDTO.TaskSearchRequest request
+    ) {
+        PaginatedResponse<TaskDTO.TaskListDTO> response = taskService.listTasksByProject(request);
+        return APIResponse.build(response);
     }
 
     /*---------- 2. Tạo mới công việc trong dự án ----------*/
