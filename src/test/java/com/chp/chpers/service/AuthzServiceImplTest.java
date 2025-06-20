@@ -293,5 +293,24 @@ class AuthzServiceImplTest {
         verify(roleRepo).save(roleEntity);
     }
 
+    // ================== getPermission ==================
+    // Permission tồn tại
+    @Test
+    void getPermission_whenExists_thenReturnDto() {
+        when(permRepo.findById(1)).thenReturn(Optional.of(permissionEntity));
+        when(mapper.map(permissionEntity, PermissionDto.class))
+                .thenReturn(new PermissionDto("resourceCode", "READ")); // <-- Add this line
+        PermissionDto dto = authzService.getPermission(1);
+        assertNotNull(dto);
+        verify(permRepo).findById(1);
+    }
+
+    // Permission không tồn tại
+    @Test
+    void getPermission_whenNotFound_thenThrowException() {
+        when(permRepo.findById(99)).thenReturn(Optional.empty());
+        APIException ex = assertThrows(APIException.class, () -> authzService.getPermission(99));
+        assertEquals(ErrorEnum.RESOURCE_NOT_FOUND.getCode(), ex.getErrorCode());
+    }
 
 }
