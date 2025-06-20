@@ -113,4 +113,18 @@ public class CertificateController {
                 certificateService.listCertificatesByUserSkill(userSkillId, sortBy, sortDir, page, size);
         return APIResponse.build(respPage);
     }
+
+    @GetMapping("/user/{userId}/search")
+    @Operation(summary = "Lấy danh sách chứng chỉ của một người dùng (phân trang, tìm kiếm)")
+    public ResponseEntity<APIResponse<PaginatedResponse<CertificateDTO.CertificateListItem>>> listCertificatesByUser(
+            @PathVariable Integer userId,
+            @RequestParam(required = false) String search, // Thêm tham số
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "issueDate") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir) {
+        PaginatedResponse<CertificateDTO.CertificateListItem> respPage =
+                certificateService.listCertificatesByUser(userId, search, sortBy, sortDir, page, size); // Truyền search vào
+        return APIResponse.build(respPage);
+    }
 }

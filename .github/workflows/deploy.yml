@@ -61,6 +61,8 @@ jobs:
           printf 'JWT_REFRESH_EXPIRATION: "7d"\n' >> env.yaml
           printf 'GOOGLE_CLIENT_ID: "${{ secrets.PROD_GOOGLE_CLIENT_ID }}"\n' >> env.yaml
           printf 'GDRIVE_SHARED_DRIVE_ID: "${{ secrets.PROD_GDRIVE_ID }}"\n' >> env.yaml
+          printf 'CHP_ERS_MAIL_SENDER: "${{ secrets.PROD_GMAIL_SENDER }}"\n' >> env.yaml
+
 
           # Xử lý biến JSON phức tạp
           # Ghi key và ký tự literal block '|'
