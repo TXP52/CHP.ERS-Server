@@ -373,4 +373,29 @@ class AuthzServiceImplTest {
         assertEquals("new desc", roleEntity.getDescription());
         verify(roleRepo).save(roleEntity);
     }
+
+    // ================== getRole ==================
+    // Role tồn tại
+    @Test
+    void getRole_whenExists_thenReturnDto() {
+        when(roleRepo.findById(1)).thenReturn(Optional.of(roleEntity));
+        RoleDto roleDto = new RoleDto(1, "ROLE_USER", "desc");
+        when(mapper.map(roleEntity, RoleDto.class)).thenReturn(roleDto);
+
+        RoleDto dto = authzService.getRole(1);
+
+        assertNotNull(dto);
+        verify(roleRepo).findById(1);
+    }
+
+    // Role không tồn tại
+    @Test
+    void getRole_whenNotFound_thenThrowException() {
+        when(roleRepo.findById(99)).thenReturn(Optional.empty());
+
+        APIException ex = assertThrows(APIException.class, () -> authzService.getRole(99));
+        assertEquals(ErrorEnum.RESOURCE_NOT_FOUND.getCode(), ex.getErrorCode());
+    }
+
+    // ================== getAllRoles ==================
 }
