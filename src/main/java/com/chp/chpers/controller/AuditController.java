@@ -124,6 +124,27 @@ public class AuditController {
         return APIResponse.build(history); //
     }
 
+    @GetMapping("/skills/{skillId}/history")
+    @Operation(summary = "Lấy lịch sử thay đổi của Skill")
+    public ResponseEntity<APIResponse<JsonNode>> getSkillHistory(@PathVariable Integer skillId) {
+        JsonNode history = auditService.getSkillHistory(skillId);
+        return APIResponse.build(history);
+    }
+
+    @GetMapping("/user-skills/{userSkillId}/history")
+    @Operation(summary = "Lấy lịch sử thay đổi của UserSkill")
+    public ResponseEntity<APIResponse<JsonNode>> getUserSkillHistory(@PathVariable Integer userSkillId) {
+        JsonNode history = auditService.getUserSkillHistory(userSkillId);
+        return APIResponse.build(history);
+    }
+
+    @GetMapping("/certificates/{certificateId}/history")
+    @Operation(summary = "Lấy lịch sử thay đổi của Certificate")
+    public ResponseEntity<APIResponse<JsonNode>> getCertificateHistory(@PathVariable Integer certificateId) {
+        JsonNode history = auditService.getCertificateHistory(certificateId);
+        return APIResponse.build(history);
+    }
+
 
 
 }
