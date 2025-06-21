@@ -273,8 +273,20 @@ public class CommonUtils {
         return n;
     }
 
-
-
-
+    public static ObjectNode toTaskSnapshot(TaskEntity task) {
+        ObjectNode node = MAPPER.createObjectNode();
+        node.put("id", task.getId());
+        node.put("heading", task.getHeading());
+        node.put("title", task.getTitle());
+        node.put("content", task.getContent());
+        node.put("status", task.getStatus());
+        node.put("note", task.getNote());
+        node.put("deadline", task.getDeadline() != null ? task.getDeadline().toString() : null);
+        node.put("description", task.getDescription());
+        node.put("updatedAt", task.getUpdatedAt() != null ? task.getUpdatedAt().toString() : null);
+        node.put("updatedBy", task.getUpdatedBy());
+        node.put("version", task.getVersion());
+        return node;
+    }
 
 }

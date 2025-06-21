@@ -1,5 +1,6 @@
 package com.chp.chpers.entity;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -8,6 +9,8 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Map;
 
 @Entity
@@ -23,7 +26,6 @@ public class TaskEntity {
     @Column(name = "id", nullable = false)
     private Integer id;
 
-    @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "parent_id", nullable = false)
     private TaskEntity parent;
@@ -49,13 +51,13 @@ public class TaskEntity {
     private String note;
 
     @Column(name = "deadline")
-    private Instant deadline;
+    private LocalDate deadline;
 
     @Column(name = "request_status")
     private Integer requestStatus;
 
     @Column(name = "created_at")
-    private Instant createdAt;
+    private LocalDateTime createdAt;
 
     @Size(max = 255)
     @Column(name = "created_by")
@@ -69,18 +71,18 @@ public class TaskEntity {
     private Boolean isDeleted;
 
     @Column(name = "updated_at")
-    private Instant updatedAt;
+    private LocalDateTime updatedAt;
 
     @Size(max = 255)
     @Column(name = "updated_by")
     private String updatedBy;
 
-    @Column(name = "history")
-    @JdbcTypeCode(SqlTypes.JSON)
-    private Map<String, Object> history;
-
-    @NotNull
+    @Version
     @Column(name = "version", nullable = false)
-    private Integer version;
+    private Integer version = 1;
+
+    @Column(name = "history", columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
+    private JsonNode history;
 
 }
