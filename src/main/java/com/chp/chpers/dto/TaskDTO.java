@@ -56,6 +56,62 @@ public class TaskDTO {
         @Builder.Default
         private String sortDirection = "ASC";  // Thứ tự sắp xếp
     }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class TaskListByUserDTO {
+        private Integer id;
+        private String title;
+        private String status;
+        private String note;
+        private Integer heading;
+        private LocalDate deadline;
+        private String requestStatus;
+        private LocalDateTime createdAt;
+        private String createdBy;
+        private LocalDateTime updatedAt;
+        private String updatedBy;
+        private Integer version;
+        private String projectName;
+        private List<UserRelatedDTO> relatedUsers;
+    }
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class UserRelatedDTO {
+        private String username;
+        private String fullName;
+        private Integer role;
+        private String roleName;
+    }
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class TaskListByUserSearchRequest {
+        @NotNull(message = "ID người dùng không được để trống")
+        private Integer userId;
+
+        private String keyword;
+        private Integer status;
+        private Integer requestStatus;
+
+        @Builder.Default
+        private int page = 0;
+        @Builder.Default
+        private int size = 20;
+        @Builder.Default
+        private String sortBy = "t.heading";
+        @Builder.Default
+        private String sortDirection = "ASC";
+    }
+
     public record CreateTaskRequest(
             Integer parentId,
             @NotNull(message = "ID dự án không được để trống")

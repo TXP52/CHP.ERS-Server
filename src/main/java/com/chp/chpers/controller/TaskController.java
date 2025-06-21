@@ -73,5 +73,13 @@ public class TaskController {
         resp.setMessage("Xóa công việc thành công");
         return ResponseEntity.ok(resp);
     }
-
+    /*---------- 5. Lấy danh sách công việc theo user ----------*/
+    @Operation(summary = "Lấy danh sách công việc theo user (có tìm kiếm, phân trang, sắp xếp)")
+    @GetMapping("/user")
+    public ResponseEntity<APIResponse<PaginatedResponse<TaskDTO.TaskListByUserDTO>>> listTasksByUser(
+            @Valid TaskDTO.TaskListByUserSearchRequest request
+    ) {
+        PaginatedResponse<TaskDTO.TaskListByUserDTO> response = taskService.listTasksByUser(request);
+        return APIResponse.build(response);
+    }
 }

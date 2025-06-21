@@ -122,6 +122,66 @@ public class TaskServiceImpl implements TaskService {
                 .build();
     }
 
+    public PaginatedResponse<TaskDTO.TaskListByUserDTO> listTasksByUser(TaskDTO.TaskListByUserSearchRequest request) {
+        Sort sort = Sort.by(request.getSortBy() == null || request.getSortBy().isBlank() ? "t.heading" : request.getSortBy());
+        sort = "desc".equalsIgnoreCase(request.getSortDirection()) ? sort.descending() : sort.ascending();
+        Pageable pageable = PageRequest.of(request.getPage(), request.getSize(), sort);
+
+        Page<Object[]> pageData = userTaskRepository.findTasksByUserId(
+                request.getUserId(),
+                request.getKeyword(),
+                request.getStatus(),
+                request.getRequestStatus(),
+                pageable
+        );
+
+        Map<Integer, TaskDTO.TaskListByUserDTO> dtoMap = new LinkedHashMap<>();
+
+        for (Object[] row : pageData.getContent()) {
+            TaskEntity task = (TaskEntity) row[0];
+            String projectName = (String) row[1];
+            Integer role = (Integer) row[2];
+            String username = (String) row[3];
+            String firstName = (String) row[4];
+            String lastName = (String) row[5];
+
+            String fullName = ((firstName != null ? firstName : "") + " " + (lastName != null ? lastName : "")).trim();
+            String nameToUse = !fullName.isBlank() ? fullName : username;
+
+            TaskDTO.TaskListByUserDTO dto = dtoMap.computeIfAbsent(task.getId(), id -> TaskDTO.TaskListByUserDTO.builder()
+                    .id(task.getId())
+                    .title(task.getTitle())
+                    .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
+                    .note(task.getNote())
+                    .heading(task.getHeading())
+                    .deadline(task.getDeadline())
+                    .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
+                    .createdAt(task.getCreatedAt() != null ? task.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime() : null)
+                    .createdBy(task.getCreatedBy())
+                    .updatedAt(task.getUpdatedAt() != null ? task.getUpdatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime() : null)
+                    .updatedBy(task.getUpdatedBy())
+                    .version(task.getVersion())
+                    .projectName(projectName)
+                    .relatedUsers(new ArrayList<>())
+                    .build());
+
+            dto.getRelatedUsers().add(TaskDTO.UserRelatedDTO.builder()
+                    .username(username)
+                    .fullName(nameToUse)
+                    .role(role)
+                    .roleName(getRoleName(role))
+                    .build());
+        }
+
+        return PaginatedResponse.<TaskDTO.TaskListByUserDTO>builder()
+                .data(new ArrayList<>(dtoMap.values()))
+                .currentPage(pageData.getNumber())
+                .pageSize(pageData.getSize())
+                .totalItems(pageData.getTotalElements())
+                .totalPages(pageData.getTotalPages())
+                .build();
+    }
+
 
     @Transactional
     @Override
@@ -260,6 +320,15 @@ public class TaskServiceImpl implements TaskService {
                 addUserTaskIfPresent(userId, task, userTaskEnum);
             }
         }
+    }
+
+    private String getRoleName(Integer role) {
+        if (role == null) return null;
+        return Arrays.stream(UserTaskEnum.values())
+                .filter(e -> e.getCode().equals(role))
+                .map(Enum::name)
+                .findFirst()
+                .orElse(null);
     }
 
 

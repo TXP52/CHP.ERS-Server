@@ -1,10 +1,35 @@
 package com.chp.chpers.repository;
 
 import com.chp.chpers.entity.UserTaskEntity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
-public interface UserTaskRepository extends JpaRepository<UserTaskEntity, Integer> {
+public interface UserTaskRepository extends JpaRepository<UserTaskEntity, Integer>, JpaSpecificationExecutor<UserTaskEntity> {
     List<UserTaskEntity> findByTasks_Id(Integer taskId);
+
+    @Query("""
+        SELECT distinct t, p.name, ut.role, u.username, ui.firstName, ui.lastName
+        FROM UserTaskEntity ut
+        JOIN ut.tasks t
+        JOIN t.projects p
+        JOIN ut.users u
+        LEFT JOIN UserInfoEntity ui ON u.id = ui.user.id
+        WHERE ut.users.id = :userId AND t.isDeleted = false
+        AND (:status IS NULL OR t.status = :status)
+        AND (:requestStatus IS NULL OR t.requestStatus = :requestStatus)
+        """)
+    Page<Object[]> findTasksByUserId(
+            @Param("userId") Integer userId,
+            @Param("keyword") String keyword,
+            @Param("status") Integer status,
+            @Param("requestStatus") Integer requestStatus,
+            Pageable pageable
+    );
+
 }
