@@ -72,7 +72,7 @@ public class ProjectController {
     /*---------- 5. Danh sách dự án ----------*/
     @GetMapping
     @Operation(summary = "Danh sách dự án")
-    public ResponseEntity<APIResponse<PaginatedResponse<ProjectDTO.ProjectListResponse>>> listProjects(
+    public ResponseEntity<APIResponse<PaginatedResponse<ProjectDTO.ProjectListResponse>>> getProjectList(
             @RequestParam(name = "searchName", required = false) String searchName,
             @RequestParam(name = "companyName", required = false) String companyName,
             @RequestParam(name = "type", required = false) String type,
@@ -81,7 +81,7 @@ public class ProjectController {
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size
     ) {
-        PaginatedResponse<ProjectDTO.ProjectListResponse> response = projectService.listProjects(searchName, companyName, type, sortBy, sortDir, page, size);
+        PaginatedResponse<ProjectDTO.ProjectListResponse> response = projectService.getProjectList(searchName, companyName, type, sortBy, sortDir, page, size);
         return APIResponse.build(response);
     }
 }

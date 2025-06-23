@@ -9,7 +9,7 @@ public interface ProjectService {
     void updateProject(Integer id, ProjectDTO.UpdateProjectRequest dto);
     void disableProject(Integer id);
     ProjectDTO.ProjectDetail getProjectDetail(Integer id);
-    PaginatedResponse<ProjectDTO.ProjectListResponse> listProjects(
+    PaginatedResponse<ProjectDTO.ProjectListResponse> getProjectList(
             String searchName,
             String companyName,
             String type,
