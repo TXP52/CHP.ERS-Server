@@ -7,6 +7,8 @@ import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "approval_requests")
@@ -46,8 +48,13 @@ public class ApprovalRequestEntity {
     @Column(name = "assignee_id") // Người duyệt cụ thể
     private Integer assigneeId;
 
-    @Column(name = "assignee_role_id") // Vai trò có thể duyệt
-    private Integer assigneeRoleId;
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "approval_request_assignee_roles",
+            joinColumns = @JoinColumn(name = "approval_request_id"),
+            inverseJoinColumns = @JoinColumn(name = "role_id")
+    )
+    private Set<RoleEntity> assigneeRoles = new HashSet<>();
 
     @Column(name = "processed_by_id")
     private Integer processedById;

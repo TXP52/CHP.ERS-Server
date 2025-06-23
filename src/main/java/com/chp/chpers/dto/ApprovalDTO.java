@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
+import java.util.Set; // Thêm import
 
 public class ApprovalDTO {
 
@@ -30,9 +31,10 @@ public class ApprovalDTO {
             String requesterUsername,
             LocalDateTime createdAt,
             Integer assigneeId,
-            String assigneeUsername, // Cần join để lấy tên
-            Integer assigneeRoleId,
-            String assigneeRoleName, // Cần join để lấy tên
+            String assigneeUsername,
+            // ----- THAY ĐỔI: Chuyển từ một role sang một danh sách tên role -----
+            Set<String> assigneeRoleNames,
+            // ----------------------------------------------------------------
             String processedByUsername,
             LocalDateTime processedAt,
             String notes,
