@@ -6,6 +6,7 @@ import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.approval.ApprovalContext;
 import com.chp.chpers.dto.ApprovalDTO;
 import com.chp.chpers.dto.ContractsDTO;
+import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.ProjectDTO;
 import com.chp.chpers.entity.*;
 import com.chp.chpers.model.PaginatedResponse;
@@ -38,10 +39,10 @@ public class ApprovalServiceImpl implements ApprovalService {
     private final RoleRepository roleRepo;
     private final ObjectMapper objectMapper;
 
-    // Inject các service nghiệp vụ
     private final ProjectService projectService;
     private final ContractService contractService;
-    // ... inject các service khác nếu cần
+
+    private final DepartmentService departmentService;
 
     @Override
     public PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getPendingRequestsForCurrentUser(Pageable pageable) {
@@ -107,7 +108,6 @@ public class ApprovalServiceImpl implements ApprovalService {
             Class<?> dtoClass = Class.forName(request.getPayloadClassName());
             Object dto = objectMapper.treeToValue(request.getPayload(), dtoClass);
 
-            log.info("Executing approved action for request ID: {}. Type: {}", requestId, request.getRequestType());
             switch (request.getRequestType()) {
                 case "CREATE_PROJECT":
                     projectService.createProject((ProjectDTO.CreateProjectRequest) dto);
@@ -115,6 +115,12 @@ public class ApprovalServiceImpl implements ApprovalService {
                 case "CREATE_CONTRACT":
                     contractService.create((ContractsDTO.CreateContractRequest) dto, null);
                     break;
+
+                // 2. THÊM CASE MỚI CHO VIỆC TẠO PHÒNG BAN
+                case "CREATE_DEPARTMENT":
+                    departmentService.createDepartment((DepartmentDTO.CreateDepartmentRequest) dto);
+                    break;
+
                 default:
                     throw new IllegalStateException("Unsupported request type for auto-execution: " + request.getRequestType());
             }

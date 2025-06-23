@@ -1,9 +1,10 @@
 package com.chp.chpers.controller;
 
 import com.chp.chpers.common.dto.APIResponse;
+import com.chp.chpers.config.security.authz.annotations.resources.ApprovalPermissions;
 import com.chp.chpers.dto.ApprovalDTO;
 import com.chp.chpers.model.PaginatedResponse;
-import com.chp.chpers.service.ApprovalService; // <-- THAY ĐỔI Ở ĐÂY
+import com.chp.chpers.service.ApprovalService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -21,11 +22,11 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "Quản lý Phê duyệt", description = "APIs cho luồng phê duyệt")
 public class ApprovalController {
 
-    private final ApprovalService approvalService; // <-- THAY ĐỔI Ở ĐÂY: Inject interface
+    private final ApprovalService approvalService;
 
     @GetMapping("/pending")
     @Operation(summary = "Lấy danh sách các yêu cầu đang chờ tôi duyệt")
-    @PreAuthorize("@perm.check('APPROVAL_REQUEST', T(com.chp.chpers.common.constant.OpEnum).READ)")
+    @ApprovalPermissions.CanRead
     public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalRequestListItem>>> getMyPendingRequests(
             @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> response = approvalService.getPendingRequestsForCurrentUser(pageable);
@@ -34,7 +35,7 @@ public class ApprovalController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Lấy chi tiết một yêu cầu phê duyệt")
-    @PreAuthorize("@perm.check('APPROVAL_REQUEST', T(com.chp.chpers.common.constant.OpEnum).READ)")
+    @ApprovalPermissions.CanRead
     public ResponseEntity<APIResponse<ApprovalDTO.ApprovalRequestDetail>> getRequestDetail(@PathVariable Long id) {
         ApprovalDTO.ApprovalRequestDetail detail = approvalService.getRequestDetail(id);
         return APIResponse.build(detail);
@@ -42,7 +43,7 @@ public class ApprovalController {
 
     @PutMapping("/{id}")
     @Operation(summary = "Người gửi cập nhật lại yêu cầu đang chờ")
-    @PreAuthorize("@perm.check('APPROVAL_REQUEST', T(com.chp.chpers.common.constant.OpEnum).UPDATE)")
+    @ApprovalPermissions.CanUpdate
     public ResponseEntity<APIResponse<String>> updateRequest(
             @PathVariable Long id,
             @Valid @RequestBody ApprovalDTO.UpdateRequest updateDto) {
@@ -52,7 +53,7 @@ public class ApprovalController {
 
     @PostMapping("/{id}/approve")
     @Operation(summary = "Phê duyệt một yêu cầu")
-    @PreAuthorize("@perm.check('APPROVAL_REQUEST', T(com.chp.chpers.common.constant.OpEnum).APPROVE)")
+    @ApprovalPermissions.APPROVE
     public ResponseEntity<APIResponse<String>> approveRequest(@PathVariable Long id) {
         approvalService.approveRequest(id);
         return APIResponse.build("Yêu cầu đã được phê duyệt và thực thi thành công.");
@@ -60,7 +61,7 @@ public class ApprovalController {
 
     @PostMapping("/{id}/reject")
     @Operation(summary = "Từ chối một yêu cầu")
-    @PreAuthorize("@perm.check('APPROVAL_REQUEST', T(com.chp.chpers.common.constant.OpEnum).APPROVE)")
+    @ApprovalPermissions.APPROVE
     public ResponseEntity<APIResponse<String>> rejectRequest(
             @PathVariable Long id,
             @Valid @RequestBody ApprovalDTO.RejectionRequest rejectionDto) {

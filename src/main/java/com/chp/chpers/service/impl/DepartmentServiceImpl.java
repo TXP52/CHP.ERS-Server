@@ -2,6 +2,7 @@ package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.config.approval.RequiresApproval;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.entity.DepartmentEntity;
@@ -29,6 +30,13 @@ public class DepartmentServiceImpl implements DepartmentService {
     private final DepartmentRepository deptRepo;
     private final UserRepository userRepo;
 
+
+    @RequiresApproval(
+            requestType = "CREATE_DEPARTMENT",
+            descriptionTemplate = "Yêu cầu tạo phòng ban mới: {{name}}",
+            // Thay đổi giá trị ở đây để khớp với tên bean mới
+            approverStrategy = "systemAdministratorApprover"
+    )
     @Transactional
     @Override
     public Integer createDepartment(DepartmentDTO.CreateDepartmentRequest dto) {

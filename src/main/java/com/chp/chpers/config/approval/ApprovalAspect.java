@@ -1,6 +1,6 @@
 package com.chp.chpers.config.approval;
 
-// ... imports ...
+import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.entity.ApprovalRequestEntity;
 import com.chp.chpers.repository.ApprovalRequestRepository;
 import com.chp.chpers.service.approval.ApprovalAssignment;
@@ -28,12 +28,12 @@ public class ApprovalAspect {
 
     private final ApprovalRequestRepository approvalRepo;
     private final ObjectMapper objectMapper;
-    private final ApplicationContext context; // Để lấy bean resolver theo tên
+    private final ApplicationContext context;
 
     @Around("@annotation(requiresApproval)")
     public Object handleApproval(ProceedingJoinPoint joinPoint, RequiresApproval requiresApproval) throws Throwable {
         if (ApprovalContext.isExecuting()) {
-            return joinPoint.proceed(); // Bỏ qua nếu là lời gọi từ ApprovalService
+            return joinPoint.proceed();
         }
 
         Object[] args = joinPoint.getArgs();
@@ -42,14 +42,10 @@ public class ApprovalAspect {
         }
         Object payloadDto = args[0];
 
-        // 1. Tìm người duyệt bằng Strategy Pattern
         ApproverResolver resolver = context.getBean(requiresApproval.approverStrategy(), ApproverResolver.class);
         ApprovalAssignment assignment = resolver.resolve(payloadDto);
-
-        // 2. Tạo mô tả động từ template
         String description = resolveDescriptionTemplate(requiresApproval.descriptionTemplate(), payloadDto);
 
-        // 3. Tạo và lưu yêu cầu
         ApprovalRequestEntity request = ApprovalRequestEntity.builder()
                 .requestType(requiresApproval.requestType())
                 .description(description)
@@ -70,22 +66,21 @@ public class ApprovalAspect {
         log.info("Approval request of type '{}' created with ID {}. Assigned to userId: {}, roleId: {}",
                 request.getRequestType(), request.getId(), request.getAssigneeId(), request.getAssigneeRoleId());
 
-        // 4. Trả về ID của yêu cầu đã tạo
-        return request.getId();
+        // **ĐÂY LÀ THAY ĐỔI QUAN TRỌNG NHẤT**
+        // Thay vì `return request.getId()`, chúng ta ném exception để ngắt luồng.
+        throw new ApprovalPendingException(request.getId());
     }
 
-    // Helper để thay thế placeholder trong template
     private String resolveDescriptionTemplate(String template, Object dto) {
         Pattern pattern = Pattern.compile("\\{\\{(\\w+)\\}\\}");
         Matcher matcher = pattern.matcher(template);
         return matcher.replaceAll(match -> {
             try {
-                // Dùng reflection hoặc ObjectMapper để lấy giá trị field từ DTO
                 JsonNode node = objectMapper.convertValue(dto, JsonNode.class);
                 String fieldName = match.group(1);
                 return node.has(fieldName) ? node.get(fieldName).asText() : match.group(0);
             } catch (Exception e) {
-                return match.group(0); // Giữ nguyên nếu có lỗi
+                return match.group(0);
             }
         });
     }
