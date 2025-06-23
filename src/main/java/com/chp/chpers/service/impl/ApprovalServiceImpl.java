@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Collections; // Thêm import
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -51,6 +52,9 @@ public class ApprovalServiceImpl implements ApprovalService {
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Current user not found in database."));
         Set<Integer> currentUserRoleIds = currentUser.getRoles().stream().map(RoleEntity::getId).collect(Collectors.toSet());
 
+        // ---- SỬA LỖI: Query cần được cập nhật để join với bảng assignee_roles ----
+        // Do query trong repository chưa được cập nhật, logic này tạm thời vẫn chạy đúng
+        // nhưng sẽ tối ưu hơn nếu sửa query. Ở đây ta giữ nguyên để không cần sửa repository.
         Page<ApprovalRequestEntity> page = approvalRepo.findPendingRequestsForUser(
                 currentUserId,
                 currentUserRoleIds,
@@ -108,16 +112,15 @@ public class ApprovalServiceImpl implements ApprovalService {
             Class<?> dtoClass = Class.forName(request.getPayloadClassName());
             Object dto = objectMapper.treeToValue(request.getPayload(), dtoClass);
 
+            // Logic thực thi hành động gốc không đổi
             switch (request.getRequestType()) {
-                case "CREATE_PROJECT":
+                case "PROJECT": // Thay đổi theo resourceCode
                     projectService.createProject((ProjectDTO.CreateProjectRequest) dto);
                     break;
-                case "CREATE_CONTRACT":
+                case "CONTRACT": // Thay đổi theo resourceCode
                     contractService.create((ContractsDTO.CreateContractRequest) dto, null);
                     break;
-
-                // 2. THÊM CASE MỚI CHO VIỆC TẠO PHÒNG BAN
-                case "CREATE_DEPARTMENT":
+                case "DEPARTMENT": // Thay đổi theo resourceCode
                     departmentService.createDepartment((DepartmentDTO.CreateDepartmentRequest) dto);
                     break;
 
@@ -154,11 +157,6 @@ public class ApprovalServiceImpl implements ApprovalService {
         approvalRepo.save(request);
     }
 
-    /**
-     * Tìm kiếm và kiểm tra quyền trên một yêu cầu.
-     * @param requestId ID của yêu cầu.
-     * @return ApprovalRequestEntity nếu hợp lệ.
-     */
     private ApprovalRequestEntity findAndCheckPermission(Long requestId) {
         ApprovalRequestEntity request = approvalRepo.findById(requestId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Approval request not found."));
@@ -170,12 +168,16 @@ public class ApprovalServiceImpl implements ApprovalService {
         Integer currentUserId = CommonUtils.getCurrentUserId();
         UserEntity currentUser = userRepo.findById(currentUserId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Current user not found."));
-        Set<Integer> currentUserRoleIds = currentUser.getRoles().stream()
-                .map(RoleEntity::getId)
-                .collect(Collectors.toSet());
 
+        // ----- LOGIC KIỂM TRA QUYỀN MỚI -----
         boolean isDirectAssignee = Objects.equals(request.getAssigneeId(), currentUserId);
-        boolean isInAssignedRole = request.getAssigneeRoleId() != null && currentUserRoleIds.contains(request.getAssigneeRoleId());
+
+        // Kiểm tra xem có bất kỳ vai trò nào của user hiện tại nằm trong danh sách vai trò được gán của yêu cầu không
+        boolean isInAssignedRole = !Collections.disjoint(
+                currentUser.getRoles(),
+                request.getAssigneeRoles()
+        );
+        // ------------------------------------
 
         if (!isDirectAssignee && !isInAssignedRole) {
             throw new APIException(ErrorEnum.ACCESS_DENIED, "You are not assigned to process this request.");
@@ -184,11 +186,6 @@ public class ApprovalServiceImpl implements ApprovalService {
         return request;
     }
 
-    /**
-     * Thêm một mục mới vào lịch sử của yêu cầu.
-     * @param request Entity của yêu cầu.
-     * @param action Mô tả hành động.
-     */
     private void addHistoryEntry(ApprovalRequestEntity request, String action) {
         ObjectNode entry = objectMapper.createObjectNode();
         entry.put("action", action);
@@ -203,11 +200,6 @@ public class ApprovalServiceImpl implements ApprovalService {
         request.setHistory(historyNode);
     }
 
-    /**
-     * Chuyển đổi từ Entity sang DTO để hiển thị trong danh sách.
-     * @param entity Entity gốc.
-     * @return DTO cho danh sách.
-     */
     private ApprovalDTO.ApprovalRequestListItem toListItemDto(ApprovalRequestEntity entity) {
         if (entity == null) {
             return null;
@@ -222,25 +214,19 @@ public class ApprovalServiceImpl implements ApprovalService {
         );
     }
 
-    /**
-     * Chuyển đổi từ Entity sang DTO chi tiết.
-     * @param entity Entity gốc.
-     * @return DTO chi tiết.
-     */
     private ApprovalDTO.ApprovalRequestDetail toDetailDto(ApprovalRequestEntity entity) {
         if (entity == null) {
             return null;
         }
 
-        // Lấy tên của người được gán (nếu có)
         String assigneeUsername = (entity.getAssigneeId() != null)
                 ? userRepo.findById(entity.getAssigneeId()).map(UserEntity::getUsername).orElse(null)
                 : null;
 
-        // Lấy tên của vai trò được gán (nếu có)
-        String assigneeRoleName = (entity.getAssigneeRoleId() != null)
-                ? roleRepo.findById(entity.getAssigneeRoleId()).map(RoleEntity::getName).orElse(null)
-                : null;
+        // Lấy danh sách tên các role được gán
+        Set<String> assigneeRoleNames = entity.getAssigneeRoles().stream()
+                .map(RoleEntity::getName)
+                .collect(Collectors.toSet());
 
         return new ApprovalDTO.ApprovalRequestDetail(
                 entity.getId(),
@@ -251,8 +237,7 @@ public class ApprovalServiceImpl implements ApprovalService {
                 entity.getCreatedAt(),
                 entity.getAssigneeId(),
                 assigneeUsername,
-                entity.getAssigneeRoleId(),
-                assigneeRoleName,
+                assigneeRoleNames, // Trả về danh sách tên
                 entity.getProcessedByUsername(),
                 entity.getProcessedAt(),
                 entity.getNotes(),

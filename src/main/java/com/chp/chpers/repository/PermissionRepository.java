@@ -2,6 +2,7 @@ package com.chp.chpers.repository;
 
 import com.chp.chpers.common.constant.OpEnum;
 import com.chp.chpers.entity.PermissionEntity;
+import com.chp.chpers.entity.RoleEntity;
 import com.chp.chpers.entity.UserPermissionEntity;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.repository.query.Param;
@@ -11,6 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface PermissionRepository
         extends JpaRepository<PermissionEntity, Integer>,
@@ -112,4 +114,11 @@ public interface PermissionRepository
 
 
     boolean existsByName(String name);
+
+    @Query("""
+        SELECT r FROM RoleEntity r
+        JOIN r.permissions p
+        WHERE p.resource.code = :resourceCode AND p.operation = :operation
+    """)
+    Set<RoleEntity> findRolesByPermission(@Param("resourceCode") String resourceCode, @Param("operation") OpEnum operation);
 }
