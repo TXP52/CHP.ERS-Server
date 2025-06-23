@@ -114,4 +114,18 @@ public class ProjectController {
         PaginatedResponse<ProjectDTO.ProjectListResponse> response = projectService.getProjectsByCompany(companyId, searchName, sortBy, sortDir, page, size);
         return APIResponse.build(response);
     }
+
+    /*---------- 8. Danh sách dự án của người dùng hiện tại ----------*/
+    @GetMapping("/by-current-user")
+    @Operation(summary = "Lấy danh sách dự án của người dùng hiện tại")
+    public ResponseEntity<APIResponse<PaginatedResponse<ProjectDTO.ProjectListResponse>>> getProjectsByCurrentUser(
+            @RequestParam(name = "searchName", required = false) String searchName,
+            @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
+            @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size
+    ) {
+        PaginatedResponse<ProjectDTO.ProjectListResponse> response = projectService.getProjectsByCurrentUser(searchName, sortBy, sortDir, page, size);
+        return APIResponse.build(response);
+    }
 }
