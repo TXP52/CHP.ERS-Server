@@ -99,4 +99,19 @@ public class ProjectController {
         PaginatedResponse<ProjectDTO.ProjectListResponse> response = projectService.getProjectsByDepartment(departmentId, searchName, sortBy, sortDir, page, size);
         return APIResponse.build(response);
     }
+
+    /*---------- 7. Danh sách dự án theo công ty ----------*/
+    @GetMapping("/by-company/{companyId}")
+    @Operation(summary = "Lấy danh sách dự án theo công ty")
+    public ResponseEntity<APIResponse<PaginatedResponse<ProjectDTO.ProjectListResponse>>> getProjectsByCompany(
+            @PathVariable Integer companyId,
+            @RequestParam(name = "searchName", required = false) String searchName,
+            @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
+            @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size
+    ) {
+        PaginatedResponse<ProjectDTO.ProjectListResponse> response = projectService.getProjectsByCompany(companyId, searchName, sortBy, sortDir, page, size);
+        return APIResponse.build(response);
+    }
 }

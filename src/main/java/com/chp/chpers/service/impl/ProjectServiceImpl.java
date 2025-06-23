@@ -410,6 +410,116 @@ public class ProjectServiceImpl implements ProjectService {
         );
     }
 
+    @Override
+    public PaginatedResponse<ProjectDTO.ProjectListResponse> getProjectsByCompany(
+            Integer companyId,
+            String searchName,
+            String sortBy,
+            String sortDir,
+            int page,
+            int size
+    ) {
+        // 1. Check if company exists
+        if (!companyRepo.existsById(companyId)) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công ty với ID: " + companyId);
+        }
+
+        // 2. Define sorting and pagination
+        Sort sort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
+        sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        // 3. Create specification for filtering by company and searchName
+        Specification<ProjectEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("isDeleted"), false));
+            predicates.add(cb.equal(root.get("companies").get("id"), companyId));
+
+            // Add searchName filter logic
+            if (StringUtils.hasText(searchName)) {
+                String likePattern = "%" + searchName.toLowerCase() + "%";
+                Predicate namePredicate = cb.like(cb.lower(root.get("name")), likePattern);
+                Predicate codePredicate = cb.like(cb.lower(root.get("code")), likePattern);
+                predicates.add(cb.or(namePredicate, codePredicate));
+            }
+
+            query.distinct(true);
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        // 4. Fetch paginated data
+        Page<ProjectEntity> projectPage = projectRepo.findAll(spec, pageable);
+        List<ProjectEntity> projects = projectPage.getContent();
+
+        // 5. Fetch project managers in a single query to avoid N+1
+        List<Integer> projectIds = projects.stream().map(ProjectEntity::getId).toList();
+        Map<Integer, UserEntity> projectIdToManagerMap = projectPermissionRepo.findAll().stream()
+                .filter(p -> projectIds.contains(p.getProjects().getId())
+                        && "Project Manager".equalsIgnoreCase(p.getRole())
+                        && !Boolean.TRUE.equals(p.getIsDeleted()))
+                .collect(Collectors.toMap(p -> p.getProjects().getId(), ProjectPermissionEntity::getUsers, (u1, u2) -> u1));
+
+        // 6. Map entities to DTOs
+        List<ProjectDTO.ProjectListItem> projectListItems = projects.stream()
+                .map(project -> {
+                    DepartmentDTO.DepartmentListItem departmentDTO = null;
+                    if (project.getDepartments() != null) {
+                        DepartmentEntity department = project.getDepartments();
+                        UsersDTO.UserSearchItemDTO departmentHeadDTO = null;
+                        if (department.getDepartmentHead() != null) {
+                            UserEntity head = department.getDepartmentHead();
+                            departmentHeadDTO = new UsersDTO.UserSearchItemDTO(
+                                    head.getId(),
+                                    head.getUsername(),
+                                    CommonUtil.generateFullName(head.getUserInfo()),
+                                    head.getAvatarUrl()
+                            );
+                        }
+                        departmentDTO = new DepartmentDTO.DepartmentListItem(
+                                department.getId(),
+                                department.getDepartmentCode(),
+                                department.getName(),
+                                departmentHeadDTO
+                        );
+                    }
+
+                    String companyNameStr = project.getCompanies() != null ? project.getCompanies().getName() : null;
+
+                    UserEntity pmUser = projectIdToManagerMap.get(project.getId());
+                    UsersDTO.UserSearchItemDTO projectManagerDTO = null;
+                    if (pmUser != null) {
+                        projectManagerDTO = new UsersDTO.UserSearchItemDTO(
+                                pmUser.getId(),
+                                pmUser.getUsername(),
+                                CommonUtil.generateFullName(pmUser.getUserInfo()),
+                                pmUser.getAvatarUrl()
+                        );
+                    }
+
+                    return new ProjectDTO.ProjectListItem(
+                            project.getId(),
+                            project.getName(),
+                            project.getCode(),
+                            departmentDTO,
+                            companyNameStr,
+                            projectManagerDTO,
+                            project.getStartDate(),
+                            project.getEndDate()
+                    );
+                }).collect(Collectors.toList());
+
+        // 7. Construct the final paginated response
+        ProjectDTO.ProjectListResponse listResponse = new ProjectDTO.ProjectListResponse(projectListItems);
+
+        return new PaginatedResponse<>(
+                List.of(listResponse),
+                projectPage.getNumber(),
+                projectPage.getSize(),
+                projectPage.getTotalElements(),
+                projectPage.getTotalPages()
+        );
+    }
+
     /*--------- Helper copy fields ----------*/
     private void copyCreateFields(ProjectDTO.CreateProjectRequest src, ProjectEntity projectEntity) {
         projectEntity.setCode(src.code());
