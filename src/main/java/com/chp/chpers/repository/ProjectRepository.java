@@ -2,10 +2,11 @@ package com.chp.chpers.repository;
 
 import com.chp.chpers.entity.ProjectEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.util.List;
 
-public interface ProjectRepository extends JpaRepository<ProjectEntity, Integer> {
+public interface ProjectRepository extends JpaRepository<ProjectEntity, Integer>, JpaSpecificationExecutor<ProjectEntity> {
     //Lấy tất cả dự án chưa xóa
     List<ProjectEntity> findByIsDeletedFalse();
 
