@@ -247,9 +247,9 @@ public class TaskServiceImpl implements TaskService {
         TaskEntity task = taskRepository.findById(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + id));
 
-        ObjectNode snap = CommonUtils.toTaskSnapshot(task);
-        ArrayNode newHistory = CommonUtils.appendHistory(task.getHistory(), snap);
-        task.setHistory(newHistory);
+        ObjectNode taskSnapshot = CommonUtils.toTaskSnapshot(task);
+        List<UserTaskEntity> oldUserTasks = userTaskRepository.findByTasks_Id(task.getId());
+        ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
 
         if (request.heading() != null) task.setHeading(request.heading());
         if (request.title() != null) task.setTitle(request.title());
@@ -264,13 +264,35 @@ public class TaskServiceImpl implements TaskService {
 
         taskRepository.save(task);
 
-        userTaskRepository.deleteAll(userTaskRepository.findByTasks_Id(task.getId()));
-
+        ObjectNode newTaskFieldsSnap = CommonUtils.toTaskSnapshot(task);
+        if (!taskSnapshot.equals(newTaskFieldsSnap)) {
+            // Chỉ lấy các trường của snapshot cũ để ghi lại, không lấy các trường mới
+            ObjectNode historyEntry = CommonUtils.MAPPER.createObjectNode();
+            historyEntry.put("action", "Cập nhật thông tin công việc");
+            historyEntry.put("actor", CommonUtils.getCurrentUserName());
+            historyEntry.put("timestamp", LocalDateTime.now().toString());
+            historyEntry.set("details", taskSnapshot); // Lưu lại trạng thái cũ
+            task.setHistory(CommonUtils.appendHistory(task.getHistory(), historyEntry));
+        }
+        userTaskRepository.deleteAll(oldUserTasks);
         addUserTaskIfPresent(request.assignerId(), task, UserTaskEnum.ASSIGNER);
         addUserTaskIfPresent(request.assigneeId(), task, UserTaskEnum.ASSIGNEE);
         addUserTaskIfPresent(request.approverId(), task, UserTaskEnum.APPROVER);
         addUserTasks(request.observerIds(), task, UserTaskEnum.OBSERVER);
-        addUserTasks(request.observerIds(), task, UserTaskEnum.OBSERVER);
+        userTaskRepository.flush();
+        List<UserTaskEntity> newUserTasks = userTaskRepository.findByTasks_Id(task.getId());
+        ObjectNode newAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(newUserTasks);
+        if (!oldAssignmentsSnap.equals(newAssignmentsSnap)) {
+            ObjectNode historyEntry = CommonUtils.MAPPER.createObjectNode();
+            historyEntry.put("action", "Cập nhật phân công người dùng");
+            historyEntry.put("actor", CommonUtils.getCurrentUserName());
+            historyEntry.put("timestamp", LocalDateTime.now().toString());
+            historyEntry.set("from", oldAssignmentsSnap);
+            historyEntry.set("to", newAssignmentsSnap);
+            task.setHistory(CommonUtils.appendHistory(task.getHistory(), historyEntry));
+        }
+        // Lưu lại task với history đã được cập nhật
+        taskRepository.save(task);
     }
 
     @Override
