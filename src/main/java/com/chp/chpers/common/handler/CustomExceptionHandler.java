@@ -4,6 +4,7 @@ import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
+import com.chp.chpers.common.exception.ErrorResponse;
 import com.chp.chpers.common.exception.InputValidationException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import org.springframework.http.HttpStatus;
 
 import java.nio.file.AccessDeniedException;
 import java.util.HashMap;
