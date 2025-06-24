@@ -125,6 +125,37 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    public void restoreProject(Integer id) {
+        // Find the project by ID, even if it's marked as deleted.
+        ProjectEntity project = projectRepo.findById(id)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id));
+
+        // Check if the project is actually deleted.
+        if (!Boolean.TRUE.equals(project.getIsDeleted())) {
+            throw new APIException(ErrorEnum.BAD_REQUEST, "Dự án này không bị vô hiệu hoá.");
+        }
+
+        // Mark the project as not deleted.
+        project.setIsDeleted(false);
+        project.setUpdatedAt(LocalDateTime.now());
+        project.setUpdatedBy(CommonUtils.getCurrentUserName());
+        projectRepo.save(project);
+
+        // Find and restore all disabled project permissions for this project.
+        var permissions = projectPermissionRepo.findAll().stream()
+                .filter(p -> p.getProjects().getId().equals(id) && Boolean.TRUE.equals(p.getIsDeleted()))
+                .toList();
+        for (ProjectPermissionEntity permission : permissions) {
+            permission.setIsDeleted(false);
+            permission.setUpdatedAt(java.time.Instant.now());
+            permission.setUpdatedBy(CommonUtils.getCurrentUserName());
+        }
+        if (!permissions.isEmpty()) {
+            projectPermissionRepo.saveAll(permissions);
+        }
+    }
+
+    @Override
     public ProjectDTO.ProjectDetail getProjectDetail(Integer id) {
         // Find the project by ID, ensuring it's not deleted.
         ProjectEntity project = projectRepo.findByIdAndIsDeletedFalse(id);
