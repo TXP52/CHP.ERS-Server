@@ -14,9 +14,9 @@ public interface UserService {
 
     // Lấy danh sách người dùng với filter, sort, search theo role, company, department
     PaginatedResponse<UserListDTO> getUserList(
-            String role,
-            String department,
-            String company,
+            Integer roleId,
+            Integer departmentId,
+            Integer companyId,
             String sortBy,
             String sortDir,
             int page,
@@ -29,7 +29,7 @@ public interface UserService {
     // Cập nhật thông tin hợp đồng của người dùng
     void updateUserContract(Integer userId, UsersDTO.EmployeeContractDTO employeeContractDTO);
 
-    PaginatedResponse<UsersDTO.UserSearchItemDTO> searchUsers(
+    PaginatedResponse<UserListDTO> searchUsersUnified(
             String searchTerm,
             String searchBy,
             int page,
@@ -37,6 +37,7 @@ public interface UserService {
             String sortBy,
             String sortDir
     );
+
 
     FilterOptionsDTO.FilterOptionsResponse getFilterOptions();
 

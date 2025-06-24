@@ -41,22 +41,23 @@ public class UserController {
         return APIResponse.build(userDetail);
     }
 
-    // 2. Lấy danh sách người dùng với filter, sort, search theo role, company, department
+//    // 2. Lấy danh sách người dùng với filter, sort, search theo role, company, department
     @GetMapping("/list")
     @Operation(summary = "Danh sách người dùng với filter, sort, search")
     @UserPermissions.CanRead
     public ResponseEntity<APIResponse<PaginatedResponse<UserListDTO>>> getUserList(
-            @RequestParam(name = "role", required = false) String role,
-            @RequestParam(name = "department", required = false) String department,
-            @RequestParam(name = "company", required = false) String company,
+            @RequestParam(name = "roleId", required = false) Integer roleId,
+            @RequestParam(name = "departmentId", required = false) Integer departmentId,
+            @RequestParam(name = "companyId", required = false) Integer companyId,
             @RequestParam(name = "sortBy", defaultValue = "username") String sortBy,
             @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size
     ) {
-        PaginatedResponse<UserListDTO> userList = userService.getUserList(role, department, company, sortBy, sortDir, page, size);
+        PaginatedResponse<UserListDTO> userList = userService.getUserList(roleId, departmentId, companyId, sortBy, sortDir, page, size);
         return APIResponse.build(userList);
     }
+
 
     // 3. Cập nhật thông tin người dùng (user và userInfo)
     @PutMapping("/{userId}")
@@ -73,10 +74,11 @@ public class UserController {
         return ResponseEntity.ok(resp);
     }
 
+
     @GetMapping("/search")
-    @Operation(summary = "Tìm kiếm người dùng theo username hoặc fullname (phân trang)")
-    @UserPermissions.CanRead // Assuming similar permissions to /list
-    public ResponseEntity<APIResponse<PaginatedResponse<UsersDTO.UserSearchItemDTO>>> searchUsers(
+    @Operation(summary = "Tìm kiếm và lọc người dùng theo nhiều tiêu chí")
+    @UserPermissions.CanRead
+    public ResponseEntity<APIResponse<PaginatedResponse<UserListDTO>>> searchUsers(
             @RequestParam(name = "searchTerm", required = false) String searchTerm,
             @RequestParam(name = "searchBy", defaultValue = "all") String searchBy,
             @RequestParam(name = "page", defaultValue = "0") int page,
@@ -84,13 +86,12 @@ public class UserController {
             @RequestParam(name = "sortBy", defaultValue = "username") String sortBy,
             @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir
     ) {
-        PaginatedResponse<UsersDTO.UserSearchItemDTO> response = userService.searchUsers(searchTerm, searchBy, page, size, sortBy, sortDir);
+        PaginatedResponse<UserListDTO> response = userService.searchUsersUnified(searchTerm, searchBy, page, size, sortBy, sortDir);
         return APIResponse.build(response);
     }
 
     @GetMapping("/search-options")
     @Operation(summary = "Lấy các tùy chọn cho bộ lọc tìm kiếm nâng cao")
-    // Không cần quyền đặc biệt, vì đây là dữ liệu để hiển thị form
     public ResponseEntity<APIResponse<FilterOptionsDTO.FilterOptionsResponse>> getSearchFilterOptions() {
         FilterOptionsDTO.FilterOptionsResponse options = userService.getFilterOptions();
         return APIResponse.build(options);
