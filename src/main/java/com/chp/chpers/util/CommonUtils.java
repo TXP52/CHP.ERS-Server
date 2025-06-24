@@ -1,5 +1,6 @@
 package com.chp.chpers.util;
 
+import com.chp.chpers.common.constant.UserTaskEnum;
 import com.chp.chpers.config.security.user.UserDetailsImpl;
 import com.chp.chpers.entity.*;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -11,6 +12,8 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
 
 public class CommonUtils {
 
@@ -287,6 +290,48 @@ public class CommonUtils {
         node.put("updatedBy", task.getUpdatedBy());
         node.put("version", task.getVersion());
         return node;
+    }
+
+    // Chuyển đổi danh sách UserTaskEntity thành ObjectNode chứa thông tin người thực hiện, người giao, người duyệt và người quan sát
+    public static ObjectNode toUserAssignmentsSnapshot(List<UserTaskEntity> userTasks) {
+        ObjectNode assignmentsNode = MAPPER.createObjectNode();
+        if (userTasks == null || userTasks.isEmpty()) {
+            return assignmentsNode;
+        }
+
+        // Helper để lấy tên user, tránh lặp code
+        java.util.function.Function<UserTaskEntity, String> getUserName = ut ->
+                ut.getUsers() != null ? ut.getUsers().getUsername() : "N/A";
+
+        // Gán người thực hiện (Assignee)
+        userTasks.stream()
+                .filter(ut -> UserTaskEnum.ASSIGNEE.getCode().equals(ut.getRole()))
+                .findFirst()
+                .ifPresent(ut -> assignmentsNode.put("assignee", getUserName.apply(ut)));
+
+        // Gán người giao (Assigner)
+        userTasks.stream()
+                .filter(ut -> UserTaskEnum.ASSIGNER.getCode().equals(ut.getRole()))
+                .findFirst()
+                .ifPresent(ut -> assignmentsNode.put("assigner", getUserName.apply(ut)));
+
+        // Gán người duyệt (Approver)
+        userTasks.stream()
+                .filter(ut -> UserTaskEnum.APPROVER.getCode().equals(ut.getRole()))
+                .findFirst()
+                .ifPresent(ut -> assignmentsNode.put("approver", getUserName.apply(ut)));
+
+        // Gán người quan sát (Observers)
+        List<String> observerNames = userTasks.stream()
+                .filter(ut -> UserTaskEnum.OBSERVER.getCode().equals(ut.getRole()))
+                .map(getUserName)
+                .collect(Collectors.toList());
+
+        if (!observerNames.isEmpty()) {
+            assignmentsNode.putPOJO("observers", observerNames);
+        }
+
+        return assignmentsNode;
     }
 
 }
