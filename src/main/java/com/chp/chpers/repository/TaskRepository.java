@@ -49,4 +49,26 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer>, JpaS
             @Param("requestStatus") Integer requestStatus,
             Pageable pageable
     );
+
+    @Query("""
+    SELECT t, u.username, ui.firstName, ui.lastName, ut.role
+    FROM TaskEntity t
+    LEFT JOIN UserTaskEntity ut ON t.id = ut.tasks.id
+    LEFT JOIN UserEntity u ON ut.users.id = u.id
+    LEFT JOIN UserInfoEntity ui ON u.id = ui.user.id
+    WHERE t.projects.id = :projectId AND t.parent IS NULL AND t.isDeleted = false
+    ORDER BY t.position ASC
+    """)
+    List<Object[]> findParentTasksByProject(@Param("projectId") Integer projectId);
+
+    @Query("""
+    SELECT t, u.username, ui.firstName, ui.lastName, ut.role
+    FROM TaskEntity t
+    LEFT JOIN UserTaskEntity ut ON t.id = ut.tasks.id
+    LEFT JOIN UserEntity u ON ut.users.id = u.id
+    LEFT JOIN UserInfoEntity ui ON u.id = ui.user.id
+    WHERE t.parent.id = :parentId AND t.isDeleted = false
+    ORDER BY t.position ASC
+    """)
+    List<Object[]> findChildTasksByParent(@Param("parentId") Integer parentId);
 }

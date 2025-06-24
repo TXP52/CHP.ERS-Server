@@ -38,88 +38,15 @@ public class TaskServiceImpl implements TaskService {
     private final UserRepository userRepository;
 
     @Override
-    public PaginatedResponse<TaskDTO.TaskListDTO> listTasksByProject(TaskDTO.TaskSearchRequest request) {
-        Sort sort = Sort.by(request.getSortBy() == null || request.getSortBy().isBlank() ? "heading" : request.getSortBy());
-        sort = "desc".equalsIgnoreCase(request.getSortDirection()) ? sort.descending() : sort.ascending();
-        Pageable pageable = PageRequest.of(request.getPage(), request.getSize(), sort);
+    public List<TaskDTO.TaskListByProjectDTO> getTopLevelTasksByProject(Integer projectId) {
+        List<Object[]> results = taskRepository.findParentTasksByProject(projectId);
+        return mapTaskResultsToDtoList(results);
+    }
 
-        Page<Object[]> pageData;
-        if (StringUtils.hasText(request.getKeyword())) {
-            pageData = taskRepository.searchByProjectWithUsersAndKeyword(
-                    request.getProjectId(),
-                    request.getKeyword(),
-                    request.getStatus(),
-                    request.getRequestStatus(),
-                    pageable
-            );
-        } else {
-            pageData = taskRepository.searchByProjectWithUsers(
-                    request.getProjectId(),
-                    request.getStatus(),
-                    request.getRequestStatus(),
-                    pageable
-            );
-        }
-
-        Map<Integer, TaskDTO.TaskListDTO> dtoMap = new LinkedHashMap<>();
-        Map<Integer, Integer> parentMap = new HashMap<>();
-
-        for (Object[] row : pageData.getContent()) {
-            TaskEntity task = (TaskEntity) row[0];
-            String username = (String) row[1];
-            String firstName = (String) row[2];
-            String lastName = (String) row[3];
-            Integer role = (Integer) row[4];
-
-            String fullName = ((firstName != null ? firstName : "") + " " + (lastName != null ? lastName : "")).trim();
-            String nameToUse = !fullName.isBlank() ? fullName : username;
-
-            TaskDTO.TaskListDTO dto = dtoMap.computeIfAbsent(task.getId(), id -> TaskDTO.TaskListDTO.builder()
-                    .id(task.getId())
-                    .heading(task.getHeading())
-                    .title(task.getTitle())
-                    .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))      // Tiếng Việt
-                    .note(task.getNote())
-                    .deadline(task.getDeadline())
-                    .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus())) // Tiếng Việt
-                    .createdAt(task.getCreatedAt() != null ? task.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime() : null)
-                    .createdBy(task.getCreatedBy())
-                    .updatedAt(task.getUpdatedAt() != null ? task.getUpdatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime() : null)
-                    .updatedBy(task.getUpdatedBy())
-                    .version(task.getVersion())
-                    .subTasks(new ArrayList<>())
-                    .build());
-
-            if (task.getParent() != null) {
-                parentMap.put(task.getId(), task.getParent().getId());
-            }
-
-            if (role != null) {
-                if (role == 0) dto.setApprover(nameToUse);
-                else if (role == 1) dto.setAssignee(nameToUse);
-            }
-        }
-
-        List<TaskDTO.TaskListDTO> roots = new ArrayList<>();
-        for (TaskDTO.TaskListDTO dto : dtoMap.values()) {
-            Integer parentId = parentMap.get(dto.getId());
-            if (parentId != null) {
-                TaskDTO.TaskListDTO parentDto = dtoMap.get(parentId);
-                if (parentDto != null) parentDto.getSubTasks().add(dto);
-            } else {
-                roots.add(dto);
-            }
-        }
-
-        roots.sort(Comparator.comparing(TaskDTO.TaskListDTO::getHeading, Comparator.nullsLast(Comparator.naturalOrder())));
-
-        return PaginatedResponse.<TaskDTO.TaskListDTO>builder()
-                .data(roots)
-                .currentPage(pageData.getNumber())
-                .pageSize(pageData.getSize())
-                .totalItems(pageData.getTotalElements())
-                .totalPages(pageData.getTotalPages())
-                .build();
+    @Override
+    public List<TaskDTO.TaskListByProjectDTO> getChildTasks(Integer parentId) {
+        List<Object[]> results = taskRepository.findChildTasksByParent(parentId);
+        return mapTaskResultsToDtoList(results);
     }
 
     public PaginatedResponse<TaskDTO.TaskListByUserDTO> listTasksByUser(TaskDTO.TaskListByUserSearchRequest request) {
@@ -278,6 +205,53 @@ public class TaskServiceImpl implements TaskService {
     }
 
     // ============= PRIVATE HELPER METHODS =============
+    private List<TaskDTO.TaskListByProjectDTO> mapTaskResultsToDtoList(List<Object[]> results) {
+        Map<Integer, TaskDTO.TaskListByProjectDTO> dtoMap = new LinkedHashMap<>();
+
+        for (Object[] row : results) {
+            TaskEntity task = (TaskEntity) row[0];
+            String username = (String) row[1];
+            String firstName = (String) row[2];
+            String lastName = (String) row[3];
+            Integer roleCode = (Integer) row[4];
+
+            // Compute ifAbsent ensures we only create the main DTO once per task ID
+            TaskDTO.TaskListByProjectDTO dto = dtoMap.computeIfAbsent(task.getId(), id ->
+                    TaskDTO.TaskListByProjectDTO.builder()
+                            .id(task.getId())
+                            .heading(task.getHeading())
+                            .title(task.getTitle())
+                            .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
+                            .note(task.getNote())
+                            .deadline(task.getDeadline())
+                            .position(task.getPosition())
+                            .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
+                            .createdAt(task.getCreatedAt())
+                            .createdBy(task.getCreatedBy())
+                            .updatedAt(task.getUpdatedAt())
+                            .updatedBy(task.getUpdatedBy())
+                            .version(task.getVersion())
+                            .projectName(task.getProjects().getName())
+                            .relatedUsers(new ArrayList<>())
+                            .build()
+            );
+
+            // If user details are present for this row, create and add the UserRelatedDTO
+            if (username != null && roleCode != null) {
+                String fullName = ((firstName != null ? firstName : "") + " " + (lastName != null ? lastName : "")).trim();
+                String nameToUse = !fullName.isBlank() ? fullName : username;
+
+                dto.getRelatedUsers().add(TaskDTO.UserRelatedDTO.builder()
+                        .username(username)
+                        .fullName(nameToUse)
+                        .role(roleCode)
+                        .roleName(getRoleName(roleCode)) // Map code to name
+                        .build());
+            }
+        }
+        return new ArrayList<>(dtoMap.values());
+    }
+
     private TaskDTO.TaskListDTO mapToTaskListDTO(TaskEntity task, UserEntity approver, UserEntity assignee) {
         return TaskDTO.TaskListDTO.builder()
                 .id(task.getId())

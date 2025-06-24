@@ -11,6 +11,28 @@ import java.util.List;
 
 public class TaskDTO {
 
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class TaskListByProjectDTO {
+        private Integer id;
+        private String title;
+        private String status;
+        private String note;
+        private Integer heading;
+        private LocalDate deadline;
+        private String requestStatus;
+        private LocalDateTime createdAt;
+        private String createdBy;
+        private LocalDateTime updatedAt;
+        private String updatedBy;
+        private Integer version;
+        private Integer position;
+        private String projectName;
+        private List<UserRelatedDTO> relatedUsers;
+    }
     @Setter @Getter
     @AllArgsConstructor
     @NoArgsConstructor

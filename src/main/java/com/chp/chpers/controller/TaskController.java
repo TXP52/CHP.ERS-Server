@@ -21,16 +21,6 @@ public class TaskController {
 
     private final TaskService taskService;
 
-    /*---------- 1. Lấy danh sách công việc theo dự án ----------*/
-    @Operation(summary = "Lấy danh sách công việc theo dự án (có tìm kiếm, phân trang, sắp xếp)")
-    @GetMapping("/project")
-    public ResponseEntity<APIResponse<PaginatedResponse<TaskDTO.TaskListDTO>>> listTasksByProject(
-            @Valid TaskDTO.TaskSearchRequest request
-    ) {
-        PaginatedResponse<TaskDTO.TaskListDTO> response = taskService.listTasksByProject(request);
-        return APIResponse.build(response);
-    }
-
     /*---------- 2. Tạo mới công việc trong dự án ----------*/
     @PostMapping
     @Operation(summary = "Tạo mới công việc trong dự án ")
@@ -73,6 +63,7 @@ public class TaskController {
         resp.setMessage("Xóa công việc thành công");
         return ResponseEntity.ok(resp);
     }
+
     /*---------- 5. Lấy danh sách công việc theo user ----------*/
     @Operation(summary = "Lấy danh sách công việc theo user (có tìm kiếm, phân trang, sắp xếp)")
     @GetMapping("/user")
@@ -81,5 +72,21 @@ public class TaskController {
     ) {
         PaginatedResponse<TaskDTO.TaskListByUserDTO> response = taskService.listTasksByUser(request);
         return APIResponse.build(response);
+    }
+
+    @GetMapping("/project/{projectId}/toplevel")
+    @Operation(summary = "Lấy danh sách các công việc gốc (không có cha) của một dự án")
+    public ResponseEntity<APIResponse<List<TaskDTO.TaskListByProjectDTO>>> getTopLevelTasks(
+            @PathVariable Integer projectId) {
+        List<TaskDTO.TaskListByProjectDTO> tasks = taskService.getTopLevelTasksByProject(projectId);
+        return APIResponse.build(tasks);
+    }
+
+    @GetMapping("/parent/{parentId}/children")
+    @Operation(summary = "Lấy danh sách các công việc con của một công việc cha")
+    public ResponseEntity<APIResponse<List<TaskDTO.TaskListByProjectDTO>>> getChildTasks(
+            @PathVariable Integer parentId) {
+        List<TaskDTO.TaskListByProjectDTO> tasks = taskService.getChildTasks(parentId);
+        return APIResponse.build(tasks);
     }
 }
