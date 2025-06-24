@@ -276,6 +276,10 @@ public class ProjectServiceImpl implements ProjectService {
                         );
                     }
 
+                    //Get parent project name and id if exists
+                    Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
+                    String parentName = project.getParent() != null ? project.getParent().getName() : null;
+
                     return new ProjectDTO.ProjectListItem(
                             project.getId(),
                             project.getName(),
@@ -285,7 +289,9 @@ public class ProjectServiceImpl implements ProjectService {
                             projectManagerDTO,
                             project.getStartDate(),
                             project.getEndDate(),
-                            project.getIsDeleted()
+                            project.getIsDeleted(),
+                            parentId,
+                            parentName
                     );
                 }).collect(Collectors.toList());
 
@@ -387,6 +393,10 @@ public class ProjectServiceImpl implements ProjectService {
                         );
                     }
 
+                    //Get parent project name and id if exists
+                    Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
+                    String parentName = project.getParent() != null ? project.getParent().getName() : null;
+
                     return new ProjectDTO.ProjectListItem(
                             project.getId(),
                             project.getName(),
@@ -396,7 +406,9 @@ public class ProjectServiceImpl implements ProjectService {
                             projectManagerDTO,
                             project.getStartDate(),
                             project.getEndDate(),
-                            project.getIsDeleted()
+                            project.getIsDeleted(),
+                            parentId,
+                            parentName
                     );
                 }).collect(Collectors.toList());
 
@@ -498,6 +510,10 @@ public class ProjectServiceImpl implements ProjectService {
                         );
                     }
 
+                    //Get parent project name and id if exists
+                    Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
+                    String parentName = project.getParent() != null ? project.getParent().getName() : null;
+
                     return new ProjectDTO.ProjectListItem(
                             project.getId(),
                             project.getName(),
@@ -507,7 +523,9 @@ public class ProjectServiceImpl implements ProjectService {
                             projectManagerDTO,
                             project.getStartDate(),
                             project.getEndDate(),
-                            project.getIsDeleted()
+                            project.getIsDeleted(),
+                            parentId,
+                            parentName
                     );
                 }).collect(Collectors.toList());
 
@@ -625,6 +643,10 @@ public class ProjectServiceImpl implements ProjectService {
                         );
                     }
 
+                    //Get parent project name and id if exists
+                    Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
+                    String parentName = project.getParent() != null ? project.getParent().getName() : null;
+
                     return new ProjectDTO.ProjectListItem(
                             project.getId(),
                             project.getName(),
@@ -634,7 +656,9 @@ public class ProjectServiceImpl implements ProjectService {
                             projectManagerDTO,
                             project.getStartDate(),
                             project.getEndDate(),
-                            project.getIsDeleted()
+                            project.getIsDeleted(),
+                            parentId,
+                            parentName
                     );
                 }).collect(Collectors.toList());
 
