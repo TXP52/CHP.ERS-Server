@@ -318,7 +318,7 @@ public class AuditServiceImpl implements AuditService {
         JsonNode hist = task.getHistory();
         // Đảm bảo luôn trả về một mảng JSON, kể cả khi history là null
         return hist != null && hist.isArray() ? hist : CommonUtils.MAPPER.createArrayNode();
-
+    }
 
     @Override
     public JsonNode getProjectHistory(Integer projectId) {

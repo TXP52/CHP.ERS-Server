@@ -332,31 +332,32 @@ public class CommonUtils {
         }
 
         return assignmentsNode;
-    /**
-     * Tạo snapshot JSON của ProjectEntity (các field liên quan đến dự án)
-     */
-    public static ObjectNode toProjectSnapshot(ProjectEntity p) {
-        ObjectNode node = MAPPER.createObjectNode();
-
-        node.put("name", p.getName());
-        node.put("code", p.getCode());
-        node.put("description", p.getDescription());
-        node.put("type", p.getType());
-        node.put("fundingSource", p.getFundingSource());
-        node.put("investorName", p.getInvestorName());
-        node.put("departmentsId", p.getDepartments() != null ? p.getDepartments().getId() : null);
-        node.put("companiesId", p.getCompanies() != null ? p.getCompanies().getId() : null);
-        node.put("linkFolder", p.getLinkFolder());
-        node.put("estimatedStartDate", p.getEstimatedStartDate() != null ? p.getEstimatedStartDate().toString() : null);
-        node.put("startDate", p.getStartDate() != null ? p.getStartDate().toString() : null);
-        node.put("estimatedEndDate", p.getEstimatedEndDate() != null ? p.getEstimatedEndDate().toString() : null);
-        node.put("endDate", p.getEndDate() != null ? p.getEndDate().toString() : null);
-        node.put("warrantyEndDate", p.getWarrantyEndDate() != null ? p.getWarrantyEndDate().toString() : null);
-        node.put("updatedAt", LocalDateTime.now().toString());
-        node.put("updatedBy", getCurrentUserName());
-        node.put("version", p.getVersion());
-
-        return node;
     }
+        /**
+         * Tạo snapshot JSON của ProjectEntity (các field liên quan đến dự án)
+         */
+        public static ObjectNode toProjectSnapshot (ProjectEntity p){
+            ObjectNode node = MAPPER.createObjectNode();
+
+            node.put("name", p.getName());
+            node.put("code", p.getCode());
+            node.put("description", p.getDescription());
+            node.put("type", p.getType());
+            node.put("fundingSource", p.getFundingSource());
+            node.put("investorName", p.getInvestorName());
+            node.put("departmentsId", p.getDepartments() != null ? p.getDepartments().getId() : null);
+            node.put("companiesId", p.getCompanies() != null ? p.getCompanies().getId() : null);
+            node.put("linkFolder", p.getLinkFolder());
+            node.put("estimatedStartDate", p.getEstimatedStartDate() != null ? p.getEstimatedStartDate().toString() : null);
+            node.put("startDate", p.getStartDate() != null ? p.getStartDate().toString() : null);
+            node.put("estimatedEndDate", p.getEstimatedEndDate() != null ? p.getEstimatedEndDate().toString() : null);
+            node.put("endDate", p.getEndDate() != null ? p.getEndDate().toString() : null);
+            node.put("warrantyEndDate", p.getWarrantyEndDate() != null ? p.getWarrantyEndDate().toString() : null);
+            node.put("updatedAt", LocalDateTime.now().toString());
+            node.put("updatedBy", getCurrentUserName());
+            node.put("version", p.getVersion());
+
+            return node;
+        }
 
 }
