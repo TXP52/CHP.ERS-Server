@@ -2,6 +2,7 @@ package com.chp.chpers.controller;
 
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.config.security.authz.annotations.resources.UserPermissions;
+import com.chp.chpers.dto.FilterOptionsDTO;
 import com.chp.chpers.dto.UserSearchRequestDTO;
 import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.dto.UsersDTO.UserDTO;
@@ -85,6 +86,15 @@ public class UserController {
         PaginatedResponse<UsersDTO.UserSearchItemDTO> response = userService.searchUsers(searchTerm, page, size, sortBy, sortDir);
         return APIResponse.build(response);
     }
+
+    @GetMapping("/search-options")
+    @Operation(summary = "Lấy các tùy chọn cho bộ lọc tìm kiếm nâng cao")
+    // Không cần quyền đặc biệt, vì đây là dữ liệu để hiển thị form
+    public ResponseEntity<APIResponse<FilterOptionsDTO.FilterOptionsResponse>> getSearchFilterOptions() {
+        FilterOptionsDTO.FilterOptionsResponse options = userService.getFilterOptions();
+        return APIResponse.build(options);
+    }
+
 
     @PostMapping("/advance-search")
     @Operation(summary = "Tìm kiếm người dùng nâng cao")
