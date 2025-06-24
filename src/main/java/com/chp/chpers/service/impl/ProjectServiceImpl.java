@@ -284,7 +284,8 @@ public class ProjectServiceImpl implements ProjectService {
                             companyNameStr,
                             projectManagerDTO,
                             project.getStartDate(),
-                            project.getEndDate()
+                            project.getEndDate(),
+                            project.getIsDeleted()
                     );
                 }).collect(Collectors.toList());
 
@@ -394,7 +395,8 @@ public class ProjectServiceImpl implements ProjectService {
                             companyNameStr,
                             projectManagerDTO,
                             project.getStartDate(),
-                            project.getEndDate()
+                            project.getEndDate(),
+                            project.getIsDeleted()
                     );
                 }).collect(Collectors.toList());
 
@@ -504,7 +506,8 @@ public class ProjectServiceImpl implements ProjectService {
                             companyNameStr,
                             projectManagerDTO,
                             project.getStartDate(),
-                            project.getEndDate()
+                            project.getEndDate(),
+                            project.getIsDeleted()
                     );
                 }).collect(Collectors.toList());
 
@@ -630,7 +633,8 @@ public class ProjectServiceImpl implements ProjectService {
                             companyNameStr,
                             projectManagerDTO,
                             project.getStartDate(),
-                            project.getEndDate()
+                            project.getEndDate(),
+                            project.getIsDeleted()
                     );
                 }).collect(Collectors.toList());
 
