@@ -25,6 +25,8 @@ public class RedissonConfig {
         config.useSingleServer()
                 .setAddress("redis://" + redisHost + ":" + redisPort)
                 .setPassword(redisPassword);
+                .setConnectionPoolSize(10);
+                .setConnectionMinimumIdleSize(4);
         return Redisson.create(config);
     }
 }
