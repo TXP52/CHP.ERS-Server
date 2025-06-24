@@ -84,7 +84,7 @@ public class ProjectServiceImpl implements ProjectService {
         }
 
         // 1. Create a snapshot of the current state for history tracking.
-        ObjectNode oldSnap = CommonUtils.MAPPER.createObjectNode();
+        ObjectNode oldSnap = CommonUtils.toProjectSnapshot(projectUpdate);
         ArrayNode newHistory = CommonUtils.appendHistory(projectUpdate.getHistory(), oldSnap);
         projectUpdate.setHistory(newHistory);
 
