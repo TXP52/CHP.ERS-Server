@@ -3,6 +3,8 @@ package com.chp.chpers.common.handler;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.exception.ApprovalPendingException;
+import com.chp.chpers.common.exception.ErrorResponse;
 import com.chp.chpers.common.exception.InputValidationException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -20,8 +22,11 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import org.springframework.http.HttpStatus;
 
 import java.nio.file.AccessDeniedException;
+import java.util.HashMap;
+import java.util.Map;
 
 @Slf4j
 @ControllerAdvice
@@ -119,6 +124,29 @@ public class CustomExceptionHandler extends ResponseEntityExceptionHandler {
         APIException apiException = new APIException(ErrorEnum.INTERNAL_SERVER_ERROR);
         return createResponse(apiException, "Đã xảy ra lỗi không mong muốn");
     }
+
+    /**
+     * Bắt ApprovalPendingException và trả về HTTP 202 Accepted.
+     * Đây là một luồng thành công, không phải lỗi.
+     */
+    @ExceptionHandler(value = ApprovalPendingException.class)
+    public ResponseEntity<APIResponse<Object>> handleApprovalPendingException(ApprovalPendingException ex) {
+        log.info("Approval Pending: {}", ex.getMessage());
+
+        // Tạo một body response tùy chỉnh để trả về ID của yêu cầu
+        Map<String, Object> responseData = new HashMap<>();
+        responseData.put("approvalRequestId", ex.getApprovalRequestId());
+
+        APIResponse<Object> apiResponse = new APIResponse<>();
+        apiResponse.setSuccess(true); // Gửi yêu cầu thành công
+        apiResponse.setHttpStatus(HttpStatus.ACCEPTED.value());
+        apiResponse.setMessage("Yêu cầu của bạn đã được gửi và đang chờ phê duyệt.");
+        apiResponse.setData(responseData);
+
+        return new ResponseEntity<>(apiResponse, HttpStatus.ACCEPTED);
+    }
+
+
 
     // ============= HELPER METHODS =============
 

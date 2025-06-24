@@ -2,6 +2,8 @@ package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.exception.ApprovalPendingException;
+import com.chp.chpers.config.approval.RequiresApproval;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.entity.DepartmentEntity;
@@ -13,9 +15,9 @@ import com.chp.chpers.service.DepartmentService;
 import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -29,7 +31,12 @@ public class DepartmentServiceImpl implements DepartmentService {
     private final DepartmentRepository deptRepo;
     private final UserRepository userRepo;
 
-    @Transactional
+
+    @RequiresApproval(
+            resourceCode = "DEPARTMENT",
+            descriptionTemplate = "Yêu cầu tạo phòng ban mới: {{name}}"
+    )
+    @Transactional(noRollbackFor = ApprovalPendingException.class)
     @Override
     public Integer createDepartment(DepartmentDTO.CreateDepartmentRequest dto) {
         UserEntity head = userRepo.findById(dto.departmentHeadId())
