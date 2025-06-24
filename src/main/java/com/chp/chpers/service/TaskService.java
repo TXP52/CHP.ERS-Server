@@ -24,6 +24,5 @@ public interface TaskService {
 
     void assignUserToTask(TaskDTO.AssignUserToTaskRequest request);
 
-    void removeUserFromTask(TaskDTO.RemoveUserFromTaskRequest request);
-
+    void removeUserFromTask(Integer taskId, Integer userId);
 }

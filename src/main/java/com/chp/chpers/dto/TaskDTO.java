@@ -194,13 +194,4 @@ public class TaskDTO {
             Integer role
     ) {}
 
-    // =========== Remove User from Task Request ===========
-    public record RemoveUserFromTaskRequest(
-            @NotNull(message = "Task ID không được để trống")
-            Integer taskId,
-
-            @NotNull(message = "User ID không được để trống")
-            Integer userId
-    ) {}
-
 }
