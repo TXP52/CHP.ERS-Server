@@ -91,4 +91,13 @@ public class TaskController {
         List<TaskDTO.TaskListByProjectDTO> tasks = taskService.getChildTasks(parentId, search);
         return APIResponse.build(tasks);
     }
+
+
+    //*---------- 6. Lấy chi tiết công việc ----------*/
+    @GetMapping("/{id}")
+    @Operation(summary = "Lấy chi tiết công việc")
+    public ResponseEntity<APIResponse<TaskDTO.TaskDetailDTO>> getTaskDetail(@PathVariable Integer id) {
+        TaskDTO.TaskDetailDTO taskDetail = taskService.getTaskDetail(id);
+        return APIResponse.build(taskDetail);
+    }
 }

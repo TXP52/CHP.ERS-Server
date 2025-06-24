@@ -55,28 +55,32 @@ public class TaskDTO {
             List<TaskListDTO> subTasks;
     }
 
+    // DTO chi tiết công việc
     @Getter
     @Setter
     @NoArgsConstructor
     @AllArgsConstructor
     @Builder
-    public static class TaskSearchRequest {
-        @NotNull(message = "ID dự án không được để trống")
+    public static class TaskDetailDTO {
+        private Integer id;
+        private Integer parentId;
         private Integer projectId;
-
-        private String keyword;         // Tìm theo title, note, createdBy
-        private Integer status;         // Mã trạng thái
-        private Integer requestStatus;  // Mã trạng thái phê duyệt
-
-
-        @Builder.Default
-        private int page = 0;           // Trang mặc định
-        @Builder.Default
-        private int size = 20;          // Kích thước mặc định
-        @Builder.Default
-        private String sortBy = "heading";     // Trường sắp xếp mặc định
-        @Builder.Default
-        private String sortDirection = "ASC";  // Thứ tự sắp xếp
+        private Integer heading;
+        private String title;
+        private String content;
+        private String status;
+        private String note;
+        private LocalDate deadline;
+        private String requestStatus;
+        private String description;
+        private Boolean isDeleted;
+        private Integer position;
+        private LocalDateTime createdAt;
+        private String createdBy;
+        private LocalDateTime updatedAt;
+        private String updatedBy;
+        private Integer version;
+        private List<UserRelatedDTO> relatedUsers;
     }
 
     @Getter
@@ -100,6 +104,8 @@ public class TaskDTO {
         private String projectName;
         private List<UserRelatedDTO> relatedUsers;
     }
+
+    // DTO for user-related information in tasks
     @Getter
     @Setter
     @NoArgsConstructor
@@ -111,6 +117,8 @@ public class TaskDTO {
         private Integer role;
         private String roleName;
     }
+
+
     @Getter
     @Setter
     @NoArgsConstructor
@@ -134,6 +142,7 @@ public class TaskDTO {
         private String sortDirection = "ASC";
     }
 
+    // =========== Create Task Request ===========
     public record CreateTaskRequest(
             Integer parentId,
             Integer projectId,
@@ -154,6 +163,7 @@ public class TaskDTO {
             String description
     ) {}
 
+    // =========== Update Task Request ===========
     public record UpdateTaskRequest(
             @NotNull(message = "Heading không được để trống")
             Integer heading,

@@ -41,12 +41,13 @@ public class TaskServiceImpl implements TaskService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
 
+
+    // Lấy danh sách công việc theo project
     @Override
     public List<TaskDTO.TaskListByProjectDTO> getTopLevelTasksByProject(Integer projectId, String search) {
         Specification<TaskEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.isNull(root.get("parent")));
-            predicates.add(cb.equal(root.get("isDeleted"), false));
 
             if (StringUtils.hasText(search)) {
                 String likePattern = "%" + search.toLowerCase() + "%";
@@ -69,8 +70,6 @@ public class TaskServiceImpl implements TaskService {
         Specification<TaskEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("parent").get("id"), parentId));
-            predicates.add(cb.equal(root.get("isDeleted"), false));
-
             if (StringUtils.hasText(search)) {
                 String likePattern = "%" + search.toLowerCase() + "%";
                 Predicate titlePredicate = cb.like(cb.lower(root.get("title")), likePattern);
@@ -86,54 +85,51 @@ public class TaskServiceImpl implements TaskService {
         return convertTasksToDtoList(tasks);
     }
 
-    private List<TaskDTO.TaskListByProjectDTO> convertTasksToDtoList(List<TaskEntity> tasks) {
-        if (tasks.isEmpty()) {
-            return Collections.emptyList();
-        }
 
-        List<Integer> taskIds = tasks.stream().map(TaskEntity::getId).collect(Collectors.toList());
-        List<UserTaskEntity> userTasks = userTaskRepository.findByTasks_IdIn(taskIds);
+    // Lấy chi tiết công việc bao gồm thông tin người liên quan
+    @Override
+    public TaskDTO.TaskDetailDTO getTaskDetail(Integer taskId) {
+        TaskEntity task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc với ID: " + taskId));
 
-        Map<Integer, List<UserTaskEntity>> userTasksByTaskId = userTasks.stream()
-                .collect(Collectors.groupingBy(ut -> ut.getTasks().getId()));
+        List<UserTaskEntity> userTasks = userTaskRepository.findByTasks_Id(taskId);
 
-        return tasks.stream().map(task -> {
-            List<TaskDTO.UserRelatedDTO> relatedUsers = userTasksByTaskId
-                    .getOrDefault(task.getId(), Collections.emptyList())
-                    .stream()
-                    .map(ut -> {
-                        UserEntity user = ut.getUsers();
-                        UserInfoEntity userInfo = user.getUserInfo();
-                        String fullName = ((userInfo.getFirstName() != null ? userInfo.getFirstName() : "") + " " + (userInfo.getLastName() != null ? userInfo.getLastName() : "")).trim();
-                        String nameToUse = !fullName.isBlank() ? fullName : user.getUsername();
+        List<TaskDTO.UserRelatedDTO> relatedUsers = userTasks.stream().map(ut -> {
+            UserEntity user = ut.getUsers();
+            UserInfoEntity info = user.getUserInfo();
+            String fullName = (info != null && info.getFirstName() != null && info.getLastName() != null)
+                    ? info.getFirstName() + " " + info.getLastName()
+                    : user.getUsername();
 
-                        return TaskDTO.UserRelatedDTO.builder()
-                                .username(user.getUsername())
-                                .fullName(nameToUse)
-                                .role(ut.getRole())
-                                .roleName(getRoleName(ut.getRole()))
-                                .build();
-                    })
-                    .collect(Collectors.toList());
-
-            return TaskDTO.TaskListByProjectDTO.builder()
-                    .id(task.getId())
-                    .heading(task.getHeading())
-                    .title(task.getTitle())
-                    .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
-                    .note(task.getNote())
-                    .deadline(task.getDeadline())
-                    .position(task.getPosition())
-                    .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
-                    .createdAt(task.getCreatedAt())
-                    .createdBy(task.getCreatedBy())
-                    .updatedAt(task.getUpdatedAt())
-                    .updatedBy(task.getUpdatedBy())
-                    .version(task.getVersion())
-                    .projectName(task.getProjects().getName())
-                    .relatedUsers(relatedUsers)
-                    .build();
+            return new TaskDTO.UserRelatedDTO(
+                    user.getUsername(),
+                    fullName,
+                    ut.getRole(),
+                    getRoleName(ut.getRole())
+            );
         }).collect(Collectors.toList());
+
+        return TaskDTO.TaskDetailDTO.builder()
+                .id(task.getId())
+                .parentId(task.getParent() != null ? task.getParent().getId() : null)
+                .projectId(task.getProjects() != null ? task.getProjects().getId() : null)
+                .heading(task.getHeading())
+                .title(task.getTitle())
+                .content(task.getContent())
+                .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
+                .note(task.getNote())
+                .deadline(task.getDeadline())
+                .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
+                .description(task.getDescription())
+                .isDeleted(task.getIsDeleted())
+                .position(task.getPosition())
+                .createdAt(task.getCreatedAt())
+                .createdBy(task.getCreatedBy())
+                .updatedAt(task.getUpdatedAt())
+                .updatedBy(task.getUpdatedBy())
+                .version(task.getVersion())
+                .relatedUsers(relatedUsers)
+                .build();
     }
 
     public PaginatedResponse<TaskDTO.TaskListByUserDTO> listTasksByUser(TaskDTO.TaskListByUserSearchRequest request) {
@@ -292,51 +288,54 @@ public class TaskServiceImpl implements TaskService {
     }
 
     // ============= PRIVATE HELPER METHODS =============
-    private List<TaskDTO.TaskListByProjectDTO> mapTaskResultsToDtoList(List<Object[]> results) {
-        Map<Integer, TaskDTO.TaskListByProjectDTO> dtoMap = new LinkedHashMap<>();
-
-        for (Object[] row : results) {
-            TaskEntity task = (TaskEntity) row[0];
-            String username = (String) row[1];
-            String firstName = (String) row[2];
-            String lastName = (String) row[3];
-            Integer roleCode = (Integer) row[4];
-
-            // Compute ifAbsent ensures we only create the main DTO once per task ID
-            TaskDTO.TaskListByProjectDTO dto = dtoMap.computeIfAbsent(task.getId(), id ->
-                    TaskDTO.TaskListByProjectDTO.builder()
-                            .id(task.getId())
-                            .heading(task.getHeading())
-                            .title(task.getTitle())
-                            .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
-                            .note(task.getNote())
-                            .deadline(task.getDeadline())
-                            .position(task.getPosition())
-                            .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
-                            .createdAt(task.getCreatedAt())
-                            .createdBy(task.getCreatedBy())
-                            .updatedAt(task.getUpdatedAt())
-                            .updatedBy(task.getUpdatedBy())
-                            .version(task.getVersion())
-                            .projectName(task.getProjects().getName())
-                            .relatedUsers(new ArrayList<>())
-                            .build()
-            );
-
-            // If user details are present for this row, create and add the UserRelatedDTO
-            if (username != null && roleCode != null) {
-                String fullName = ((firstName != null ? firstName : "") + " " + (lastName != null ? lastName : "")).trim();
-                String nameToUse = !fullName.isBlank() ? fullName : username;
-
-                dto.getRelatedUsers().add(TaskDTO.UserRelatedDTO.builder()
-                        .username(username)
-                        .fullName(nameToUse)
-                        .role(roleCode)
-                        .roleName(getRoleName(roleCode)) // Map code to name
-                        .build());
-            }
+    private List<TaskDTO.TaskListByProjectDTO> convertTasksToDtoList(List<TaskEntity> tasks) {
+        if (tasks.isEmpty()) {
+            return Collections.emptyList();
         }
-        return new ArrayList<>(dtoMap.values());
+
+        List<Integer> taskIds = tasks.stream().map(TaskEntity::getId).collect(Collectors.toList());
+        List<UserTaskEntity> userTasks = userTaskRepository.findByTasks_IdIn(taskIds);
+
+        Map<Integer, List<UserTaskEntity>> userTasksByTaskId = userTasks.stream()
+                .collect(Collectors.groupingBy(ut -> ut.getTasks().getId()));
+
+        return tasks.stream().map(task -> {
+            List<TaskDTO.UserRelatedDTO> relatedUsers = userTasksByTaskId
+                    .getOrDefault(task.getId(), Collections.emptyList())
+                    .stream()
+                    .map(ut -> {
+                        UserEntity user = ut.getUsers();
+                        UserInfoEntity userInfo = user.getUserInfo();
+                        String fullName = ((userInfo.getFirstName() != null ? userInfo.getFirstName() : "") + " " + (userInfo.getLastName() != null ? userInfo.getLastName() : "")).trim();
+                        String nameToUse = !fullName.isBlank() ? fullName : user.getUsername();
+
+                        return TaskDTO.UserRelatedDTO.builder()
+                                .username(user.getUsername())
+                                .fullName(nameToUse)
+                                .role(ut.getRole())
+                                .roleName(getRoleName(ut.getRole()))
+                                .build();
+                    })
+                    .collect(Collectors.toList());
+
+            return TaskDTO.TaskListByProjectDTO.builder()
+                    .id(task.getId())
+                    .heading(task.getHeading())
+                    .title(task.getTitle())
+                    .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
+                    .note(task.getNote())
+                    .deadline(task.getDeadline())
+                    .position(task.getPosition())
+                    .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
+                    .createdAt(task.getCreatedAt())
+                    .createdBy(task.getCreatedBy())
+                    .updatedAt(task.getUpdatedAt())
+                    .updatedBy(task.getUpdatedBy())
+                    .version(task.getVersion())
+                    .projectName(task.getProjects().getName())
+                    .relatedUsers(relatedUsers)
+                    .build();
+        }).collect(Collectors.toList());
     }
 
     private TaskDTO.TaskListDTO mapToTaskListDTO(TaskEntity task, UserEntity approver, UserEntity assignee) {
