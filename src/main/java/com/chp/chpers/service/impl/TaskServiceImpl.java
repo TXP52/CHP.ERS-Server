@@ -85,7 +85,6 @@ public class TaskServiceImpl implements TaskService {
         return convertTasksToDtoList(tasks);
     }
 
-
     // Lấy chi tiết công việc bao gồm thông tin người liên quan
     @Override
     public TaskDTO.TaskDetailDTO getTaskDetail(Integer taskId) {
@@ -309,6 +308,63 @@ public class TaskServiceImpl implements TaskService {
         taskRepository.save(task);
     }
 
+    // Ghi log thay đổi phân công người dùng
+    @Override
+    @Transactional
+    public void assignUserToTask(TaskDTO.AssignUserToTaskRequest request) {
+        TaskEntity task = taskRepository.findById(request.taskId())
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + request.taskId()));
+
+        UserEntity user = userRepository.findById(request.userId())
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng: " + request.userId()));
+
+        // Chụp snapshot trạng thái phân công CŨ
+        List<UserTaskEntity> oldUserTasks = userTaskRepository.findByTasks_Id(task.getId());
+        ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
+
+        // Tìm xem user đã được gán vào task này với vai trò nào chưa
+        Optional<UserTaskEntity> existingAssignment = oldUserTasks.stream()
+                .filter(ut -> ut.getUsers().getId().equals(request.userId()))
+                .findFirst();
+
+        if (existingAssignment.isPresent()) {
+            // Nếu đã có, chỉ cập nhật lại vai trò
+            UserTaskEntity assignmentToUpdate = existingAssignment.get();
+            assignmentToUpdate.setRole(request.role());
+            userTaskRepository.save(assignmentToUpdate);
+        } else {
+            // Nếu chưa có, tạo mới
+            UserTaskEntity newAssignment = new UserTaskEntity(null, user, task, request.role());
+            userTaskRepository.save(newAssignment);
+        }
+        userTaskRepository.flush(); // Đảm bảo thay đổi được ghi vào DB
+        // Chụp snapshot trạng thái phân công MỚI và ghi log nếu có thay đổi
+        logUserAssignmentChange(task, oldAssignmentsSnap);
+    }
+
+    // Ghi log xóa phân công người dùng
+    @Override
+    @Transactional
+    public void removeUserFromTask(TaskDTO.RemoveUserFromTaskRequest request) {
+        TaskEntity task = taskRepository.findById(request.taskId())
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + request.taskId()));
+
+        // Chụp snapshot trạng thái phân công CŨ
+        List<UserTaskEntity> oldUserTasks = userTaskRepository.findByTasks_Id(task.getId());
+        ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
+
+        // Tìm và xóa bản ghi UserTask tương ứng
+        UserTaskEntity assignmentToRemove = oldUserTasks.stream()
+                .filter(ut -> ut.getUsers().getId().equals(request.userId()))
+                .findFirst()
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Người dùng không được gán cho công việc này."));
+
+        userTaskRepository.delete(assignmentToRemove);
+        userTaskRepository.flush();
+
+        // Chụp snapshot trạng thái phân công MỚI và ghi log nếu có thay đổi
+        logUserAssignmentChange(task, oldAssignmentsSnap);
+    }
     // ============= PRIVATE HELPER METHODS =============
     private List<TaskDTO.TaskListByProjectDTO> convertTasksToDtoList(List<TaskEntity> tasks) {
         if (tasks.isEmpty()) {
@@ -413,5 +469,21 @@ public class TaskServiceImpl implements TaskService {
                 .orElse(null);
     }
 
+    // Ghi lại log vào phân công lịch sử task
+    private void logUserAssignmentChange(TaskEntity task, ObjectNode oldAssignmentsSnap) {
+        List<UserTaskEntity> newUserTasks = userTaskRepository.findByTasks_Id(task.getId());
+        ObjectNode newAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(newUserTasks);
+
+        if (!oldAssignmentsSnap.equals(newAssignmentsSnap)) {
+            ObjectNode historyEntry = CommonUtils.MAPPER.createObjectNode();
+            historyEntry.put("action", "Cập nhật phân công người dùng");
+            historyEntry.put("actor", CommonUtils.getCurrentUserName());
+            historyEntry.put("timestamp", LocalDateTime.now().toString());
+            historyEntry.set("from", oldAssignmentsSnap);
+            historyEntry.set("to", newAssignmentsSnap);
+            task.setHistory(CommonUtils.appendHistory(task.getHistory(), historyEntry));
+            taskRepository.save(task); // Lưu lại task với history mới
+        }
+    }
 
 }

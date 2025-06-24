@@ -92,12 +92,33 @@ public class TaskController {
         return APIResponse.build(tasks);
     }
 
-
     //*---------- 6. Lấy chi tiết công việc ----------*/
     @GetMapping("/{id}")
     @Operation(summary = "Lấy chi tiết công việc")
     public ResponseEntity<APIResponse<TaskDTO.TaskDetailDTO>> getTaskDetail(@PathVariable Integer id) {
         TaskDTO.TaskDetailDTO taskDetail = taskService.getTaskDetail(id);
         return APIResponse.build(taskDetail);
+    }
+
+    @PostMapping("/assignUserTask")
+    @Operation(summary = "Gán một người dùng vào công việc với một vai trò cụ thể")
+    public ResponseEntity<APIResponse<Void>> assignUserToTask(
+            @Valid @RequestBody TaskDTO.AssignUserToTaskRequest request) {
+        taskService.assignUserToTask(request);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Gán người dùng vào công việc thành công.");
+        return ResponseEntity.ok(resp);
+    }
+
+    @PostMapping("/removeUserTask")
+    @Operation(summary = "Gỡ một người dùng khỏi công việc")
+    public ResponseEntity<APIResponse<Void>> removeUserFromTask(
+            @Valid @RequestBody TaskDTO.RemoveUserFromTaskRequest request) {
+        taskService.removeUserFromTask(request);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Gỡ người dùng khỏi công việc thành công.");
+        return ResponseEntity.ok(resp);
     }
 }

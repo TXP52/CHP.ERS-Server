@@ -182,4 +182,25 @@ public class TaskDTO {
             String description
     ) {}
 
+    // =========== Update Task Position Request ===========
+    public record AssignUserToTaskRequest(
+            @NotNull(message = "Task ID không được để trống")
+            Integer taskId,
+
+            @NotNull(message = "User ID không được để trống")
+            Integer userId,
+
+            @NotNull(message = "Role không được để trống (0: Approver, 1: Assignee, 2: Assigner, 3: Observer)")
+            Integer role
+    ) {}
+
+    // =========== Remove User from Task Request ===========
+    public record RemoveUserFromTaskRequest(
+            @NotNull(message = "Task ID không được để trống")
+            Integer taskId,
+
+            @NotNull(message = "User ID không được để trống")
+            Integer userId
+    ) {}
+
 }
