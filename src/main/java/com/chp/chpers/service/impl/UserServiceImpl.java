@@ -46,49 +46,128 @@ public class UserServiceImpl implements UserService {
     private final CertificateTagRepository tagRepository;
 
     @Override
-    public PaginatedResponse<UsersDTO.UserSearchItemDTO> searchUsers(
-            String searchTerm, int page, int size, String sortBy, String sortDir) {
+    public PaginatedResponse<UsersDTO.UserListDTO> searchUsersUnified(
+            String searchTerm,
+            String searchBy,
+            int page,
+            int size,
+            String sortBy,
+            String sortDir) {
 
-        Sort sort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "username"); // Default to username if sortBy is blank
+        Sort sort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "username");
         sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
         Pageable pageable = PageRequest.of(page, size, sort);
 
         Specification<UserEntity> spec = (root, query, cb) -> {
-            if (!StringUtils.hasText(searchTerm)) {
-                // If no search term, return all non-deleted users.
-                // You might want to return an empty list or throw an error if searchTerm is mandatory.
-                return cb.equal(root.get("isDeleted"), false);
+            List<Predicate> predicates = new ArrayList<>();
+
+            // Luôn chỉ lấy user chưa bị xóa
+            predicates.add(cb.equal(root.get("isDeleted"), false));
+
+            // Nếu có searchTerm, áp dụng logic tìm kiếm theo searchBy
+            if (StringUtils.hasText(searchTerm)) {
+                String likePattern = "%" + searchTerm.toLowerCase() + "%";
+
+                switch (searchBy.toLowerCase()) {
+                    case "username":
+                        predicates.add(cb.like(cb.lower(root.get("username")), likePattern));
+                        break;
+
+                    case "email":
+                        predicates.add(cb.like(cb.lower(root.get("email")), likePattern));
+                        break;
+
+                    case "fullname":
+                        Join<UserEntity, UserInfoEntity> userInfoJoin = root.join("userInfo", JoinType.LEFT);
+                        Predicate firstNamePredicate = cb.like(cb.lower(userInfoJoin.get("firstName")), likePattern);
+                        Predicate lastNamePredicate = cb.like(cb.lower(userInfoJoin.get("lastName")), likePattern);
+                        predicates.add(cb.or(firstNamePredicate, lastNamePredicate));
+                        break;
+
+                    case "role":
+                        Join<UserEntity, RoleEntity> roleJoin = root.join("roles", JoinType.LEFT);
+                        predicates.add(cb.like(cb.lower(roleJoin.get("name")), likePattern));
+                        break;
+
+                    case "department":
+                        Join<UserEntity, DepartmentEntity> deptJoin = root.join("department", JoinType.LEFT);
+                        predicates.add(cb.like(cb.lower(deptJoin.get("name")), likePattern));
+                        break;
+
+                    case "company":
+                        Join<UserEntity, CompanyEntity> companyJoin = root.join("directedCompanies", JoinType.LEFT);
+                        predicates.add(cb.like(cb.lower(companyJoin.get("name")), likePattern));
+                        break;
+
+                    case "all":
+                    default:
+                        // Tìm kiếm trong tất cả các trường
+                        Join<UserEntity, UserInfoEntity> allUserInfoJoin = root.join("userInfo", JoinType.LEFT);
+                        Join<UserEntity, RoleEntity> allRoleJoin = root.join("roles", JoinType.LEFT);
+                        Join<UserEntity, DepartmentEntity> allDeptJoin = root.join("department", JoinType.LEFT);
+                        Join<UserEntity, CompanyEntity> allCompanyJoin = root.join("directedCompanies", JoinType.LEFT);
+
+                        Predicate usernamePred = cb.like(cb.lower(root.get("username")), likePattern);
+                        Predicate emailPred = cb.like(cb.lower(root.get("email")), likePattern);
+                        Predicate firstNamePred = cb.like(cb.lower(allUserInfoJoin.get("firstName")), likePattern);
+                        Predicate lastNamePred = cb.like(cb.lower(allUserInfoJoin.get("lastName")), likePattern);
+                        Predicate rolePred = cb.like(cb.lower(allRoleJoin.get("name")), likePattern);
+                        Predicate deptPred = cb.like(cb.lower(allDeptJoin.get("name")), likePattern);
+                        Predicate companyPred = cb.like(cb.lower(allCompanyJoin.get("name")), likePattern);
+
+                        predicates.add(cb.or(usernamePred, emailPred, firstNamePred, lastNamePred,
+                                rolePred, deptPred, companyPred));
+                        break;
+                }
             }
-            String likePattern = "%" + searchTerm.toLowerCase() + "%";
 
-            // Join UserInfoEntity for fullName search. Use LEFT join to include users without userInfo.
-            Join<UserEntity, UserInfoEntity> userInfoJoin = root.join("userInfo", JoinType.LEFT);
+            // Dùng distinct để tránh kết quả bị trùng lặp
+            query.distinct(true);
 
-            Predicate usernamePredicate = cb.like(cb.lower(root.get("username")), likePattern);
-            Predicate firstNamePredicate = cb.like(cb.lower(userInfoJoin.get("firstName")), likePattern);
-            Predicate lastNamePredicate = cb.like(cb.lower(userInfoJoin.get("lastName")), likePattern);
-
-            // Combine predicates: username OR firstName OR lastName, and user is not deleted
-            Predicate searchPredicate = cb.or(usernamePredicate, firstNamePredicate, lastNamePredicate);
-            Predicate notDeletedPredicate = cb.equal(root.get("isDeleted"), false);
-
-            return cb.and(searchPredicate, notDeletedPredicate);
+            return cb.and(predicates.toArray(new Predicate[0]));
         };
 
         Page<UserEntity> userPage = userRepository.findAll(spec, pageable);
 
-        List<UsersDTO.UserSearchItemDTO> dtoList = userPage.getContent().stream()
-                .map(user -> new UsersDTO.UserSearchItemDTO(
-                                user.getId(),
-                                user.getUsername(),
-                        CommonUtil.generateFullName(user.getUserInfo()),
-                        user.getAvatarUrl()
-                        )
-                )
+        List<UsersDTO.UserListDTO> userList = userPage.getContent().stream()
+                .map(user -> {
+                    String fullName = CommonUtil.generateFullName(user.getUserInfo());
+
+                    String deptName = (user.getDepartment() != null)
+                            ? user.getDepartment().getName()
+                            : "";
+
+                    String companies = (user.getDirectedCompanies() != null && !user.getDirectedCompanies().isEmpty())
+                            ? user.getDirectedCompanies().stream()
+                            .filter(Objects::nonNull)
+                            .map(CompanyEntity::getName)
+                            .filter(Objects::nonNull)
+                            .collect(Collectors.joining(", "))
+                            : "";
+
+                    String roleNames = (user.getRoles() != null && !user.getRoles().isEmpty())
+                            ? user.getRoles().stream()
+                            .filter(Objects::nonNull)
+                            .map(RoleEntity::getName)
+                            .filter(Objects::nonNull)
+                            .collect(Collectors.joining(", "))
+                            : "";
+
+                    return new UsersDTO.UserListDTO(
+                            user.getId(),
+                            user.getUsername(),
+                            fullName,
+                            user.getEmail(),
+                            deptName,
+                            companies,
+                            roleNames,
+                            user.getAvatarUrl()
+                    );
+                })
                 .collect(Collectors.toList());
 
         return new PaginatedResponse<>(
-                dtoList,
+                userList,
                 userPage.getNumber(),
                 userPage.getSize(),
                 userPage.getTotalElements(),
@@ -132,47 +211,47 @@ public class UserServiceImpl implements UserService {
 
 
 
+
     @Override
     public PaginatedResponse<UsersDTO.UserListDTO> getUserList(
-            String role,
-            String department,
-            String company,
+            Integer roleId,
+            Integer departmentId,
+            Integer companyId,
             String sortBy,
             String sortDir,
             int page,
             int size
     ) {
-        // 1. Xây dựng Sort/Pageable (Logic này giữ nguyên)
+        // 1. Xây dựng Sort/Pageable
         Sort sort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "username");
         sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        // 2. Xây dựng Specification để thực hiện filter ở tầng DB
+        // 2. Xây dựng Specification để thực hiện filter ở tầng DB với ID
         Specification<UserEntity> spec = (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
 
             // Luôn chỉ lấy user chưa bị xóa
             predicates.add(criteriaBuilder.equal(root.get("isDeleted"), false));
 
-            // (A) Lọc theo role nếu parameter role được cung cấp
-            if (StringUtils.hasText(role)) {
-                // Join với bảng roles và lọc theo tên role
+            // (A) Lọc theo roleId nếu parameter roleId được cung cấp
+            if (roleId != null) {
+                // Join với bảng roles và lọc theo ID role - tối ưu hơn nhiều
                 Join<UserEntity, RoleEntity> roleJoin = root.join("roles", JoinType.LEFT);
-                predicates.add(criteriaBuilder.equal(roleJoin.get("name"), role));
+                predicates.add(criteriaBuilder.equal(roleJoin.get("id"), roleId));
             }
 
-            // (B) Lọc theo department nếu parameter department được cung cấp
-            if (StringUtils.hasText(department)) {
-                // Join với bảng department và lọc theo tên department
-                Join<UserEntity, DepartmentEntity> deptJoin = root.join("department", JoinType.LEFT);
-                predicates.add(criteriaBuilder.equal(deptJoin.get("name"), department));
+            // (B) Lọc theo departmentId nếu parameter departmentId được cung cấp
+            if (departmentId != null) {
+                // So sánh trực tiếp với department.id - không cần join
+                predicates.add(criteriaBuilder.equal(root.get("department").get("id"), departmentId));
             }
 
-            // (C) Lọc theo company (với vai trò director) nếu parameter company được cung cấp
-            if (StringUtils.hasText(company)) {
-                // Join với bảng directedCompanies và lọc theo tên company
+            // (C) Lọc theo companyId nếu parameter companyId được cung cấp
+            if (companyId != null) {
+                // Join với bảng directedCompanies và lọc theo ID company
                 Join<UserEntity, CompanyEntity> companyJoin = root.join("directedCompanies", JoinType.LEFT);
-                predicates.add(criteriaBuilder.equal(companyJoin.get("name"), company));
+                predicates.add(criteriaBuilder.equal(companyJoin.get("id"), companyId));
             }
 
             // Dùng distinct để tránh kết quả bị trùng lặp khi join với các bảng collection (ManyToMany)
@@ -222,8 +301,7 @@ public class UserServiceImpl implements UserService {
                 })
                 .collect(Collectors.toList());
 
-        // 5. Trả về kết quả, thông tin phân trang giờ sẽ lấy trực tiếp từ Page object
-        //    (Số lượng item và số trang sẽ chính xác với dữ liệu đã được filter)
+        // 5. Trả về kết quả
         return new PaginatedResponse<>(
                 userList,
                 userPage.getNumber(),
