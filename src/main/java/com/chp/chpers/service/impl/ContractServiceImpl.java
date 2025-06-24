@@ -6,65 +6,217 @@ import com.chp.chpers.dto.ContractsDTO;
 import com.chp.chpers.entity.CompanyEntity;
 import com.chp.chpers.entity.EmployeeContractEntity;
 import com.chp.chpers.entity.UserEntity;
+import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.CompanyRepository;
 import com.chp.chpers.repository.EmployeeContractRepository;
 import com.chp.chpers.repository.UserRepository;
+import com.chp.chpers.service.AsyncFileService; // Thêm import
 import com.chp.chpers.service.ContractService;
 import com.chp.chpers.util.CommonUtils;
+import com.chp.chpers.util.FileLocationHelper; // Thêm import
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile; // Thêm import
 
+import java.io.IOException; // Thêm import
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer; // Thêm import
 
 @Service
-@RequiredArgsConstructor
+// @RequiredArgsConstructor // Sẽ bị lỗi vì constructor mới, nên sẽ tạo constructor thủ công
 public class ContractServiceImpl implements ContractService {
 
     private final EmployeeContractRepository contractRepo;
     private final UserRepository userRepo;
     private final CompanyRepository companyRepo;
+    private final AsyncFileService asyncFileService; // Thêm dependency
+    private final FileLocationHelper fileLocationHelper; // Thêm dependency
+    private final BiConsumer<Integer, String> contractFileUpdater; // Thêm callback
+
+    // Constructor mới để inject các dependency
+    public ContractServiceImpl(EmployeeContractRepository contractRepo, UserRepository userRepo, CompanyRepository companyRepo, AsyncFileService asyncFileService, FileLocationHelper fileLocationHelper) {
+        this.contractRepo = contractRepo;
+        this.userRepo = userRepo;
+        this.companyRepo = companyRepo;
+        this.asyncFileService = asyncFileService;
+        this.fileLocationHelper = fileLocationHelper;
+
+        // Định nghĩa callback để cập nhật URL file sau khi upload xong
+        this.contractFileUpdater = (contractId, fileUrl) -> {
+            this.contractRepo.findById(contractId).ifPresent(contract -> {
+                contract.setFileUrl(fileUrl);
+                this.contractRepo.save(contract);
+            });
+        };
+    }
 
     @Override @Transactional
-    public Integer create(ContractsDTO.CreateContractRequest dto) {
+    public Integer create(ContractsDTO.CreateContractRequest dto, MultipartFile file) { // Thay đổi
         UserEntity user = userRepo.findById(dto.userId())
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,"User không tồn tại"));
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User không tồn tại"));
         CompanyEntity company = companyRepo.findById(dto.companyId())
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,"Company không tồn tại"));
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Company không tồn tại"));
 
         EmployeeContractEntity ec = new EmployeeContractEntity();
-        copy(dto, ec);                // hàm private bên dưới
+        copy(dto, ec);
         ec.setUser(user);
         ec.setCompany(company);
         ec.setCreatedAt(LocalDateTime.now());
         ec.setCreatedBy(CommonUtils.getCurrentUserName());
         ec.setIsDeleted(false);
+        ec.setHistory(CommonUtils.MAPPER.createArrayNode());
 
-        contractRepo.save(ec);
-        return ec.getId();
+        // Nếu người dùng dán link trực tiếp và không upload file
+        if ((file == null || file.isEmpty()) && dto.fileUrl() != null && !dto.fileUrl().isBlank()) {
+            ec.setFileUrl(dto.fileUrl());
+        }
+
+        EmployeeContractEntity savedContract = contractRepo.save(ec);
+
+        // Xử lý upload file nếu có
+        if (file != null && !file.isEmpty()) {
+            try {
+                String destinationPath = fileLocationHelper.generateDestinationPath(
+                        "users",
+                        user.getId(),
+                        user.getUsername(),
+                        "contracts"
+                );
+                String newFileName = fileLocationHelper.generateNewFileName(
+                        "CONTRACT",
+                        savedContract.getId(),
+                        savedContract.getContractNo(),
+                        file
+                );
+
+                asyncFileService.uploadAndAssociateFile(
+                        file.getBytes(),
+                        newFileName,
+                        file.getContentType(),
+                        destinationPath,
+                        savedContract.getId(),
+                        contractFileUpdater
+                );
+            } catch (IOException e) {
+                throw new APIException(ErrorEnum.STORAGE_ERROR, "Lỗi khi đọc file hợp đồng: " + e.getMessage());
+            }
+        }
+
+        return savedContract.getId();
     }
 
     @Override @Transactional
-    public void update(ContractsDTO.UpdateContractRequest dto) {
+    public void update(ContractsDTO.UpdateContractRequest dto, MultipartFile file) { // Thay đổi
         EmployeeContractEntity ec = contractRepo
                 .findById(dto.contractId())
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,"Hợp đồng không tồn tại"));
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Hợp đồng không tồn tại"));
 
         CompanyEntity company = companyRepo.findById(dto.companyId())
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,"Company không tồn tại"));
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Company không tồn tại"));
+
+        ObjectNode snap = CommonUtils.toContractSnapshot(ec);
+        ec.setHistory(CommonUtils.appendHistory(ec.getHistory(), snap));
 
         copy(dto, ec);
         ec.setCompany(company);
         ec.setUpdatedAt(LocalDateTime.now());
         ec.setUpdatedBy(CommonUtils.getCurrentUserName());
 
-        // --- lưu history ---
-        ObjectNode snap = CommonUtils.toContractSnapshot(ec);
-        ec.setHistory(CommonUtils.appendHistory(ec.getHistory(), snap));
+        // Nếu không có file mới, giữ nguyên URL từ DTO
+        if (file == null || file.isEmpty()) {
+            ec.setFileUrl(dto.fileUrl());
+        }
+
+        contractRepo.save(ec);
+
+        // Xử lý upload file mới nếu có
+        if (file != null && !file.isEmpty()) {
+            try {
+                String destinationPath = fileLocationHelper.generateDestinationPath(
+                        "users",
+                        ec.getUser().getId(),
+                        ec.getUser().getUsername(),
+                        "contracts"
+                );
+                String newFileName = fileLocationHelper.generateNewFileName(
+                        "CONTRACT",
+                        ec.getId(),
+                        ec.getContractNo(),
+                        file
+                );
+
+                asyncFileService.uploadAndAssociateFile(
+                        file.getBytes(),
+                        newFileName,
+                        file.getContentType(),
+                        destinationPath,
+                        ec.getId(),
+                        contractFileUpdater
+                );
+            } catch (IOException e) {
+                throw new APIException(ErrorEnum.STORAGE_ERROR, "Lỗi khi đọc file hợp đồng: " + e.getMessage());
+            }
+        }
     }
 
+    @Override
+    public PaginatedResponse<ContractsDTO.ContractListItem> listByUser(
+            Integer userId, String searchTerm, int page, int size, String sortBy, String sortDir) {
+
+        // 1. Kiểm tra user tồn tại
+        userRepo.findById(userId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User không tồn tại"));
+
+        // 2. Xây dựng đối tượng Pageable
+        Sort sort = Sort.by(sortBy == null || sortBy.isBlank() ? "effectiveDate" : sortBy);
+        sort = "desc".equalsIgnoreCase(sortDir) ? sort.descending() : sort.ascending();
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        // 3. Khai báo biến chứa kết quả trang
+        Page<EmployeeContractEntity> pageData;
+
+        // 4. Gọi repository dựa trên việc searchTerm có tồn tại hay không
+        if (StringUtils.hasText(searchTerm)) {
+            // Nếu có tìm kiếm, gọi hàm có ContainingIgnoreCase
+            pageData = contractRepo.findByUser_IdAndIsDeletedFalseAndContractNoContainingIgnoreCase(userId, searchTerm, pageable);
+        } else {
+            // Nếu không, gọi hàm gốc
+            pageData = contractRepo.findByUser_IdAndIsDeletedFalse(userId, pageable);
+        }
+
+        // 5. Chuyển đổi sang DTO
+        var items = pageData.getContent().stream()
+                .map(ec -> new ContractsDTO.ContractListItem(
+                        ec.getId(),
+                        ec.getContractNo(),
+                        ec.getContractType(),
+                        ec.getEffectiveDate(),
+                        ec.getExpiryDate(),
+                        ec.getCompany().getName()
+                )).toList();
+
+        // 6. Trả về PaginatedResponse
+        return PaginatedResponse.<ContractsDTO.ContractListItem>builder()
+                .data(items)
+                .currentPage(pageData.getNumber())
+                .pageSize(pageData.getSize())
+                .totalItems(pageData.getTotalElements())
+                .totalPages(pageData.getTotalPages())
+                .build();
+    }
+
+    // Các phương thức còn lại giữ nguyên
     @Override @Transactional
     public void disable(Integer contractId) {
         EmployeeContractEntity ec = contractRepo
@@ -122,7 +274,7 @@ public class ContractServiceImpl implements ContractService {
         dst.setEffectiveDate(src.effectiveDate());
         dst.setExpiryDate(src.expiryDate());
         dst.setSignDate(src.signDate());
-        dst.setFileUrl(src.fileUrl());
+        // Không copy fileUrl ở đây nữa vì sẽ được xử lý riêng
     }
     private static void copy(ContractsDTO.UpdateContractRequest src, EmployeeContractEntity dst){
         dst.setContractNo(src.contractNo());
@@ -130,7 +282,6 @@ public class ContractServiceImpl implements ContractService {
         dst.setEffectiveDate(src.effectiveDate());
         dst.setExpiryDate(src.expiryDate());
         dst.setSignDate(src.signDate());
-        dst.setFileUrl(src.fileUrl());
+        // Không copy fileUrl ở đây nữa vì sẽ được xử lý riêng
     }
 }
-

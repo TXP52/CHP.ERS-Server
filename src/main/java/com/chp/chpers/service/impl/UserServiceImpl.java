@@ -142,94 +142,72 @@ public class UserServiceImpl implements UserService {
             int page,
             int size
     ) {
-        // 1. Xây dựng Sort/Pageable
-        Sort sort = Sort.by(sortBy);
+        // 1. Xây dựng Sort/Pageable (Logic này giữ nguyên)
+        Sort sort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "username");
         sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        // 2. Lấy page từ repository (chưa filter) - lưu ý: pagination vẫn theo tổng số bản ghi
-        Page<UserEntity> pageUsers = userRepository.findAll(pageable);
-        List<UserEntity> users = pageUsers.getContent();
+        // 2. Xây dựng Specification để thực hiện filter ở tầng DB
+        Specification<UserEntity> spec = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
 
-        // 3. Lọc và chuyển sang DTO (sử dụng null-safe checks)
-        List<UsersDTO.UserListDTO> userList = users.stream()
-                .filter(user -> {
-                    // (A) Lọc theo role nếu parameter role != null
-                    boolean matchesRole = true;
-                    if (role != null) {
-                        // Nếu user.getRoles() là null hoặc r.getName() không khớp, matchesRole = false
-                        if (user.getRoles() == null || user.getRoles().isEmpty()) {
-                            matchesRole = false;
-                        } else {
-                            matchesRole = user.getRoles().stream()
-                                    .anyMatch(r -> r != null && role.equals(r.getName()));
-                        }
-                    }
+            // Luôn chỉ lấy user chưa bị xóa
+            predicates.add(criteriaBuilder.equal(root.get("isDeleted"), false));
 
-                    // (B) Lọc theo department nếu parameter department != null
-                    boolean matchesDept = true;
-                    if (department != null) {
-                        matchesDept = user.getDepartment() != null
-                                && department.equals(user.getDepartment().getName());
-                    }
+            // (A) Lọc theo role nếu parameter role được cung cấp
+            if (StringUtils.hasText(role)) {
+                // Join với bảng roles và lọc theo tên role
+                Join<UserEntity, RoleEntity> roleJoin = root.join("roles", JoinType.LEFT);
+                predicates.add(criteriaBuilder.equal(roleJoin.get("name"), role));
+            }
 
-                    // (C) Lọc theo company nếu parameter company != null
-                    boolean matchesCompany = true;
-                    if (company != null) {
-                        if (user.getDirectedCompanies() == null || user.getDirectedCompanies().isEmpty()) {
-                            matchesCompany = false;
-                        } else {
-                            matchesCompany = user.getDirectedCompanies().stream()
-                                    .anyMatch(c -> c != null && company.equals(c.getName()));
-                        }
-                    }
+            // (B) Lọc theo department nếu parameter department được cung cấp
+            if (StringUtils.hasText(department)) {
+                // Join với bảng department và lọc theo tên department
+                Join<UserEntity, DepartmentEntity> deptJoin = root.join("department", JoinType.LEFT);
+                predicates.add(criteriaBuilder.equal(deptJoin.get("name"), department));
+            }
 
-                    return matchesRole && matchesDept && matchesCompany;
-                })
+            // (C) Lọc theo company (với vai trò director) nếu parameter company được cung cấp
+            if (StringUtils.hasText(company)) {
+                // Join với bảng directedCompanies và lọc theo tên company
+                Join<UserEntity, CompanyEntity> companyJoin = root.join("directedCompanies", JoinType.LEFT);
+                predicates.add(criteriaBuilder.equal(companyJoin.get("name"), company));
+            }
+
+            // Dùng distinct để tránh kết quả bị trùng lặp khi join với các bảng collection (ManyToMany)
+            query.distinct(true);
+
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+        };
+
+        // 3. Lấy page từ repository bằng Specification
+        Page<UserEntity> userPage = userRepository.findAll(spec, pageable);
+
+        // 4. Lọc và chuyển sang DTO (logic map giữ nguyên)
+        List<UsersDTO.UserListDTO> userList = userPage.getContent().stream()
                 .map(user -> {
-                    // Xây dựng fullName một cách an toàn (nếu userInfo null, trả chuỗi rỗng hoặc username)
-                    String fullName;
-                    if (user.getUserInfo() != null) {
-                        String fn = user.getUserInfo().getFirstName();
-                        String ln = user.getUserInfo().getLastName();
-                        // nếu cả firstName và lastName đều null thì fullName = ""
-                        if (fn == null && ln == null) {
-                            fullName = "";
-                        } else if (fn == null) {
-                            fullName = ln;
-                        } else if (ln == null) {
-                            fullName = fn;
-                        } else {
-                            fullName = fn + " " + ln;
-                        }
-                    } else {
-                        fullName = "";
-                    }
+                    String fullName = CommonUtil.generateFullName(user.getUserInfo());
 
-                    // Lấy tên department an toàn
                     String deptName = (user.getDepartment() != null)
                             ? user.getDepartment().getName()
                             : "";
 
-                    // Lấy danh sách company (directedCompanies) an toàn
-                    String companies = "";
-                    if (user.getDirectedCompanies() != null && !user.getDirectedCompanies().isEmpty()) {
-                        companies = user.getDirectedCompanies().stream()
-                                .filter(Objects::nonNull)
-                                .map(CompanyEntity::getName)
-                                .filter(Objects::nonNull)
-                                .collect(Collectors.joining(","));
-                    }
+                    String companies = (user.getDirectedCompanies() != null && !user.getDirectedCompanies().isEmpty())
+                            ? user.getDirectedCompanies().stream()
+                            .filter(Objects::nonNull)
+                            .map(CompanyEntity::getName)
+                            .filter(Objects::nonNull)
+                            .collect(Collectors.joining(", "))
+                            : "";
 
-                    // Lấy danh sách role names an toàn
-                    String roleNames = "";
-                    if (user.getRoles() != null && !user.getRoles().isEmpty()) {
-                        roleNames = user.getRoles().stream()
-                                .filter(Objects::nonNull)
-                                .map(RoleEntity::getName)
-                                .filter(Objects::nonNull)
-                                .collect(Collectors.joining(","));
-                    }
+                    String roleNames = (user.getRoles() != null && !user.getRoles().isEmpty())
+                            ? user.getRoles().stream()
+                            .filter(Objects::nonNull)
+                            .map(RoleEntity::getName)
+                            .filter(Objects::nonNull)
+                            .collect(Collectors.joining(", "))
+                            : "";
 
                     return new UsersDTO.UserListDTO(
                             user.getId(),
@@ -244,17 +222,14 @@ public class UserServiceImpl implements UserService {
                 })
                 .collect(Collectors.toList());
 
-        // 4. Tính toán tổng số bản ghi (totalItems) và số trang (totalPages)
-        long totalItems = userRepository.count();
-        int totalPages = (int) Math.ceil((double) totalItems / size);
-
-        // 5. Trả về kết quả
+        // 5. Trả về kết quả, thông tin phân trang giờ sẽ lấy trực tiếp từ Page object
+        //    (Số lượng item và số trang sẽ chính xác với dữ liệu đã được filter)
         return new PaginatedResponse<>(
                 userList,
-                page,
-                size,
-                totalItems,
-                totalPages
+                userPage.getNumber(),
+                userPage.getSize(),
+                userPage.getTotalElements(),
+                userPage.getTotalPages()
         );
     }
 

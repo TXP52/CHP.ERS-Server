@@ -14,8 +14,11 @@ import com.chp.chpers.util.CommonUtils;
 import com.chp.chpers.util.FileLocationHelper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -25,6 +28,7 @@ import org.springframework.data.domain.Sort;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -375,6 +379,70 @@ public class CertificateServiceImpl implements CertificateService {
 
         Page<CertificateEntity> pageData = certificateRepo.findByUser_IdAndIsDeletedFalse(userId, pageable);
 
+        List<CertificateDTO.CertificateListItem> items = pageData.getContent().stream()
+                .map(c -> {
+                    String standardName = c.getStandard() != null ? c.getStandard().getName() : null;
+                    return CertificateDTO.CertificateListItem.builder()
+                            .id(c.getId())
+                            .name(c.getName())
+                            .standardName(standardName)
+                            .certificateType(c.getCertificateType())
+                            .institution(c.getInstitution())
+                            .issueDate(c.getIssueDate())
+                            .expiryDate(c.getExpiryDate())
+                            .isDeleted(c.getIsDeleted())
+                            .build();
+                })
+                .collect(Collectors.toList());
+
+        return PaginatedResponse.<CertificateDTO.CertificateListItem>builder()
+                .data(items)
+                .currentPage(pageData.getNumber())
+                .pageSize(pageData.getSize())
+                .totalItems(pageData.getTotalElements())
+                .totalPages(pageData.getTotalPages())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public PaginatedResponse<CertificateDTO.CertificateListItem> listCertificatesByUser(
+            Integer userId, String searchTerm, String sortBy, String sortDir, int page, int size) {
+
+        userRepo.findById(userId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User ID không tìm thấy: " + userId));
+
+        Sort sort = Sort.by(sortBy == null || sortBy.isBlank() ? "issueDate" : sortBy);
+        sort = "desc".equalsIgnoreCase(sortDir) ? sort.descending() : sort.ascending();
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        // Xây dựng Specification (ĐÃ SỬA LỖI)
+        Specification<CertificateEntity> spec = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            // Điều kiện mặc định: đúng user và chưa bị xóa
+            predicates.add(criteriaBuilder.equal(root.get("user").get("id"), userId));
+            predicates.add(criteriaBuilder.equal(root.get("isDeleted"), false));
+
+            // Nếu có searchTerm, thêm điều kiện tìm kiếm
+            if (StringUtils.hasText(searchTerm)) {
+                String pattern = "%" + searchTerm.toLowerCase() + "%";
+                // Tìm kiếm theo tên chứng chỉ (name) HOẶC nơi cấp (institution)
+                Predicate searchPredicate = criteriaBuilder.or(
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("name")), pattern),
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("institution")), pattern)
+                );
+                predicates.add(searchPredicate);
+            }
+
+            // Kết hợp tất cả các điều kiện bằng phép AND
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+        };
+
+        // Gọi findAll với spec (đã đúng)
+        Page<CertificateEntity> pageData = certificateRepo.findAll(spec, pageable);
+
+        // Phần còn lại của logic không thay đổi
         List<CertificateDTO.CertificateListItem> items = pageData.getContent().stream()
                 .map(c -> {
                     String standardName = c.getStandard() != null ? c.getStandard().getName() : null;

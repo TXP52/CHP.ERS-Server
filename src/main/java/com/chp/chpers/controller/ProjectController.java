@@ -72,7 +72,7 @@ public class ProjectController {
     /*---------- 5. Danh sách dự án ----------*/
     @GetMapping
     @Operation(summary = "Danh sách dự án")
-    public ResponseEntity<APIResponse<PaginatedResponse<ProjectDTO.ProjectListResponse>>> listProjects(
+    public ResponseEntity<APIResponse<PaginatedResponse<ProjectDTO.ProjectListResponse>>> getProjectList(
             @RequestParam(name = "searchName", required = false) String searchName,
             @RequestParam(name = "companyName", required = false) String companyName,
             @RequestParam(name = "type", required = false) String type,
@@ -81,7 +81,51 @@ public class ProjectController {
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size
     ) {
-        PaginatedResponse<ProjectDTO.ProjectListResponse> response = projectService.listProjects(searchName, companyName, type, sortBy, sortDir, page, size);
+        PaginatedResponse<ProjectDTO.ProjectListResponse> response = projectService.getProjectList(searchName, companyName, type, sortBy, sortDir, page, size);
+        return APIResponse.build(response);
+    }
+
+    /*---------- 6. Danh sách dự án theo phòng ban ----------*/
+    @GetMapping("/by-department/{departmentId}")
+    @Operation(summary = "Lấy danh sách dự án theo phòng ban")
+    public ResponseEntity<APIResponse<PaginatedResponse<ProjectDTO.ProjectListResponse>>> getProjectsByDepartment(
+            @PathVariable Integer departmentId,
+            @RequestParam(name = "searchName", required = false) String searchName,
+            @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
+            @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size
+    ) {
+        PaginatedResponse<ProjectDTO.ProjectListResponse> response = projectService.getProjectsByDepartment(departmentId, searchName, sortBy, sortDir, page, size);
+        return APIResponse.build(response);
+    }
+
+    /*---------- 7. Danh sách dự án theo công ty ----------*/
+    @GetMapping("/by-company/{companyId}")
+    @Operation(summary = "Lấy danh sách dự án theo công ty")
+    public ResponseEntity<APIResponse<PaginatedResponse<ProjectDTO.ProjectListResponse>>> getProjectsByCompany(
+            @PathVariable Integer companyId,
+            @RequestParam(name = "searchName", required = false) String searchName,
+            @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
+            @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size
+    ) {
+        PaginatedResponse<ProjectDTO.ProjectListResponse> response = projectService.getProjectsByCompany(companyId, searchName, sortBy, sortDir, page, size);
+        return APIResponse.build(response);
+    }
+
+    /*---------- 8. Danh sách dự án của người dùng hiện tại ----------*/
+    @GetMapping("/by-current-user")
+    @Operation(summary = "Lấy danh sách dự án của người dùng hiện tại")
+    public ResponseEntity<APIResponse<PaginatedResponse<ProjectDTO.ProjectListResponse>>> getProjectsByCurrentUser(
+            @RequestParam(name = "searchName", required = false) String searchName,
+            @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
+            @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size
+    ) {
+        PaginatedResponse<ProjectDTO.ProjectListResponse> response = projectService.getProjectsByCurrentUser(searchName, sortBy, sortDir, page, size);
         return APIResponse.build(response);
     }
 }

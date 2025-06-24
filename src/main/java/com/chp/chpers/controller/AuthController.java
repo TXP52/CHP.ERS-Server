@@ -3,6 +3,9 @@ package com.chp.chpers.controller;
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.dto.AuthDTO;
 import com.chp.chpers.service.AuthService;
+import com.chp.chpers.service.EmailService;
+import com.chp.chpers.service.EmailTemplateService;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +17,8 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final EmailService emailService;
+    private final EmailTemplateService emailTemplateService;
 
     @PostMapping("login")
     public ResponseEntity<APIResponse<AuthDTO.LoginResponse>> login(
@@ -52,5 +57,24 @@ public class AuthController {
         response.setSuccess(true);
         return ResponseEntity.ok(response);
     }
+
+    @GetMapping("/test-email")
+    @Operation(summary = "Gửi email kiểm tra (chỉ dùng cho dev)")
+    public ResponseEntity<APIResponse<String>> testEmail(@RequestParam String to) {
+        // Dữ liệu cho email
+        String title = "Đây là email kiểm tra từ hệ thống CHP-ERS";
+        String message = "Email này được gửi vào lúc <b>" + java.time.LocalDateTime.now() + "</b>.<br/>Nếu bạn nhận được email này, chức năng gửi mail đã hoạt động thành công.";
+        String ctaLink = "https://chp-ers.io.vn";
+        String ctaText = "Về trang chủ";
+
+        // 1. Tạo nội dung HTML từ template
+        String htmlContent = emailTemplateService.generateNotificationHtml(title, message, ctaLink, ctaText);
+
+        // 2. Gửi email (hàm này là async)
+        emailService.sendEmail(to, title, htmlContent);
+
+        return APIResponse.build("Yêu cầu gửi email đã được thực hiện. Vui lòng kiểm tra hộp thư của: " + to);
+    }
+
 
 }
