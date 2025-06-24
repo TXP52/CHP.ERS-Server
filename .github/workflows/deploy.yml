@@ -83,3 +83,4 @@ jobs:
             --platform managed \
             --allow-unauthenticated \
             --env-vars-file=env.yaml
+            --memory=1Gi
