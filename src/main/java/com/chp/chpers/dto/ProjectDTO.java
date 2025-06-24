@@ -99,7 +99,10 @@ public class ProjectDTO {
             String companyName,
             UsersDTO.UserSearchItemDTO projectManager,
             LocalDate startDate,
-            LocalDate endDate
+            LocalDate endDate,
+            Boolean isDeleted,
+            Integer parentId,
+            String parentName
     ) {}
 
     /*---------- List Response ----------*/

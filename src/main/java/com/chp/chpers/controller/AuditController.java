@@ -150,6 +150,12 @@ public class AuditController {
     public ResponseEntity<APIResponse<JsonNode>> getTaskHistory(@PathVariable Integer taskId) {
         JsonNode history = auditService.getTaskHistory(taskId);
         return APIResponse.build(history);
+
+    @GetMapping("/project/{projectId}/history")
+    @Operation(summary = "Lấy lịch sử thay đổi của Project")
+    public ResponseEntity<APIResponse<JsonNode>> getProjectHistory(@PathVariable Integer projectId) {
+        JsonNode history = auditService.getProjectHistory(projectId);
+        return APIResponse.build(history);
     }
 
 }

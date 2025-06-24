@@ -84,7 +84,7 @@ public class ProjectServiceImpl implements ProjectService {
         }
 
         // 1. Create a snapshot of the current state for history tracking.
-        ObjectNode oldSnap = CommonUtils.MAPPER.createObjectNode();
+        ObjectNode oldSnap = CommonUtils.toProjectSnapshot(projectUpdate);
         ArrayNode newHistory = CommonUtils.appendHistory(projectUpdate.getHistory(), oldSnap);
         projectUpdate.setHistory(newHistory);
 
@@ -116,6 +116,37 @@ public class ProjectServiceImpl implements ProjectService {
                 .toList();
         for (ProjectPermissionEntity permission : permissions) {
             permission.setIsDeleted(true);
+            permission.setUpdatedAt(java.time.Instant.now());
+            permission.setUpdatedBy(CommonUtils.getCurrentUserName());
+        }
+        if (!permissions.isEmpty()) {
+            projectPermissionRepo.saveAll(permissions);
+        }
+    }
+
+    @Override
+    public void restoreProject(Integer id) {
+        // Find the project by ID, even if it's marked as deleted.
+        ProjectEntity project = projectRepo.findById(id)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id));
+
+        // Check if the project is actually deleted.
+        if (!Boolean.TRUE.equals(project.getIsDeleted())) {
+            throw new APIException(ErrorEnum.BAD_REQUEST, "Dự án này không bị vô hiệu hoá.");
+        }
+
+        // Mark the project as not deleted.
+        project.setIsDeleted(false);
+        project.setUpdatedAt(LocalDateTime.now());
+        project.setUpdatedBy(CommonUtils.getCurrentUserName());
+        projectRepo.save(project);
+
+        // Find and restore all disabled project permissions for this project.
+        var permissions = projectPermissionRepo.findAll().stream()
+                .filter(p -> p.getProjects().getId().equals(id) && Boolean.TRUE.equals(p.getIsDeleted()))
+                .toList();
+        for (ProjectPermissionEntity permission : permissions) {
+            permission.setIsDeleted(false);
             permission.setUpdatedAt(java.time.Instant.now());
             permission.setUpdatedBy(CommonUtils.getCurrentUserName());
         }
@@ -276,6 +307,10 @@ public class ProjectServiceImpl implements ProjectService {
                         );
                     }
 
+                    //Get parent project name and id if exists
+                    Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
+                    String parentName = project.getParent() != null ? project.getParent().getName() : null;
+
                     return new ProjectDTO.ProjectListItem(
                             project.getId(),
                             project.getName(),
@@ -284,7 +319,10 @@ public class ProjectServiceImpl implements ProjectService {
                             companyNameStr,
                             projectManagerDTO,
                             project.getStartDate(),
-                            project.getEndDate()
+                            project.getEndDate(),
+                            project.getIsDeleted(),
+                            parentId,
+                            parentName
                     );
                 }).collect(Collectors.toList());
 
@@ -386,6 +424,10 @@ public class ProjectServiceImpl implements ProjectService {
                         );
                     }
 
+                    //Get parent project name and id if exists
+                    Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
+                    String parentName = project.getParent() != null ? project.getParent().getName() : null;
+
                     return new ProjectDTO.ProjectListItem(
                             project.getId(),
                             project.getName(),
@@ -394,7 +436,10 @@ public class ProjectServiceImpl implements ProjectService {
                             companyNameStr,
                             projectManagerDTO,
                             project.getStartDate(),
-                            project.getEndDate()
+                            project.getEndDate(),
+                            project.getIsDeleted(),
+                            parentId,
+                            parentName
                     );
                 }).collect(Collectors.toList());
 
@@ -496,6 +541,10 @@ public class ProjectServiceImpl implements ProjectService {
                         );
                     }
 
+                    //Get parent project name and id if exists
+                    Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
+                    String parentName = project.getParent() != null ? project.getParent().getName() : null;
+
                     return new ProjectDTO.ProjectListItem(
                             project.getId(),
                             project.getName(),
@@ -504,7 +553,10 @@ public class ProjectServiceImpl implements ProjectService {
                             companyNameStr,
                             projectManagerDTO,
                             project.getStartDate(),
-                            project.getEndDate()
+                            project.getEndDate(),
+                            project.getIsDeleted(),
+                            parentId,
+                            parentName
                     );
                 }).collect(Collectors.toList());
 
@@ -622,6 +674,10 @@ public class ProjectServiceImpl implements ProjectService {
                         );
                     }
 
+                    //Get parent project name and id if exists
+                    Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
+                    String parentName = project.getParent() != null ? project.getParent().getName() : null;
+
                     return new ProjectDTO.ProjectListItem(
                             project.getId(),
                             project.getName(),
@@ -630,7 +686,10 @@ public class ProjectServiceImpl implements ProjectService {
                             companyNameStr,
                             projectManagerDTO,
                             project.getStartDate(),
-                            project.getEndDate()
+                            project.getEndDate(),
+                            project.getIsDeleted(),
+                            parentId,
+                            parentName
                     );
                 }).collect(Collectors.toList());
 

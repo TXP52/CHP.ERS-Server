@@ -128,4 +128,15 @@ public class ProjectController {
         PaginatedResponse<ProjectDTO.ProjectListResponse> response = projectService.getProjectsByCurrentUser(searchName, sortBy, sortDir, page, size);
         return APIResponse.build(response);
     }
+
+    /*---------- 9. Khôi phục dự án đã vô hiệu hoá ----------*/
+    @PutMapping("/restore/{id}")
+    @Operation(summary = "Khôi phục dự án đã vô hiệu hoá")
+    public ResponseEntity<APIResponse<Void>> restoreProject(@PathVariable Integer id) {
+        projectService.restoreProject(id);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Khôi phục dự án thành công");
+        return ResponseEntity.ok(resp);
+    }
 }

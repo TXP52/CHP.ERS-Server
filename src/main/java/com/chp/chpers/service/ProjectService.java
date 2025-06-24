@@ -8,6 +8,7 @@ public interface ProjectService {
     Integer createProject(ProjectDTO.CreateProjectRequest dto);
     void updateProject(Integer id, ProjectDTO.UpdateProjectRequest dto);
     void disableProject(Integer id);
+    void restoreProject(Integer id);
     ProjectDTO.ProjectDetail getProjectDetail(Integer id);
     PaginatedResponse<ProjectDTO.ProjectListResponse> getProjectList(
             String searchName,
