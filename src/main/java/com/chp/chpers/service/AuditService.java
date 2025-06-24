@@ -58,6 +58,11 @@ public interface AuditService {
      * Lấy lịch sử thay đổi của ProjectParticipation (history JSON)
      */
     JsonNode getProjectParticipationHistory(Integer projectParticipationId);
+
+    /**
+     * Lấy lịch sử thay đổi của Project (history JSON)
+     */
+    JsonNode getProjectHistory(Integer projectId);
     // --- END ADDED METHODS ---
 
 }
