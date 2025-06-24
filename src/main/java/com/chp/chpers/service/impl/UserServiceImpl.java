@@ -47,7 +47,12 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public PaginatedResponse<UsersDTO.UserSearchItemDTO> searchUsers(
-            String searchTerm, int page, int size, String sortBy, String sortDir) {
+            String searchTerm,
+            String searchBy,
+            int page,
+            int size,
+            String sortBy,
+            String sortDir) {
 
         Sort sort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "username"); // Default to username if sortBy is blank
         sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
@@ -64,12 +69,19 @@ public class UserServiceImpl implements UserService {
             // Join UserInfoEntity for fullName search. Use LEFT join to include users without userInfo.
             Join<UserEntity, UserInfoEntity> userInfoJoin = root.join("userInfo", JoinType.LEFT);
 
-            Predicate usernamePredicate = cb.like(cb.lower(root.get("username")), likePattern);
-            Predicate firstNamePredicate = cb.like(cb.lower(userInfoJoin.get("firstName")), likePattern);
-            Predicate lastNamePredicate = cb.like(cb.lower(userInfoJoin.get("lastName")), likePattern);
-
-            // Combine predicates: username OR firstName OR lastName, and user is not deleted
-            Predicate searchPredicate = cb.or(usernamePredicate, firstNamePredicate, lastNamePredicate);
+            Predicate searchPredicate;
+            if ("username".equalsIgnoreCase(searchBy)) {
+                searchPredicate = cb.like(cb.lower(root.get("username")), likePattern);
+            } else if ("fullname".equalsIgnoreCase(searchBy)) {
+                Predicate firstNamePredicate = cb.like(cb.lower(userInfoJoin.get("firstName")), likePattern);
+                Predicate lastNamePredicate = cb.like(cb.lower(userInfoJoin.get("lastName")), likePattern);
+                searchPredicate = cb.or(firstNamePredicate, lastNamePredicate);
+            } else {
+                Predicate usernamePredicate = cb.like(cb.lower(root.get("username")), likePattern);
+                Predicate firstNamePredicate = cb.like(cb.lower(userInfoJoin.get("firstName")), likePattern);
+                Predicate lastNamePredicate = cb.like(cb.lower(userInfoJoin.get("lastName")), likePattern);
+                searchPredicate = cb.or(usernamePredicate, firstNamePredicate, lastNamePredicate);
+            }
             Predicate notDeletedPredicate = cb.equal(root.get("isDeleted"), false);
 
             return cb.and(searchPredicate, notDeletedPredicate);

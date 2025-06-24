@@ -31,6 +31,7 @@ public interface UserService {
 
     PaginatedResponse<UsersDTO.UserSearchItemDTO> searchUsers(
             String searchTerm,
+            String searchBy,
             int page,
             int size,
             String sortBy,
