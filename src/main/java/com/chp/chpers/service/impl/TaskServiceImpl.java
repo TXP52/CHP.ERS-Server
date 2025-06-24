@@ -15,12 +15,15 @@ import com.chp.chpers.service.TaskService;
 import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -28,6 +31,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -38,15 +42,98 @@ public class TaskServiceImpl implements TaskService {
     private final UserRepository userRepository;
 
     @Override
-    public List<TaskDTO.TaskListByProjectDTO> getTopLevelTasksByProject(Integer projectId) {
-        List<Object[]> results = taskRepository.findParentTasksByProject(projectId);
-        return mapTaskResultsToDtoList(results);
+    public List<TaskDTO.TaskListByProjectDTO> getTopLevelTasksByProject(Integer projectId, String search) {
+        Specification<TaskEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.isNull(root.get("parent")));
+            predicates.add(cb.equal(root.get("isDeleted"), false));
+
+            if (StringUtils.hasText(search)) {
+                String likePattern = "%" + search.toLowerCase() + "%";
+                Predicate titlePredicate = cb.like(cb.lower(root.get("title")), likePattern);
+                predicates.add(cb.or(titlePredicate));
+            }
+            // Ensure distinct results if joins cause duplicates
+            query.distinct(true);
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Sort sort = Sort.by(Sort.Direction.ASC, "position");
+        List<TaskEntity> tasks = taskRepository.findAll(spec, sort);
+
+        return convertTasksToDtoList(tasks);
     }
 
     @Override
-    public List<TaskDTO.TaskListByProjectDTO> getChildTasks(Integer parentId) {
-        List<Object[]> results = taskRepository.findChildTasksByParent(parentId);
-        return mapTaskResultsToDtoList(results);
+    public List<TaskDTO.TaskListByProjectDTO> getChildTasks(Integer parentId, String search) {
+        Specification<TaskEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("parent").get("id"), parentId));
+            predicates.add(cb.equal(root.get("isDeleted"), false));
+
+            if (StringUtils.hasText(search)) {
+                String likePattern = "%" + search.toLowerCase() + "%";
+                Predicate titlePredicate = cb.like(cb.lower(root.get("title")), likePattern);
+                predicates.add(cb.or(titlePredicate));
+            }
+            query.distinct(true);
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Sort sort = Sort.by(Sort.Direction.ASC, "position");
+        List<TaskEntity> tasks = taskRepository.findAll(spec, sort);
+
+        return convertTasksToDtoList(tasks);
+    }
+
+    private List<TaskDTO.TaskListByProjectDTO> convertTasksToDtoList(List<TaskEntity> tasks) {
+        if (tasks.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<Integer> taskIds = tasks.stream().map(TaskEntity::getId).collect(Collectors.toList());
+        List<UserTaskEntity> userTasks = userTaskRepository.findByTasks_IdIn(taskIds);
+
+        Map<Integer, List<UserTaskEntity>> userTasksByTaskId = userTasks.stream()
+                .collect(Collectors.groupingBy(ut -> ut.getTasks().getId()));
+
+        return tasks.stream().map(task -> {
+            List<TaskDTO.UserRelatedDTO> relatedUsers = userTasksByTaskId
+                    .getOrDefault(task.getId(), Collections.emptyList())
+                    .stream()
+                    .map(ut -> {
+                        UserEntity user = ut.getUsers();
+                        UserInfoEntity userInfo = user.getUserInfo();
+                        String fullName = ((userInfo.getFirstName() != null ? userInfo.getFirstName() : "") + " " + (userInfo.getLastName() != null ? userInfo.getLastName() : "")).trim();
+                        String nameToUse = !fullName.isBlank() ? fullName : user.getUsername();
+
+                        return TaskDTO.UserRelatedDTO.builder()
+                                .username(user.getUsername())
+                                .fullName(nameToUse)
+                                .role(ut.getRole())
+                                .roleName(getRoleName(ut.getRole()))
+                                .build();
+                    })
+                    .collect(Collectors.toList());
+
+            return TaskDTO.TaskListByProjectDTO.builder()
+                    .id(task.getId())
+                    .heading(task.getHeading())
+                    .title(task.getTitle())
+                    .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
+                    .note(task.getNote())
+                    .deadline(task.getDeadline())
+                    .position(task.getPosition())
+                    .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
+                    .createdAt(task.getCreatedAt())
+                    .createdBy(task.getCreatedBy())
+                    .updatedAt(task.getUpdatedAt())
+                    .updatedBy(task.getUpdatedBy())
+                    .version(task.getVersion())
+                    .projectName(task.getProjects().getName())
+                    .relatedUsers(relatedUsers)
+                    .build();
+        }).collect(Collectors.toList());
     }
 
     public PaginatedResponse<TaskDTO.TaskListByUserDTO> listTasksByUser(TaskDTO.TaskListByUserSearchRequest request) {

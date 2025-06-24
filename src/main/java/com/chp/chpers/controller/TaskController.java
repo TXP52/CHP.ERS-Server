@@ -77,16 +77,18 @@ public class TaskController {
     @GetMapping("/project/{projectId}/toplevel")
     @Operation(summary = "Lấy danh sách các công việc gốc (không có cha) của một dự án")
     public ResponseEntity<APIResponse<List<TaskDTO.TaskListByProjectDTO>>> getTopLevelTasks(
-            @PathVariable Integer projectId) {
-        List<TaskDTO.TaskListByProjectDTO> tasks = taskService.getTopLevelTasksByProject(projectId);
+            @PathVariable Integer projectId,
+            @RequestParam(name = "search", required = false) String search) {
+        List<TaskDTO.TaskListByProjectDTO> tasks = taskService.getTopLevelTasksByProject(projectId, search);
         return APIResponse.build(tasks);
     }
 
     @GetMapping("/parent/{parentId}/children")
     @Operation(summary = "Lấy danh sách các công việc con của một công việc cha")
     public ResponseEntity<APIResponse<List<TaskDTO.TaskListByProjectDTO>>> getChildTasks(
-            @PathVariable Integer parentId) {
-        List<TaskDTO.TaskListByProjectDTO> tasks = taskService.getChildTasks(parentId);
+            @PathVariable Integer parentId,
+            @RequestParam(name = "search", required = false) String search) {
+        List<TaskDTO.TaskListByProjectDTO> tasks = taskService.getChildTasks(parentId, search);
         return APIResponse.build(tasks);
     }
 }

@@ -14,6 +14,15 @@ public interface UserTaskRepository extends JpaRepository<UserTaskEntity, Intege
     List<UserTaskEntity> findByTasks_Id(Integer taskId);
 
     @Query("""
+        SELECT ut FROM UserTaskEntity ut
+        JOIN FETCH ut.users u
+        LEFT JOIN FETCH u.userInfo
+        WHERE ut.tasks.id IN :taskIds
+    """)
+    List<UserTaskEntity> findByTasks_IdIn(@Param("taskIds") List<Integer> taskIds);
+
+
+    @Query("""
         SELECT distinct t, p.name, ut.role, u.username, ui.firstName, ui.lastName
         FROM UserTaskEntity ut
         JOIN ut.tasks t

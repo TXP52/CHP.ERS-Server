@@ -136,7 +136,6 @@ public class TaskDTO {
 
     public record CreateTaskRequest(
             Integer parentId,
-            @NotNull(message = "ID dự án không được để trống")
             Integer projectId,
             @NotNull(message = "Heading không được để trống")
             Integer heading,
@@ -154,6 +153,7 @@ public class TaskDTO {
             List<Integer> observerIds,
             String description
     ) {}
+
     public record UpdateTaskRequest(
             @NotNull(message = "Heading không được để trống")
             Integer heading,
