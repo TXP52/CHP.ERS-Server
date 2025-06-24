@@ -24,12 +24,12 @@ public class TaskController {
     /*---------- 2. Tạo mới công việc trong dự án ----------*/
     @PostMapping
     @Operation(summary = "Tạo mới công việc trong dự án ")
-    public ResponseEntity<APIResponse<TaskDTO.TaskListDTO>> createTask(
+    public ResponseEntity<APIResponse<TaskDTO.TaskDetailDTO>> createTask(
             @Valid @RequestBody TaskDTO.CreateTaskRequest request
     ) {
-        TaskDTO.TaskListDTO result = taskService.createTask(request);
+        TaskDTO.TaskDetailDTO result = taskService.createTask(request);
 
-        APIResponse<TaskDTO.TaskListDTO> resp = new APIResponse<>();
+        APIResponse<TaskDTO.TaskDetailDTO> resp = new APIResponse<>();
         resp.setSuccess(true);
         resp.setMessage("Tạo task thành công");
         resp.setData(result);

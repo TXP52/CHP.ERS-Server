@@ -195,7 +195,7 @@ public class TaskServiceImpl implements TaskService {
 
     @Transactional
     @Override
-    public TaskDTO.TaskListDTO createTask(TaskDTO.CreateTaskRequest request) {
+    public TaskDTO.TaskDetailDTO createTask(TaskDTO.CreateTaskRequest request) {
         ProjectEntity project = projectRepository.findById(request.projectId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự ám: " + request.projectId()));
 
@@ -232,13 +232,13 @@ public class TaskServiceImpl implements TaskService {
                 .build();
 
         // Save TaskEntity
-        task = taskRepository.save(task);
+        TaskEntity savedTask = taskRepository.save(task);
         // Thêm các UserTask liên quan
         addUserTaskIfPresent(request.assignerId(), task, UserTaskEnum.ASSIGNER);
         addUserTaskIfPresent(request.assigneeId(), task, UserTaskEnum.ASSIGNEE);
         addUserTaskIfPresent(request.approverId(), task, UserTaskEnum.APPROVER);
         addUserTasks(request.observerIds(), task, UserTaskEnum.OBSERVER);
-        return mapToTaskListDTO(task, approver, assignee);
+        return getTaskDetail(savedTask.getId());
     }
 
     @Transactional

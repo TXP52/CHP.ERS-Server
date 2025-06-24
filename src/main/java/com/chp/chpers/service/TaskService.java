@@ -12,7 +12,7 @@ public interface TaskService {
 
     void updateTask(Integer id, TaskDTO.UpdateTaskRequest request);
 
-    TaskDTO.TaskListDTO createTask(TaskDTO.CreateTaskRequest request);
+    TaskDTO.TaskDetailDTO createTask(TaskDTO.CreateTaskRequest request);
 
     void deleteTask(Integer id);
 
