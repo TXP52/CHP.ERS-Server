@@ -243,7 +243,6 @@ public class ProjectServiceImpl implements ProjectService {
         // 2. Create specification for dynamic filtering
         Specification<ProjectEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
-            predicates.add(cb.equal(root.get("isDeleted"), false));
 
             if (StringUtils.hasText(searchName)) {
                 String likePattern = "%" + searchName.toLowerCase() + "%";
@@ -367,7 +366,6 @@ public class ProjectServiceImpl implements ProjectService {
         // 3. Create specification for filtering by department and searchName
         Specification<ProjectEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
-            predicates.add(cb.equal(root.get("isDeleted"), false));
             predicates.add(cb.equal(root.get("departments").get("id"), departmentId));
 
             // Add searchName filter logic
@@ -484,7 +482,6 @@ public class ProjectServiceImpl implements ProjectService {
         // 3. Create specification for filtering by company and searchName
         Specification<ProjectEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
-            predicates.add(cb.equal(root.get("isDeleted"), false));
             predicates.add(cb.equal(root.get("companies").get("id"), companyId));
 
             // Add searchName filter logic
@@ -617,7 +614,6 @@ public class ProjectServiceImpl implements ProjectService {
         // 4. Create specification for filtering
         Specification<ProjectEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
-            predicates.add(cb.equal(root.get("isDeleted"), false));
             predicates.add(root.get("id").in(projectIds));
 
             // Add searchName filter logic
