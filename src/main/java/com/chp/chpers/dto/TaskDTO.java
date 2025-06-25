@@ -11,6 +11,28 @@ import java.util.List;
 
 public class TaskDTO {
 
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class TaskListByProjectDTO {
+        private Integer id;
+        private String title;
+        private String status;
+        private String note;
+        private Integer heading;
+        private LocalDate deadline;
+        private String requestStatus;
+        private LocalDateTime createdAt;
+        private String createdBy;
+        private LocalDateTime updatedAt;
+        private String updatedBy;
+        private Integer version;
+        private Integer position;
+        private String projectName;
+        private List<UserRelatedDTO> relatedUsers;
+    }
     @Setter @Getter
     @AllArgsConstructor
     @NoArgsConstructor
@@ -33,32 +55,96 @@ public class TaskDTO {
             List<TaskListDTO> subTasks;
     }
 
+    // DTO chi tiết công việc
     @Getter
     @Setter
     @NoArgsConstructor
     @AllArgsConstructor
     @Builder
-    public static class TaskSearchRequest {
-        @NotNull(message = "ID dự án không được để trống")
+    public static class TaskDetailDTO {
+        private Integer id;
+        private Integer parentId;
         private Integer projectId;
-
-        private String keyword;         // Tìm theo title, note, createdBy
-        private Integer status;         // Mã trạng thái
-        private Integer requestStatus;  // Mã trạng thái phê duyệt
-
-
-        @Builder.Default
-        private int page = 0;           // Trang mặc định
-        @Builder.Default
-        private int size = 20;          // Kích thước mặc định
-        @Builder.Default
-        private String sortBy = "heading";     // Trường sắp xếp mặc định
-        @Builder.Default
-        private String sortDirection = "ASC";  // Thứ tự sắp xếp
+        private Integer heading;
+        private String title;
+        private String content;
+        private String status;
+        private String note;
+        private LocalDate deadline;
+        private String requestStatus;
+        private String description;
+        private Boolean isDeleted;
+        private Integer position;
+        private LocalDateTime createdAt;
+        private String createdBy;
+        private LocalDateTime updatedAt;
+        private String updatedBy;
+        private Integer version;
+        private List<UserRelatedDTO> relatedUsers;
     }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class TaskListByUserDTO {
+        private Integer id;
+        private String title;
+        private String status;
+        private String note;
+        private Integer heading;
+        private LocalDate deadline;
+        private String requestStatus;
+        private LocalDateTime createdAt;
+        private String createdBy;
+        private LocalDateTime updatedAt;
+        private String updatedBy;
+        private Integer version;
+        private String projectName;
+        private List<UserRelatedDTO> relatedUsers;
+    }
+
+    // DTO for user-related information in tasks
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class UserRelatedDTO {
+        private String username;
+        private String fullName;
+        private Integer role;
+        private String roleName;
+    }
+
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class TaskListByUserSearchRequest {
+        @NotNull(message = "ID người dùng không được để trống")
+        private Integer userId;
+
+        private String keyword;
+        private Integer status;
+        private Integer requestStatus;
+
+        @Builder.Default
+        private int page = 0;
+        @Builder.Default
+        private int size = 20;
+        @Builder.Default
+        private String sortBy = "t.heading";
+        @Builder.Default
+        private String sortDirection = "ASC";
+    }
+
+    // =========== Create Task Request ===========
     public record CreateTaskRequest(
             Integer parentId,
-            @NotNull(message = "ID dự án không được để trống")
             Integer projectId,
             @NotNull(message = "Heading không được để trống")
             Integer heading,
@@ -76,6 +162,8 @@ public class TaskDTO {
             List<Integer> observerIds,
             String description
     ) {}
+
+    // =========== Update Task Request ===========
     public record UpdateTaskRequest(
             @NotNull(message = "Heading không được để trống")
             Integer heading,
@@ -92,6 +180,18 @@ public class TaskDTO {
             Integer approverId,
             List<Integer> observerIds,
             String description
+    ) {}
+
+    // =========== Update Task Position Request ===========
+    public record AssignUserToTaskRequest(
+            @NotNull(message = "Task ID không được để trống")
+            Integer taskId,
+
+            @NotNull(message = "User ID không được để trống")
+            Integer userId,
+
+            @NotNull(message = "Role không được để trống (0: Approver, 1: Assignee, 2: Assigner, 3: Observer)")
+            Integer role
     ) {}
 
 }

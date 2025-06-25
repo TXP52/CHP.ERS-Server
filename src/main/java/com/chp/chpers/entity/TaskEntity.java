@@ -85,4 +85,7 @@ public class TaskEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     private JsonNode history;
 
+    @Column(name = "position")
+    private Integer position;
+
 }
