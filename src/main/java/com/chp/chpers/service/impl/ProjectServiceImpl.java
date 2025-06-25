@@ -63,6 +63,7 @@ public class ProjectServiceImpl implements ProjectService {
         // Create and populate the new project entity.
         ProjectEntity project = new ProjectEntity();
         copyCreateFields(dto, project);
+        project.setCode(generateProjectCode(dto.startDate()));
         project.setCreatedAt(LocalDateTime.now());
         project.setCreatedBy(CommonUtils.getCurrentUserName());
         project.setIsDeleted(false);
@@ -757,7 +758,6 @@ public class ProjectServiceImpl implements ProjectService {
 
     /*--------- Helper copy fields ----------*/
     private void copyCreateFields(ProjectDTO.CreateProjectRequest src, ProjectEntity projectEntity) {
-        projectEntity.setCode(src.code());
         projectEntity.setName(src.name());
         projectEntity.setDescription(src.description());
         projectEntity.setStartDate(src.startDate());
@@ -818,6 +818,27 @@ public class ProjectServiceImpl implements ProjectService {
         }
     }
 
+    private String generateProjectCode(LocalDate startDate) {
+        int year = startDate.getYear();
+        String prefix = "PROJ-" + year;
+        List<ProjectEntity> projectsThisYear = projectRepo.findByCodeStartingWith(prefix);
+        int maxSeq = 0;
+        for (ProjectEntity p : projectsThisYear) {
+            try {
+                String code = p.getCode();
+                if (code != null && code.startsWith(prefix)) {
+                    String seqStr = code.substring(prefix.length() + 1);
+                    int seq = Integer.parseInt(seqStr);
+                    if (seq > maxSeq) {
+                        maxSeq = seq;
+                    }
+                }
+            } catch (NumberFormatException | StringIndexOutOfBoundsException e) {
+            }
+        }
+        int nextId = maxSeq + 1;
+        return String.format("%s-%03d", prefix, nextId);
+    }
 
     @Async
     @EventListener(ApprovalExecutedEvent.class)
