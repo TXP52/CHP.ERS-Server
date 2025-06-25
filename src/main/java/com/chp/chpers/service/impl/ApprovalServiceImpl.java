@@ -4,11 +4,7 @@ import com.chp.chpers.common.constant.ApprovalStatusEnum;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.event.ApprovalExecutedEvent;
 import com.chp.chpers.common.exception.APIException;
-import com.chp.chpers.config.approval.ApprovalContext;
 import com.chp.chpers.dto.ApprovalDTO;
-import com.chp.chpers.dto.ContractsDTO;
-import com.chp.chpers.dto.DepartmentDTO;
-import com.chp.chpers.dto.ProjectDTO;
 import com.chp.chpers.entity.*;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.*;
@@ -22,9 +18,19 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import jakarta.persistence.criteria.Predicate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 import java.time.LocalDateTime;
 import java.util.Collections; // Thêm import
@@ -49,14 +55,19 @@ public class ApprovalServiceImpl implements ApprovalService {
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Current user not found in database."));
         Set<Integer> currentUserRoleIds = currentUser.getRoles().stream().map(RoleEntity::getId).collect(Collectors.toSet());
 
-        // ---- SỬA LỖI: Query cần được cập nhật để join với bảng assignee_roles ----
-        // Do query trong repository chưa được cập nhật, logic này tạm thời vẫn chạy đúng
-        // nhưng sẽ tối ưu hơn nếu sửa query. Ở đây ta giữ nguyên để không cần sửa repository.
+        Pageable pageableWithSort;
+        if (pageable.getSort().isUnsorted()) {
+            pageableWithSort = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(Sort.Direction.DESC, "id"));
+        } else {
+            pageableWithSort = pageable;
+        }
+        // ------------------------------------
+
         Page<ApprovalRequestEntity> page = approvalRepo.findPendingRequestsForUser(
                 currentUserId,
                 currentUserRoleIds,
                 ApprovalStatusEnum.PENDING.getCode(),
-                pageable
+                pageableWithSort
         );
 
         return new PaginatedResponse<>(
@@ -216,6 +227,84 @@ public class ApprovalServiceImpl implements ApprovalService {
                 entity.getNotes(),
                 entity.getPayload(),
                 entity.getHistory()
+        );
+    }
+
+    @Override
+    public PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getRequestsByRequester(Integer requesterId, Integer status, Pageable pageable) {
+        Specification<ApprovalRequestEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("requesterId"), requesterId));
+            if (status != null) {
+                predicates.add(cb.equal(root.get("status"), status));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Page<ApprovalRequestEntity> page = approvalRepo.findAll(spec, pageable);
+
+        return new PaginatedResponse<>(
+                page.getContent().stream().map(this::toListItemDto).collect(Collectors.toList()),
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages()
+        );
+    }
+
+    @Override
+    @Transactional
+    public void cancelRequest(Long requestId, Integer currentUserId) {
+        ApprovalRequestEntity request = approvalRepo.findById(requestId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Approval request not found."));
+
+        // 1. Kiểm tra quyền sở hữu
+        if (!Objects.equals(request.getRequesterId(), currentUserId)) {
+            throw new APIException(ErrorEnum.ACCESS_DENIED, "You are not the owner of this request.");
+        }
+
+        // 2. Chỉ cho phép hủy yêu cầu đang chờ
+        if (request.getStatus() != ApprovalStatusEnum.PENDING.getCode()) {
+            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Only PENDING requests can be canceled.");
+        }
+
+        // 3. Cập nhật trạng thái và lưu lại
+        request.setStatus(ApprovalStatusEnum.CANCELED.getCode());
+        request.setProcessedAt(LocalDateTime.now());
+        // Ghi chú người xử lý là chính người gửi
+        request.setProcessedById(currentUserId);
+        request.setProcessedByUsername(CommonUtils.getCurrentUserName());
+        addHistoryEntry(request, "Request canceled by requester.");
+        approvalRepo.save(request);
+    }
+
+    @Override
+    public PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getAllRequests(Map<String, String> filters, Pageable pageable) {
+        Specification<ApprovalRequestEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            filters.forEach((key, value) -> {
+                if (value == null || value.trim().isEmpty()) return;
+                switch (key) {
+                    case "status":
+                        predicates.add(cb.equal(root.get("status"), Integer.parseInt(value)));
+                        break;
+                    case "requestType":
+                        predicates.add(cb.like(cb.lower(root.get("requestType")), "%" + value.toLowerCase() + "%"));
+                        break;
+                    case "requesterId":
+                        predicates.add(cb.equal(root.get("requesterId"), Integer.parseInt(value)));
+                        break;
+                }
+            });
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+        Page<ApprovalRequestEntity> page = approvalRepo.findAll(spec, pageable);
+        return new PaginatedResponse<>(
+                page.getContent().stream().map(this::toListItemDto).collect(Collectors.toList()),
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages()
         );
     }
 }
