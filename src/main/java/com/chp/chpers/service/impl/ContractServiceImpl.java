@@ -1,6 +1,7 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.event.UserContextChangedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.ContractsDTO;
 import com.chp.chpers.entity.CompanyEntity;
@@ -18,6 +19,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -34,25 +36,24 @@ import java.util.List;
 import java.util.function.BiConsumer; // Thêm import
 
 @Service
-// @RequiredArgsConstructor // Sẽ bị lỗi vì constructor mới, nên sẽ tạo constructor thủ công
 public class ContractServiceImpl implements ContractService {
 
     private final EmployeeContractRepository contractRepo;
     private final UserRepository userRepo;
     private final CompanyRepository companyRepo;
-    private final AsyncFileService asyncFileService; // Thêm dependency
-    private final FileLocationHelper fileLocationHelper; // Thêm dependency
-    private final BiConsumer<Integer, String> contractFileUpdater; // Thêm callback
+    private final AsyncFileService asyncFileService;
+    private final FileLocationHelper fileLocationHelper;
+    private final BiConsumer<Integer, String> contractFileUpdater;
+    private final ApplicationEventPublisher eventPublisher;
 
-    // Constructor mới để inject các dependency
-    public ContractServiceImpl(EmployeeContractRepository contractRepo, UserRepository userRepo, CompanyRepository companyRepo, AsyncFileService asyncFileService, FileLocationHelper fileLocationHelper) {
+    public ContractServiceImpl(EmployeeContractRepository contractRepo, UserRepository userRepo, CompanyRepository companyRepo, AsyncFileService asyncFileService, FileLocationHelper fileLocationHelper, ApplicationEventPublisher eventPublisher) {
         this.contractRepo = contractRepo;
         this.userRepo = userRepo;
         this.companyRepo = companyRepo;
         this.asyncFileService = asyncFileService;
         this.fileLocationHelper = fileLocationHelper;
+        this.eventPublisher = eventPublisher;
 
-        // Định nghĩa callback để cập nhật URL file sau khi upload xong
         this.contractFileUpdater = (contractId, fileUrl) -> {
             this.contractRepo.findById(contractId).ifPresent(contract -> {
                 contract.setFileUrl(fileUrl);
@@ -112,7 +113,7 @@ public class ContractServiceImpl implements ContractService {
                 throw new APIException(ErrorEnum.STORAGE_ERROR, "Lỗi khi đọc file hợp đồng: " + e.getMessage());
             }
         }
-
+        eventPublisher.publishEvent(new UserContextChangedEvent(this, savedContract.getUser().getId()));
         return savedContract.getId();
     }
 
@@ -139,6 +140,8 @@ public class ContractServiceImpl implements ContractService {
         }
 
         contractRepo.save(ec);
+        eventPublisher.publishEvent(new UserContextChangedEvent(this, ec.getUser().getId()));
+
 
         // Xử lý upload file mới nếu có
         if (file != null && !file.isEmpty()) {
