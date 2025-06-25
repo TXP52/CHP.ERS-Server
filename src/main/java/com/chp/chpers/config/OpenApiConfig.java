@@ -1,6 +1,4 @@
-package com.chp.chpers.config.security.config;
-
-
+package com.chp.chpers.config;
 
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeIn;
@@ -27,4 +25,3 @@ import org.springframework.context.annotation.Configuration;
 
 public class OpenApiConfig {
 }
-
