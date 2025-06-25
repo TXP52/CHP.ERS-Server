@@ -90,12 +90,59 @@ public class ProjectServiceImpl implements ProjectService {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id);
         }
 
+        // Handle project manager update only if projectManagerId is provided
+        if (dto.projectManagerId() != null) {
+            var currentPMPermissionOpt = projectPermissionRepo.findAll().stream()
+                    .filter(p -> p.getProjects().getId().equals(id) && "Project Manager".equalsIgnoreCase(p.getRole()) && !Boolean.TRUE.equals(p.getIsDeleted()))
+                    .findFirst();
+
+            // If PM is being changed, or if there was no PM before.
+            if (currentPMPermissionOpt.isEmpty() || !currentPMPermissionOpt.get().getUsers().getId().equals(dto.projectManagerId())) {
+                // Disable old PM permission if it exists
+                currentPMPermissionOpt.ifPresent(permission -> {
+                    permission.setIsDeleted(true);
+                    permission.setUpdatedAt(java.time.Instant.now());
+                    permission.setUpdatedBy(CommonUtils.getCurrentUserName());
+                    projectPermissionRepo.save(permission);
+                });
+
+                // Find new PM user
+                UserEntity newProjectManager = userRepo.findById(dto.projectManagerId())
+                        .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                                "Không tìm thấy projectManagerId: " + dto.projectManagerId()));
+
+                // Check if new PM already has permission for this project
+                var newPMPermissionOpt = projectPermissionRepo.findAll().stream()
+                        .filter(p -> p.getProjects().getId().equals(id) && p.getUsers().getId().equals(dto.projectManagerId()))
+                        .findFirst();
+
+                if (newPMPermissionOpt.isPresent()) {
+                    // Update existing permission
+                    ProjectPermissionEntity newPermission = newPMPermissionOpt.get();
+                    newPermission.setRole("Project Manager");
+                    newPermission.setIsDeleted(false);
+                    newPermission.setUpdatedAt(java.time.Instant.now());
+                    newPermission.setUpdatedBy(CommonUtils.getCurrentUserName());
+                    projectPermissionRepo.save(newPermission);
+                } else {
+                    // Create new permission
+                    ProjectPermissionEntity permission = new ProjectPermissionEntity();
+                    permission.setProjects(projectUpdate);
+                    permission.setUsers(newProjectManager);
+                    permission.setRole("Project Manager");
+                    permission.setIsDeleted(false);
+                    permission.setCreatedAt(java.time.Instant.now());
+                    permission.setCreatedBy(CommonUtils.getCurrentUserName());
+                    projectPermissionRepo.save(permission);
+                }
+            }
+        }
+
         // 1. Create a snapshot of the current state for history tracking.
         ObjectNode oldSnap = CommonUtils.toProjectSnapshot(projectUpdate);
         ArrayNode newHistory = CommonUtils.appendHistory(projectUpdate.getHistory(), oldSnap);
         projectUpdate.setHistory(newHistory);
 
-        // 2. Update the project fields with new data from the DTO.
         copyUpdateFields(dto, projectUpdate);
         projectUpdate.setUpdatedAt(LocalDateTime.now());
         projectUpdate.setUpdatedBy(CommonUtils.getCurrentUserName());
