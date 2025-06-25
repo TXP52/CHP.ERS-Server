@@ -1,4 +1,4 @@
-package com.chp.chpers.config;
+package com.chp.chpers.config.cache;
 
 import org.springframework.boot.autoconfigure.cache.JCacheManagerCustomizer;
 import org.springframework.cache.annotation.EnableCaching;

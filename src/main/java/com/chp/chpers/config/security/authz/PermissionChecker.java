@@ -3,7 +3,10 @@ package com.chp.chpers.config.security.authz;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.OpEnum;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.config.cache.PermissionCacheService;
+import com.chp.chpers.config.cache.UserContextCacheService;
 import com.chp.chpers.config.security.user.UserDetailsImpl;
+import com.chp.chpers.dto.UserContextDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
@@ -16,6 +19,8 @@ import org.springframework.stereotype.Component;
 public class PermissionChecker {
 
     private final PermissionCacheService cacheService;
+    private final UserContextCacheService userContextCache;
+
 
     public boolean check(String resource, OpEnum op) {
 
@@ -70,5 +75,44 @@ public class PermissionChecker {
         
         log.warn("No @CheckPermission annotation found in call stack");
         return false;
+    }
+
+    /**
+     * HÀM CHECK MỚI: Kiểm tra quyền trong một phòng ban cụ thể.
+     */
+    public boolean checkPermissionForDepartment(Integer departmentId, String resource, OpEnum op) {
+        UserContextDTO context = getAuthenticatedUserContext();
+
+        // 1. Kiểm tra thuộc tính phòng ban
+        if (context.departmentId() == null || !context.departmentId().equals(departmentId)) {
+            throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền trên phòng ban này.");
+        }
+
+        // 2. Nếu thuộc tính khớp, kiểm tra quyền RBAC như bình thường
+        return check(resource, op);
+    }
+
+    /**
+     * HÀM CHECK MỚI: Kiểm tra quyền trong một công ty cụ thể.
+     */
+    public boolean checkPermissionForCompany(Integer companyId, String resource, OpEnum op) {
+        UserContextDTO context = getAuthenticatedUserContext();
+
+        // 1. Kiểm tra thuộc tính công ty
+        if (!context.companyIds().contains(companyId)) {
+            throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền trên công ty này.");
+        }
+
+        // 2. Nếu thuộc tính khớp, kiểm tra quyền RBAC
+        return check(resource, op);
+    }
+
+    // Hàm tiện ích để lấy context của user đang đăng nhập
+    private UserContextDTO getAuthenticatedUserContext() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !(auth.getPrincipal() instanceof UserDetailsImpl userDetails)) {
+            throw new APIException(ErrorEnum.ACCESS_DENIED, "Xác thực không hợp lệ.");
+        }
+        return userContextCache.getUserContext(userDetails.getId());
     }
 }
