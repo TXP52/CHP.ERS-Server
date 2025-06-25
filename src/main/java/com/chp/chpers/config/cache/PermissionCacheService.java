@@ -1,4 +1,4 @@
-package com.chp.chpers.config.security.authz;
+package com.chp.chpers.config.cache;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;

@@ -1,4 +1,4 @@
-package com.chp.chpers.config;
+package com.chp.chpers.config.limiter;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;

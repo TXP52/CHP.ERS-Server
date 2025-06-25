@@ -4,7 +4,7 @@ import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.OpEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
-import com.chp.chpers.config.security.authz.PermissionCacheService;
+import com.chp.chpers.config.cache.PermissionCacheService;
 import com.chp.chpers.dto.AuthzDTO.*;
 import com.chp.chpers.entity.*;
 import com.chp.chpers.entity.log.RolePermissionLogEntity;
