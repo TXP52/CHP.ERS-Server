@@ -2,6 +2,7 @@ package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ApprovalStatusEnum;
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.event.ApprovalExecutedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.approval.ApprovalContext;
 import com.chp.chpers.dto.ApprovalDTO;
@@ -19,6 +20,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -34,16 +36,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Slf4j
 public class ApprovalServiceImpl implements ApprovalService {
-
     private final ApprovalRequestRepository approvalRepo;
     private final UserRepository userRepo;
     private final RoleRepository roleRepo;
     private final ObjectMapper objectMapper;
-
-    private final ProjectService projectService;
-    private final ContractService contractService;
-
-    private final DepartmentService departmentService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getPendingRequestsForCurrentUser(Pageable pageable) {
@@ -106,41 +103,17 @@ public class ApprovalServiceImpl implements ApprovalService {
     @Transactional
     public void approveRequest(Long requestId) {
         ApprovalRequestEntity request = findAndCheckPermission(requestId);
+        // 1. Phát ra sự kiện, các listener tương ứng sẽ bắt và xử lý
+        eventPublisher.publishEvent(new ApprovalExecutedEvent(this, request));
 
-        ApprovalContext.start();
-        try {
-            Class<?> dtoClass = Class.forName(request.getPayloadClassName());
-            Object dto = objectMapper.treeToValue(request.getPayload(), dtoClass);
+        // 2. Cập nhật trạng thái của yêu cầu phê duyệt
+        request.setStatus(ApprovalStatusEnum.APPROVED.getCode());
+        request.setProcessedById(CommonUtils.getCurrentUserId());
+        request.setProcessedByUsername(CommonUtils.getCurrentUserName());
+        request.setProcessedAt(LocalDateTime.now());
+        addHistoryEntry(request, "Request approved and event published for execution.");
+        approvalRepo.save(request);
 
-            // Logic thực thi hành động gốc không đổi
-            switch (request.getRequestType()) {
-                case "PROJECT": // Thay đổi theo resourceCode
-                    projectService.createProject((ProjectDTO.CreateProjectRequest) dto);
-                    break;
-                case "CONTRACT": // Thay đổi theo resourceCode
-                    contractService.create((ContractsDTO.CreateContractRequest) dto, null);
-                    break;
-                case "DEPARTMENT": // Thay đổi theo resourceCode
-                    departmentService.createDepartment((DepartmentDTO.CreateDepartmentRequest) dto);
-                    break;
-
-                default:
-                    throw new IllegalStateException("Unsupported request type for auto-execution: " + request.getRequestType());
-            }
-
-            request.setStatus(ApprovalStatusEnum.APPROVED.getCode());
-            request.setProcessedById(CommonUtils.getCurrentUserId());
-            request.setProcessedByUsername(CommonUtils.getCurrentUserName());
-            request.setProcessedAt(LocalDateTime.now());
-            addHistoryEntry(request, "Request approved");
-            approvalRepo.save(request);
-
-        } catch (Exception e) {
-            log.error("Execution of approved request {} failed: {}", requestId, e.getMessage(), e);
-            throw new APIException(ErrorEnum.INTERNAL_SERVER_ERROR, "Failed to execute approved action: " + e.getMessage());
-        } finally {
-            ApprovalContext.end();
-        }
     }
 
     @Override

@@ -1,12 +1,15 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.event.ApprovalExecutedEvent;
 import com.chp.chpers.common.event.UserContextChangedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
+import com.chp.chpers.config.approval.ApprovalContext;
 import com.chp.chpers.config.approval.RequiresApproval;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.UsersDTO;
+import com.chp.chpers.entity.ApprovalRequestEntity;
 import com.chp.chpers.entity.DepartmentEntity;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.entity.UserInfoEntity;
@@ -14,10 +17,13 @@ import com.chp.chpers.repository.DepartmentRepository;
 import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.DepartmentService;
 import com.chp.chpers.util.CommonUtils;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +39,8 @@ public class DepartmentServiceImpl implements DepartmentService {
     private final DepartmentRepository deptRepo;
     private final UserRepository userRepo;
     private final ApplicationEventPublisher eventPublisher;
+    private final ObjectMapper objectMapper;
+
 
 
     @RequiresApproval(
@@ -230,6 +238,28 @@ public class DepartmentServiceImpl implements DepartmentService {
         dst.setName(src.name());
         dst.setDescription(src.description());
         dst.setEstablishedDate(src.establishedDate());
+    }
+
+    @Async
+    @EventListener(ApprovalExecutedEvent.class)
+    public void handleDepartmentApproval(ApprovalExecutedEvent event) {
+        ApprovalRequestEntity request = event.getRequest();
+        if (!"DEPARTMENT".equals(request.getRequestType())) {
+            return;
+        }
+        ApprovalContext.start();
+        try {
+            DepartmentDTO.CreateDepartmentRequest dto = objectMapper.treeToValue(
+                    request.getPayload(),
+                    DepartmentDTO.CreateDepartmentRequest.class
+            );
+            this.createDepartment(dto);
+        } catch (Exception e) {
+            throw new APIException(ErrorEnum.INTERNAL_SERVER_ERROR, "Xử lý phê duyệt phòng ban thất bại: " + e.getMessage());
+
+        } finally {
+            ApprovalContext.end();
+        }
     }
 
 
