@@ -7,8 +7,22 @@ import jakarta.transaction.Transactional;
 import java.util.List;
 
 public interface TaskService {
-    PaginatedResponse<TaskDTO.TaskListDTO> listTasksByProject(TaskDTO.TaskSearchRequest request);
+
+    PaginatedResponse<TaskDTO.TaskListByUserDTO> listTasksByUser(TaskDTO.TaskListByUserSearchRequest request);
+
     void updateTask(Integer id, TaskDTO.UpdateTaskRequest request);
-    TaskDTO.TaskListDTO createTask(TaskDTO.CreateTaskRequest request);
+
+    TaskDTO.TaskDetailDTO createTask(TaskDTO.CreateTaskRequest request);
+
     void deleteTask(Integer id);
+
+    List<TaskDTO.TaskListByProjectDTO> getTopLevelTasksByProject(Integer projectId, String search);
+
+    List<TaskDTO.TaskListByProjectDTO> getChildTasks(Integer parentId, String search);
+
+    TaskDTO.TaskDetailDTO getTaskDetail(Integer taskId);
+
+    void assignUserToTask(TaskDTO.AssignUserToTaskRequest request);
+
+    void removeUserFromTask(Integer taskId, Integer userId);
 }

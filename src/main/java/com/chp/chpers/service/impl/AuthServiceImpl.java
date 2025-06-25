@@ -4,6 +4,7 @@ import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.UserStatusEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
+import com.chp.chpers.config.cache.UserContextCacheService;
 import com.chp.chpers.constant.ClaimConstant;
 import com.chp.chpers.dto.AuthDTO;
 import com.chp.chpers.entity.UserEntity;
@@ -45,7 +46,9 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationProvider authProvider;
     private final UserInfoRepository userInfoRepository;
-    
+    private final UserContextCacheService userContextCacheService;
+
+
     @Value("${google.client.id}")
     private String googleClientId;
     
@@ -82,6 +85,7 @@ public class AuthServiceImpl implements AuthService {
             Authentication googleAuth = createGoogleAuthentication(user);
 
             // 6. Generate JWT tokens using SAME logic as normal login
+            userContextCacheService.reloadUserContext(user.getId());
             return generateTokenResponse(user, googleAuth);
 
         } catch (GeneralSecurityException | IOException e) {
@@ -101,7 +105,7 @@ public class AuthServiceImpl implements AuthService {
         UserEntity user = userRepository.findByUsernameWithUserInfo(request.username())
                 .orElseThrow(() ->
                         new APIException(ErrorEnum.NOT_FOUND, "User not found with username: " + request.username()));
-
+        userContextCacheService.reloadUserContext(user.getId());
         return generateTokenResponse(user, auth);
     }
 

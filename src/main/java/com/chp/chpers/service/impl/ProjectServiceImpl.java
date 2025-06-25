@@ -1,8 +1,10 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.event.ApprovalExecutedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
+import com.chp.chpers.config.approval.ApprovalContext;
 import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.ProjectDTO;
@@ -12,6 +14,7 @@ import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.*;
 import com.chp.chpers.service.ProjectService;
 import com.chp.chpers.util.CommonUtils;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.criteria.Join;
@@ -19,11 +22,13 @@ import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -44,6 +49,8 @@ public class ProjectServiceImpl implements ProjectService {
     private final UserRepository userRepo;
     private final DepartmentRepository departmentRepo;
     private final CompanyRepository companyRepo;
+    private final ObjectMapper objectMapper;
+
 
     @Transactional
     @Override
@@ -767,4 +774,29 @@ public class ProjectServiceImpl implements ProjectService {
             projectEntity.setCompanies(company);
         }
     }
+
+
+    @Async
+    @EventListener(ApprovalExecutedEvent.class)
+    public void handleProjectApproval(ApprovalExecutedEvent event) {
+        ApprovalRequestEntity request = event.getRequest();
+        if (!"PROJECT".equals(request.getRequestType())) {
+            return;
+        }
+
+        ApprovalContext.start();
+        try {
+            ProjectDTO.CreateProjectRequest dto = objectMapper.treeToValue(
+                    request.getPayload(),
+                    ProjectDTO.CreateProjectRequest.class
+            );
+            this.createProject(dto);
+        } catch (Exception e) {
+            throw new APIException(ErrorEnum.INTERNAL_SERVER_ERROR, "Lỗi khi xử lý sự kiện phê duyệt dự án");
+        } finally {
+            ApprovalContext.end();
+        }
+    }
+
+
 }

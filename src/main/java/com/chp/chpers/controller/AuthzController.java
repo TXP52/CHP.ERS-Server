@@ -18,7 +18,7 @@ import java.util.List;
 @RestController
 @RequestMapping("authz")
 @RequiredArgsConstructor
-@Tag(name = "Quản lý phân quyền", description = "API quản lý quyền, vai trò và phân quyền người dùng")
+@Tag(name = "Authorization", description = "API quản lý phân quyền, vai trò và phân quyền người dùng")
 public class AuthzController {
 
     private final AuthzService authzService;

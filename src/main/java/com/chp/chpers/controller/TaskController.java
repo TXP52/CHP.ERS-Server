@@ -21,25 +21,15 @@ public class TaskController {
 
     private final TaskService taskService;
 
-    /*---------- 1. Lấy danh sách công việc theo dự án ----------*/
-    @Operation(summary = "Lấy danh sách công việc theo dự án (có tìm kiếm, phân trang, sắp xếp)")
-    @GetMapping("/project")
-    public ResponseEntity<APIResponse<PaginatedResponse<TaskDTO.TaskListDTO>>> listTasksByProject(
-            @Valid TaskDTO.TaskSearchRequest request
-    ) {
-        PaginatedResponse<TaskDTO.TaskListDTO> response = taskService.listTasksByProject(request);
-        return APIResponse.build(response);
-    }
-
     /*---------- 2. Tạo mới công việc trong dự án ----------*/
     @PostMapping
     @Operation(summary = "Tạo mới công việc trong dự án ")
-    public ResponseEntity<APIResponse<TaskDTO.TaskListDTO>> createTask(
+    public ResponseEntity<APIResponse<TaskDTO.TaskDetailDTO>> createTask(
             @Valid @RequestBody TaskDTO.CreateTaskRequest request
     ) {
-        TaskDTO.TaskListDTO result = taskService.createTask(request);
+        TaskDTO.TaskDetailDTO result = taskService.createTask(request);
 
-        APIResponse<TaskDTO.TaskListDTO> resp = new APIResponse<>();
+        APIResponse<TaskDTO.TaskDetailDTO> resp = new APIResponse<>();
         resp.setSuccess(true);
         resp.setMessage("Tạo task thành công");
         resp.setData(result);
@@ -74,4 +64,62 @@ public class TaskController {
         return ResponseEntity.ok(resp);
     }
 
+    /*---------- 5. Lấy danh sách công việc theo user ----------*/
+    @Operation(summary = "Lấy danh sách công việc theo user (có tìm kiếm, phân trang, sắp xếp)")
+    @GetMapping("/user")
+    public ResponseEntity<APIResponse<PaginatedResponse<TaskDTO.TaskListByUserDTO>>> listTasksByUser(
+            @Valid TaskDTO.TaskListByUserSearchRequest request
+    ) {
+        PaginatedResponse<TaskDTO.TaskListByUserDTO> response = taskService.listTasksByUser(request);
+        return APIResponse.build(response);
+    }
+
+    @GetMapping("/project/{projectId}/toplevel")
+    @Operation(summary = "Lấy danh sách các công việc gốc (không có cha) của một dự án")
+    public ResponseEntity<APIResponse<List<TaskDTO.TaskListByProjectDTO>>> getTopLevelTasks(
+            @PathVariable Integer projectId,
+            @RequestParam(name = "search", required = false) String search) {
+        List<TaskDTO.TaskListByProjectDTO> tasks = taskService.getTopLevelTasksByProject(projectId, search);
+        return APIResponse.build(tasks);
+    }
+
+    @GetMapping("/parent/{parentId}/children")
+    @Operation(summary = "Lấy danh sách các công việc con của một công việc cha")
+    public ResponseEntity<APIResponse<List<TaskDTO.TaskListByProjectDTO>>> getChildTasks(
+            @PathVariable Integer parentId,
+            @RequestParam(name = "search", required = false) String search) {
+        List<TaskDTO.TaskListByProjectDTO> tasks = taskService.getChildTasks(parentId, search);
+        return APIResponse.build(tasks);
+    }
+
+    //*---------- 6. Lấy chi tiết công việc ----------*/
+    @GetMapping("/{id}")
+    @Operation(summary = "Lấy chi tiết công việc")
+    public ResponseEntity<APIResponse<TaskDTO.TaskDetailDTO>> getTaskDetail(@PathVariable Integer id) {
+        TaskDTO.TaskDetailDTO taskDetail = taskService.getTaskDetail(id);
+        return APIResponse.build(taskDetail);
+    }
+
+    @PostMapping("/assignUserTask")
+    @Operation(summary = "Gán một người dùng vào công việc với một vai trò cụ thể")
+    public ResponseEntity<APIResponse<Void>> assignUserToTask(
+            @Valid @RequestBody TaskDTO.AssignUserToTaskRequest request) {
+        taskService.assignUserToTask(request);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Gán người dùng vào công việc thành công.");
+        return ResponseEntity.ok(resp);
+    }
+
+    @DeleteMapping("/removeUserTask")
+    @Operation(summary = "Gỡ một người dùng khỏi công việc")
+    public ResponseEntity<APIResponse<Void>> removeUserFromTask(
+            @PathVariable Integer taskId,
+            @PathVariable Integer userId) {
+        taskService.removeUserFromTask(taskId, userId);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Gỡ người dùng khỏi công việc thành công.");
+        return ResponseEntity.ok(resp);
+    }
 }

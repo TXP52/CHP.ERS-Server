@@ -5,6 +5,7 @@ import com.chp.chpers.config.security.authz.annotations.resources.ApprovalPermis
 import com.chp.chpers.dto.ApprovalDTO;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.ApprovalService;
+import com.chp.chpers.util.CommonUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -16,6 +17,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/approvals")
 @RequiredArgsConstructor
@@ -26,16 +29,24 @@ public class ApprovalController {
 
     @GetMapping("/pending")
     @Operation(summary = "Lấy danh sách các yêu cầu đang chờ tôi duyệt")
-    @ApprovalPermissions.CanRead
     public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalRequestListItem>>> getMyPendingRequests(
-            @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            Pageable pageable) {
         PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> response = approvalService.getPendingRequestsForCurrentUser(pageable);
+        return APIResponse.build(response);
+    }
+
+    @GetMapping("/my-requests")
+    @Operation(summary = "Lấy danh sách các yêu cầu do tôi đã gửi")
+    public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalRequestListItem>>> getMySubmittedRequests(
+            @RequestParam(required = false) Integer status,
+            Pageable pageable) {
+        PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> response =
+                approvalService.getRequestsByRequester(CommonUtils.getCurrentUserId(), status, pageable);
         return APIResponse.build(response);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Lấy chi tiết một yêu cầu phê duyệt")
-    @ApprovalPermissions.CanRead
     public ResponseEntity<APIResponse<ApprovalDTO.ApprovalRequestDetail>> getRequestDetail(@PathVariable Long id) {
         ApprovalDTO.ApprovalRequestDetail detail = approvalService.getRequestDetail(id);
         return APIResponse.build(detail);
@@ -43,7 +54,6 @@ public class ApprovalController {
 
     @PutMapping("/{id}")
     @Operation(summary = "Người gửi cập nhật lại yêu cầu đang chờ")
-    @ApprovalPermissions.CanUpdate
     public ResponseEntity<APIResponse<String>> updateRequest(
             @PathVariable Long id,
             @Valid @RequestBody ApprovalDTO.UpdateRequest updateDto) {
@@ -53,7 +63,6 @@ public class ApprovalController {
 
     @PostMapping("/{id}/approve")
     @Operation(summary = "Phê duyệt một yêu cầu")
-    @ApprovalPermissions.APPROVE
     public ResponseEntity<APIResponse<String>> approveRequest(@PathVariable Long id) {
         approvalService.approveRequest(id);
         return APIResponse.build("Yêu cầu đã được phê duyệt và thực thi thành công.");
@@ -61,11 +70,27 @@ public class ApprovalController {
 
     @PostMapping("/{id}/reject")
     @Operation(summary = "Từ chối một yêu cầu")
-    @ApprovalPermissions.APPROVE
     public ResponseEntity<APIResponse<String>> rejectRequest(
             @PathVariable Long id,
             @Valid @RequestBody ApprovalDTO.RejectionRequest rejectionDto) {
         approvalService.rejectRequest(id, rejectionDto);
         return APIResponse.build("Yêu cầu đã được từ chối.");
+    }
+
+    @PostMapping("/{id}/cancel")
+    @Operation(summary = "Người gửi hủy một yêu cầu đang chờ của chính mình")
+    public ResponseEntity<APIResponse<String>> cancelRequest(@PathVariable Long id) {
+        approvalService.cancelRequest(id, CommonUtils.getCurrentUserId());
+        return APIResponse.build("Yêu cầu đã được hủy thành công.");
+    }
+
+    @GetMapping("/all")
+    @Operation(summary = "Lấy tất cả yêu cầu trong hệ thống (dành cho admin)")
+    public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalRequestListItem>>> getAllRequests(
+            @RequestParam Map<String, String> filters,
+            Pageable pageable) {
+        PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> response =
+                approvalService.getAllRequests(filters, pageable);
+        return APIResponse.build(response);
     }
 }

@@ -15,12 +15,15 @@ import com.chp.chpers.service.TaskService;
 import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -28,6 +31,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -37,84 +41,149 @@ public class TaskServiceImpl implements TaskService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
 
+
+    // Lấy danh sách công việc theo project
     @Override
-    public PaginatedResponse<TaskDTO.TaskListDTO> listTasksByProject(TaskDTO.TaskSearchRequest request) {
-        Sort sort = Sort.by(request.getSortBy() == null || request.getSortBy().isBlank() ? "heading" : request.getSortBy());
+    public List<TaskDTO.TaskListByProjectDTO> getTopLevelTasksByProject(Integer projectId, String search) {
+        Specification<TaskEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.isNull(root.get("parent")));
+
+            if (StringUtils.hasText(search)) {
+                String likePattern = "%" + search.toLowerCase() + "%";
+                Predicate titlePredicate = cb.like(cb.lower(root.get("title")), likePattern);
+                predicates.add(cb.or(titlePredicate));
+            }
+            // Ensure distinct results if joins cause duplicates
+            query.distinct(true);
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Sort sort = Sort.by(Sort.Direction.ASC, "position");
+        List<TaskEntity> tasks = taskRepository.findAll(spec, sort);
+
+        return convertTasksToDtoList(tasks);
+    }
+
+    @Override
+    public List<TaskDTO.TaskListByProjectDTO> getChildTasks(Integer parentId, String search) {
+        Specification<TaskEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("parent").get("id"), parentId));
+            if (StringUtils.hasText(search)) {
+                String likePattern = "%" + search.toLowerCase() + "%";
+                Predicate titlePredicate = cb.like(cb.lower(root.get("title")), likePattern);
+                predicates.add(cb.or(titlePredicate));
+            }
+            query.distinct(true);
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Sort sort = Sort.by(Sort.Direction.ASC, "position");
+        List<TaskEntity> tasks = taskRepository.findAll(spec, sort);
+
+        return convertTasksToDtoList(tasks);
+    }
+
+    // Lấy chi tiết công việc bao gồm thông tin người liên quan
+    @Override
+    public TaskDTO.TaskDetailDTO getTaskDetail(Integer taskId) {
+        TaskEntity task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc với ID: " + taskId));
+
+        List<UserTaskEntity> userTasks = userTaskRepository.findByTasks_Id(taskId);
+
+        List<TaskDTO.UserRelatedDTO> relatedUsers = userTasks.stream().map(ut -> {
+            UserEntity user = ut.getUsers();
+            UserInfoEntity info = user.getUserInfo();
+            String fullName = (info != null && info.getFirstName() != null && info.getLastName() != null)
+                    ? info.getFirstName() + " " + info.getLastName()
+                    : user.getUsername();
+
+            return new TaskDTO.UserRelatedDTO(
+                    user.getUsername(),
+                    fullName,
+                    ut.getRole(),
+                    getRoleName(ut.getRole())
+            );
+        }).collect(Collectors.toList());
+
+        return TaskDTO.TaskDetailDTO.builder()
+                .id(task.getId())
+                .parentId(task.getParent() != null ? task.getParent().getId() : null)
+                .projectId(task.getProjects() != null ? task.getProjects().getId() : null)
+                .heading(task.getHeading())
+                .title(task.getTitle())
+                .content(task.getContent())
+                .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
+                .note(task.getNote())
+                .deadline(task.getDeadline())
+                .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
+                .description(task.getDescription())
+                .isDeleted(task.getIsDeleted())
+                .position(task.getPosition())
+                .createdAt(task.getCreatedAt())
+                .createdBy(task.getCreatedBy())
+                .updatedAt(task.getUpdatedAt())
+                .updatedBy(task.getUpdatedBy())
+                .version(task.getVersion())
+                .relatedUsers(relatedUsers)
+                .build();
+    }
+
+    public PaginatedResponse<TaskDTO.TaskListByUserDTO> listTasksByUser(TaskDTO.TaskListByUserSearchRequest request) {
+        Sort sort = Sort.by(request.getSortBy() == null || request.getSortBy().isBlank() ? "t.heading" : request.getSortBy());
         sort = "desc".equalsIgnoreCase(request.getSortDirection()) ? sort.descending() : sort.ascending();
         Pageable pageable = PageRequest.of(request.getPage(), request.getSize(), sort);
 
-        Page<Object[]> pageData;
-        if (StringUtils.hasText(request.getKeyword())) {
-            pageData = taskRepository.searchByProjectWithUsersAndKeyword(
-                    request.getProjectId(),
-                    request.getKeyword(),
-                    request.getStatus(),
-                    request.getRequestStatus(),
-                    pageable
-            );
-        } else {
-            pageData = taskRepository.searchByProjectWithUsers(
-                    request.getProjectId(),
-                    request.getStatus(),
-                    request.getRequestStatus(),
-                    pageable
-            );
-        }
+        Page<Object[]> pageData = userTaskRepository.findTasksByUserId(
+                request.getUserId(),
+                request.getKeyword(),
+                request.getStatus(),
+                request.getRequestStatus(),
+                pageable
+        );
 
-        Map<Integer, TaskDTO.TaskListDTO> dtoMap = new LinkedHashMap<>();
-        Map<Integer, Integer> parentMap = new HashMap<>();
+        Map<Integer, TaskDTO.TaskListByUserDTO> dtoMap = new LinkedHashMap<>();
 
         for (Object[] row : pageData.getContent()) {
             TaskEntity task = (TaskEntity) row[0];
-            String username = (String) row[1];
-            String firstName = (String) row[2];
-            String lastName = (String) row[3];
-            Integer role = (Integer) row[4];
+            String projectName = (String) row[1];
+            Integer role = (Integer) row[2];
+            String username = (String) row[3];
+            String firstName = (String) row[4];
+            String lastName = (String) row[5];
 
             String fullName = ((firstName != null ? firstName : "") + " " + (lastName != null ? lastName : "")).trim();
             String nameToUse = !fullName.isBlank() ? fullName : username;
 
-            TaskDTO.TaskListDTO dto = dtoMap.computeIfAbsent(task.getId(), id -> TaskDTO.TaskListDTO.builder()
+            TaskDTO.TaskListByUserDTO dto = dtoMap.computeIfAbsent(task.getId(), id -> TaskDTO.TaskListByUserDTO.builder()
                     .id(task.getId())
-                    .heading(task.getHeading())
                     .title(task.getTitle())
-                    .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))      // Tiếng Việt
+                    .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
                     .note(task.getNote())
+                    .heading(task.getHeading())
                     .deadline(task.getDeadline())
-                    .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus())) // Tiếng Việt
+                    .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
                     .createdAt(task.getCreatedAt() != null ? task.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime() : null)
                     .createdBy(task.getCreatedBy())
                     .updatedAt(task.getUpdatedAt() != null ? task.getUpdatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime() : null)
                     .updatedBy(task.getUpdatedBy())
                     .version(task.getVersion())
-                    .subTasks(new ArrayList<>())
+                    .projectName(projectName)
+                    .relatedUsers(new ArrayList<>())
                     .build());
 
-            if (task.getParent() != null) {
-                parentMap.put(task.getId(), task.getParent().getId());
-            }
-
-            if (role != null) {
-                if (role == 0) dto.setApprover(nameToUse);
-                else if (role == 1) dto.setAssignee(nameToUse);
-            }
+            dto.getRelatedUsers().add(TaskDTO.UserRelatedDTO.builder()
+                    .username(username)
+                    .fullName(nameToUse)
+                    .role(role)
+                    .roleName(getRoleName(role))
+                    .build());
         }
 
-        List<TaskDTO.TaskListDTO> roots = new ArrayList<>();
-        for (TaskDTO.TaskListDTO dto : dtoMap.values()) {
-            Integer parentId = parentMap.get(dto.getId());
-            if (parentId != null) {
-                TaskDTO.TaskListDTO parentDto = dtoMap.get(parentId);
-                if (parentDto != null) parentDto.getSubTasks().add(dto);
-            } else {
-                roots.add(dto);
-            }
-        }
-
-        roots.sort(Comparator.comparing(TaskDTO.TaskListDTO::getHeading, Comparator.nullsLast(Comparator.naturalOrder())));
-
-        return PaginatedResponse.<TaskDTO.TaskListDTO>builder()
-                .data(roots)
+        return PaginatedResponse.<TaskDTO.TaskListByUserDTO>builder()
+                .data(new ArrayList<>(dtoMap.values()))
                 .currentPage(pageData.getNumber())
                 .pageSize(pageData.getSize())
                 .totalItems(pageData.getTotalElements())
@@ -125,7 +194,7 @@ public class TaskServiceImpl implements TaskService {
 
     @Transactional
     @Override
-    public TaskDTO.TaskListDTO createTask(TaskDTO.CreateTaskRequest request) {
+    public TaskDTO.TaskDetailDTO createTask(TaskDTO.CreateTaskRequest request) {
         ProjectEntity project = projectRepository.findById(request.projectId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự ám: " + request.projectId()));
 
@@ -162,13 +231,13 @@ public class TaskServiceImpl implements TaskService {
                 .build();
 
         // Save TaskEntity
-        task = taskRepository.save(task);
+        TaskEntity savedTask = taskRepository.save(task);
         // Thêm các UserTask liên quan
         addUserTaskIfPresent(request.assignerId(), task, UserTaskEnum.ASSIGNER);
         addUserTaskIfPresent(request.assigneeId(), task, UserTaskEnum.ASSIGNEE);
         addUserTaskIfPresent(request.approverId(), task, UserTaskEnum.APPROVER);
         addUserTasks(request.observerIds(), task, UserTaskEnum.OBSERVER);
-        return mapToTaskListDTO(task, approver, assignee);
+        return getTaskDetail(savedTask.getId());
     }
 
     @Transactional
@@ -177,9 +246,9 @@ public class TaskServiceImpl implements TaskService {
         TaskEntity task = taskRepository.findById(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + id));
 
-        ObjectNode snap = CommonUtils.toTaskSnapshot(task);
-        ArrayNode newHistory = CommonUtils.appendHistory(task.getHistory(), snap);
-        task.setHistory(newHistory);
+        ObjectNode taskSnapshot = CommonUtils.toTaskSnapshot(task);
+        List<UserTaskEntity> oldUserTasks = userTaskRepository.findByTasks_Id(task.getId());
+        ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
 
         if (request.heading() != null) task.setHeading(request.heading());
         if (request.title() != null) task.setTitle(request.title());
@@ -194,13 +263,35 @@ public class TaskServiceImpl implements TaskService {
 
         taskRepository.save(task);
 
-        userTaskRepository.deleteAll(userTaskRepository.findByTasks_Id(task.getId()));
-
+        ObjectNode newTaskFieldsSnap = CommonUtils.toTaskSnapshot(task);
+        if (!taskSnapshot.equals(newTaskFieldsSnap)) {
+            // Chỉ lấy các trường của snapshot cũ để ghi lại, không lấy các trường mới
+            ObjectNode historyEntry = CommonUtils.MAPPER.createObjectNode();
+            historyEntry.put("action", "Cập nhật thông tin công việc");
+            historyEntry.put("actor", CommonUtils.getCurrentUserName());
+            historyEntry.put("timestamp", LocalDateTime.now().toString());
+            historyEntry.set("details", taskSnapshot); // Lưu lại trạng thái cũ
+            task.setHistory(CommonUtils.appendHistory(task.getHistory(), historyEntry));
+        }
+        userTaskRepository.deleteAll(oldUserTasks);
         addUserTaskIfPresent(request.assignerId(), task, UserTaskEnum.ASSIGNER);
         addUserTaskIfPresent(request.assigneeId(), task, UserTaskEnum.ASSIGNEE);
         addUserTaskIfPresent(request.approverId(), task, UserTaskEnum.APPROVER);
         addUserTasks(request.observerIds(), task, UserTaskEnum.OBSERVER);
-        addUserTasks(request.observerIds(), task, UserTaskEnum.OBSERVER);
+        userTaskRepository.flush();
+        List<UserTaskEntity> newUserTasks = userTaskRepository.findByTasks_Id(task.getId());
+        ObjectNode newAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(newUserTasks);
+        if (!oldAssignmentsSnap.equals(newAssignmentsSnap)) {
+            ObjectNode historyEntry = CommonUtils.MAPPER.createObjectNode();
+            historyEntry.put("action", "Cập nhật phân công người dùng");
+            historyEntry.put("actor", CommonUtils.getCurrentUserName());
+            historyEntry.put("timestamp", LocalDateTime.now().toString());
+            historyEntry.set("from", oldAssignmentsSnap);
+            historyEntry.set("to", newAssignmentsSnap);
+            task.setHistory(CommonUtils.appendHistory(task.getHistory(), historyEntry));
+        }
+        // Lưu lại task với history đã được cập nhật
+        taskRepository.save(task);
     }
 
     @Override
@@ -217,7 +308,114 @@ public class TaskServiceImpl implements TaskService {
         taskRepository.save(task);
     }
 
+    // Ghi log thay đổi phân công người dùng
+    @Override
+    @Transactional
+    public void assignUserToTask(TaskDTO.AssignUserToTaskRequest request) {
+        TaskEntity task = taskRepository.findById(request.taskId())
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + request.taskId()));
+
+        UserEntity user = userRepository.findById(request.userId())
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng: " + request.userId()));
+
+        // Chụp snapshot trạng thái phân công CŨ
+        List<UserTaskEntity> oldUserTasks = userTaskRepository.findByTasks_Id(task.getId());
+        ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
+
+        // Tìm xem user đã được gán vào task này với vai trò nào chưa
+        Optional<UserTaskEntity> existingAssignment = oldUserTasks.stream()
+                .filter(ut -> ut.getUsers().getId().equals(request.userId()))
+                .findFirst();
+
+        if (existingAssignment.isPresent()) {
+            // Nếu đã có, chỉ cập nhật lại vai trò
+            UserTaskEntity assignmentToUpdate = existingAssignment.get();
+            assignmentToUpdate.setRole(request.role());
+            userTaskRepository.save(assignmentToUpdate);
+        } else {
+            // Nếu chưa có, tạo mới
+            UserTaskEntity newAssignment = new UserTaskEntity(null, user, task, request.role());
+            userTaskRepository.save(newAssignment);
+        }
+        userTaskRepository.flush(); // Đảm bảo thay đổi được ghi vào DB
+        // Chụp snapshot trạng thái phân công MỚI và ghi log nếu có thay đổi
+        logUserAssignmentChange(task, oldAssignmentsSnap);
+    }
+
+    // Ghi log xóa phân công người dùng
+    @Override
+    @Transactional
+    public void removeUserFromTask(Integer taskId, Integer userId) {
+        TaskEntity task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + taskId));
+
+        // Chụp snapshot trạng thái phân công CŨ
+        List<UserTaskEntity> oldUserTasks = userTaskRepository.findByTasks_Id(task.getId());
+        ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
+
+        // Tìm và xóa bản ghi UserTask tương ứng
+        UserTaskEntity assignmentToRemove = oldUserTasks.stream()
+                .filter(ut -> ut.getUsers().getId().equals(userId))
+                .findFirst()
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Người dùng không được gán cho công việc này."));
+
+        userTaskRepository.delete(assignmentToRemove);
+        userTaskRepository.flush();
+
+        // Chụp snapshot trạng thái phân công MỚI và ghi log nếu có thay đổi
+        logUserAssignmentChange(task, oldAssignmentsSnap);
+    }
     // ============= PRIVATE HELPER METHODS =============
+    private List<TaskDTO.TaskListByProjectDTO> convertTasksToDtoList(List<TaskEntity> tasks) {
+        if (tasks.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<Integer> taskIds = tasks.stream().map(TaskEntity::getId).collect(Collectors.toList());
+        List<UserTaskEntity> userTasks = userTaskRepository.findByTasks_IdIn(taskIds);
+
+        Map<Integer, List<UserTaskEntity>> userTasksByTaskId = userTasks.stream()
+                .collect(Collectors.groupingBy(ut -> ut.getTasks().getId()));
+
+        return tasks.stream().map(task -> {
+            List<TaskDTO.UserRelatedDTO> relatedUsers = userTasksByTaskId
+                    .getOrDefault(task.getId(), Collections.emptyList())
+                    .stream()
+                    .map(ut -> {
+                        UserEntity user = ut.getUsers();
+                        UserInfoEntity userInfo = user.getUserInfo();
+                        String fullName = ((userInfo.getFirstName() != null ? userInfo.getFirstName() : "") + " " + (userInfo.getLastName() != null ? userInfo.getLastName() : "")).trim();
+                        String nameToUse = !fullName.isBlank() ? fullName : user.getUsername();
+
+                        return TaskDTO.UserRelatedDTO.builder()
+                                .username(user.getUsername())
+                                .fullName(nameToUse)
+                                .role(ut.getRole())
+                                .roleName(getRoleName(ut.getRole()))
+                                .build();
+                    })
+                    .collect(Collectors.toList());
+
+            return TaskDTO.TaskListByProjectDTO.builder()
+                    .id(task.getId())
+                    .heading(task.getHeading())
+                    .title(task.getTitle())
+                    .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
+                    .note(task.getNote())
+                    .deadline(task.getDeadline())
+                    .position(task.getPosition())
+                    .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
+                    .createdAt(task.getCreatedAt())
+                    .createdBy(task.getCreatedBy())
+                    .updatedAt(task.getUpdatedAt())
+                    .updatedBy(task.getUpdatedBy())
+                    .version(task.getVersion())
+                    .projectName(task.getProjects().getName())
+                    .relatedUsers(relatedUsers)
+                    .build();
+        }).collect(Collectors.toList());
+    }
+
     private TaskDTO.TaskListDTO mapToTaskListDTO(TaskEntity task, UserEntity approver, UserEntity assignee) {
         return TaskDTO.TaskListDTO.builder()
                 .id(task.getId())
@@ -262,5 +460,30 @@ public class TaskServiceImpl implements TaskService {
         }
     }
 
+    private String getRoleName(Integer role) {
+        if (role == null) return null;
+        return Arrays.stream(UserTaskEnum.values())
+                .filter(e -> e.getCode().equals(role))
+                .map(Enum::name)
+                .findFirst()
+                .orElse(null);
+    }
+
+    // Ghi lại log vào phân công lịch sử task
+    private void logUserAssignmentChange(TaskEntity task, ObjectNode oldAssignmentsSnap) {
+        List<UserTaskEntity> newUserTasks = userTaskRepository.findByTasks_Id(task.getId());
+        ObjectNode newAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(newUserTasks);
+
+        if (!oldAssignmentsSnap.equals(newAssignmentsSnap)) {
+            ObjectNode historyEntry = CommonUtils.MAPPER.createObjectNode();
+            historyEntry.put("action", "Cập nhật phân công người dùng");
+            historyEntry.put("actor", CommonUtils.getCurrentUserName());
+            historyEntry.put("timestamp", LocalDateTime.now().toString());
+            historyEntry.set("from", oldAssignmentsSnap);
+            historyEntry.set("to", newAssignmentsSnap);
+            task.setHistory(CommonUtils.appendHistory(task.getHistory(), historyEntry));
+            taskRepository.save(task); // Lưu lại task với history mới
+        }
+    }
 
 }

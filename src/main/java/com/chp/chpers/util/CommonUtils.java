@@ -1,5 +1,6 @@
 package com.chp.chpers.util;
 
+import com.chp.chpers.common.constant.UserTaskEnum;
 import com.chp.chpers.config.security.user.UserDetailsImpl;
 import com.chp.chpers.entity.*;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -11,6 +12,8 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
 
 public class CommonUtils {
 
@@ -289,31 +292,72 @@ public class CommonUtils {
         return node;
     }
 
-    /**
-     * Tạo snapshot JSON của ProjectEntity (các field liên quan đến dự án)
-     */
-    public static ObjectNode toProjectSnapshot(ProjectEntity p) {
-        ObjectNode node = MAPPER.createObjectNode();
+    // Chuyển đổi danh sách UserTaskEntity thành ObjectNode chứa thông tin người thực hiện, người giao, người duyệt và người quan sát
+    public static ObjectNode toUserAssignmentsSnapshot(List<UserTaskEntity> userTasks) {
+        ObjectNode assignmentsNode = MAPPER.createObjectNode();
+        if (userTasks == null || userTasks.isEmpty()) {
+            return assignmentsNode;
+        }
 
-        node.put("name", p.getName());
-        node.put("code", p.getCode());
-        node.put("description", p.getDescription());
-        node.put("type", p.getType());
-        node.put("fundingSource", p.getFundingSource());
-        node.put("investorName", p.getInvestorName());
-        node.put("departmentsId", p.getDepartments() != null ? p.getDepartments().getId() : null);
-        node.put("companiesId", p.getCompanies() != null ? p.getCompanies().getId() : null);
-        node.put("linkFolder", p.getLinkFolder());
-        node.put("estimatedStartDate", p.getEstimatedStartDate() != null ? p.getEstimatedStartDate().toString() : null);
-        node.put("startDate", p.getStartDate() != null ? p.getStartDate().toString() : null);
-        node.put("estimatedEndDate", p.getEstimatedEndDate() != null ? p.getEstimatedEndDate().toString() : null);
-        node.put("endDate", p.getEndDate() != null ? p.getEndDate().toString() : null);
-        node.put("warrantyEndDate", p.getWarrantyEndDate() != null ? p.getWarrantyEndDate().toString() : null);
-        node.put("updatedAt", LocalDateTime.now().toString());
-        node.put("updatedBy", getCurrentUserName());
-        node.put("version", p.getVersion());
+        // Helper để lấy tên user, tránh lặp code
+        java.util.function.Function<UserTaskEntity, String> getUserName = ut ->
+                ut.getUsers() != null ? ut.getUsers().getUsername() : "N/A";
 
-        return node;
+        // Gán người thực hiện (Assignee)
+        userTasks.stream()
+                .filter(ut -> UserTaskEnum.ASSIGNEE.getCode().equals(ut.getRole()))
+                .findFirst()
+                .ifPresent(ut -> assignmentsNode.put("assignee", getUserName.apply(ut)));
+
+        // Gán người giao (Assigner)
+        userTasks.stream()
+                .filter(ut -> UserTaskEnum.ASSIGNER.getCode().equals(ut.getRole()))
+                .findFirst()
+                .ifPresent(ut -> assignmentsNode.put("assigner", getUserName.apply(ut)));
+
+        // Gán người duyệt (Approver)
+        userTasks.stream()
+                .filter(ut -> UserTaskEnum.APPROVER.getCode().equals(ut.getRole()))
+                .findFirst()
+                .ifPresent(ut -> assignmentsNode.put("approver", getUserName.apply(ut)));
+
+        // Gán người quan sát (Observers)
+        List<String> observerNames = userTasks.stream()
+                .filter(ut -> UserTaskEnum.OBSERVER.getCode().equals(ut.getRole()))
+                .map(getUserName)
+                .collect(Collectors.toList());
+
+        if (!observerNames.isEmpty()) {
+            assignmentsNode.putPOJO("observers", observerNames);
+        }
+
+        return assignmentsNode;
     }
+        /**
+         * Tạo snapshot JSON của ProjectEntity (các field liên quan đến dự án)
+         */
+        public static ObjectNode toProjectSnapshot (ProjectEntity p){
+            ObjectNode node = MAPPER.createObjectNode();
+
+            node.put("name", p.getName());
+            node.put("code", p.getCode());
+            node.put("description", p.getDescription());
+            node.put("type", p.getType());
+            node.put("fundingSource", p.getFundingSource());
+            node.put("investorName", p.getInvestorName());
+            node.put("departmentsId", p.getDepartments() != null ? p.getDepartments().getId() : null);
+            node.put("companiesId", p.getCompanies() != null ? p.getCompanies().getId() : null);
+            node.put("linkFolder", p.getLinkFolder());
+            node.put("estimatedStartDate", p.getEstimatedStartDate() != null ? p.getEstimatedStartDate().toString() : null);
+            node.put("startDate", p.getStartDate() != null ? p.getStartDate().toString() : null);
+            node.put("estimatedEndDate", p.getEstimatedEndDate() != null ? p.getEstimatedEndDate().toString() : null);
+            node.put("endDate", p.getEndDate() != null ? p.getEndDate().toString() : null);
+            node.put("warrantyEndDate", p.getWarrantyEndDate() != null ? p.getWarrantyEndDate().toString() : null);
+            node.put("updatedAt", LocalDateTime.now().toString());
+            node.put("updatedBy", getCurrentUserName());
+            node.put("version", p.getVersion());
+
+            return node;
+        }
 
 }

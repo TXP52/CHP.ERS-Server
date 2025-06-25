@@ -65,4 +65,9 @@ public interface AuditService {
     JsonNode getProjectHistory(Integer projectId);
     // --- END ADDED METHODS ---
 
+    /**
+     * Lấy lịch sử thay đổi của Task (history JSON)
+     */
+    JsonNode getTaskHistory(Integer taskId);
+
 }

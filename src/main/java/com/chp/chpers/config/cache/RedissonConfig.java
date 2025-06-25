@@ -1,4 +1,4 @@
-package com.chp.chpers.config;
+package com.chp.chpers.config.cache;
 
 import org.redisson.Redisson;
 import org.redisson.api.RedissonClient;
