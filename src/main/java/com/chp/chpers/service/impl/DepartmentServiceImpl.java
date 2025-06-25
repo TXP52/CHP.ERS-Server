@@ -1,6 +1,7 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.event.UserContextChangedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.config.approval.RequiresApproval;
@@ -16,6 +17,7 @@ import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +32,7 @@ public class DepartmentServiceImpl implements DepartmentService {
 
     private final DepartmentRepository deptRepo;
     private final UserRepository userRepo;
+    private final ApplicationEventPublisher eventPublisher;
 
 
     @RequiresApproval(
@@ -206,7 +209,10 @@ public class DepartmentServiceImpl implements DepartmentService {
         }
 
         if (!usersToUpdate.isEmpty()) {
-            userRepo.saveAll(usersToUpdate); // Batch save
+            userRepo.saveAll(usersToUpdate);
+            userIds.forEach(userId ->
+                    eventPublisher.publishEvent(new UserContextChangedEvent(this, userId))
+            );
         }
     }
 
