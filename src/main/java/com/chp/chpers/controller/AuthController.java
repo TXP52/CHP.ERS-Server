@@ -6,6 +6,7 @@ import com.chp.chpers.service.AuthService;
 import com.chp.chpers.service.EmailService;
 import com.chp.chpers.service.EmailTemplateService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
+@Tag(name = "Authentication", description = "API Xác thực và Đăng nhập")
 @RequestMapping("auth")
 public class AuthController {
 

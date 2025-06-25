@@ -10,6 +10,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -48,6 +49,8 @@ public class UserContextCacheService {
     }
 
     private UserContextDTO buildUserContextFromDB(Integer userId) {
+        final LocalDate today = LocalDate.now();
+
         UserEntity user = userRepo.findById(userId).orElse(null);
         if (user == null) {
             return null; // Hoặc ném Exception tùy logic
@@ -58,12 +61,18 @@ public class UserContextCacheService {
 
         // Lấy các công ty từ hợp đồng
         Set<Integer> companyIds = contractRepo.findByUser_IdAndIsDeletedFalse(userId).stream()
+                .filter(contract -> {
+                    // Hợp đồng phải có ngày bắt đầu và ngày đó phải là hôm nay hoặc trong quá khứ
+                    boolean hasStarted = contract.getEffectiveDate() != null && !contract.getEffectiveDate().isAfter(today);
+                    // Hợp đồng hoặc không có ngày hết hạn (vô thời hạn), hoặc ngày hết hạn là hôm nay hoặc trong tương lai
+                    boolean notExpired = contract.getExpiryDate() == null || !contract.getExpiryDate().isBefore(today);
+                    return hasStarted && notExpired;
+                })
                 .map(contract -> contract.getCompany().getId())
                 .collect(Collectors.toSet());
 
         // Lấy các dự án từ ProjectPermission
-        Set<Integer> projectIds = projectPermissionRepo.findAll().stream()
-                .filter(p -> p.getUsers().getId().equals(userId) && !Boolean.TRUE.equals(p.getIsDeleted()))
+        Set<Integer> projectIds = projectPermissionRepo.findByUsers_IdAndIsDeletedFalse(userId).stream()
                 .map(p -> p.getProjects().getId())
                 .collect(Collectors.toSet());
 

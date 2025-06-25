@@ -2,6 +2,7 @@ package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.OpEnum;
+import com.chp.chpers.common.event.RolePermissionsChangedEvent;
 import com.chp.chpers.common.event.UserContextChangedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
@@ -50,6 +51,7 @@ public class AuthzServiceImpl implements AuthzService {
     private final UserRoleLogRepository        userRoleLogRepo;
     private final RolePermissionLogRepository  rolePermLogRepo;
     private final ApplicationEventPublisher eventPublisher;
+
 
 
 
@@ -230,10 +232,8 @@ public class AuthzServiceImpl implements AuthzService {
 
         role.getPermissions().add(perm);
         roleRepo.save(role);
-        Set<UserEntity> affectedUsers = role.getUsers();
-        if (affectedUsers != null && !affectedUsers.isEmpty()) {
-            affectedUsers.forEach(user -> permCache.clearPermissionsForUser(user.getId()));
-        }
+        eventPublisher.publishEvent(new RolePermissionsChangedEvent(this, role.getId()));
+
 
     }
 
@@ -410,11 +410,8 @@ public class AuthzServiceImpl implements AuthzService {
 
         permission.getRoles().remove(role);
         roleRepo.save(role);
+        eventPublisher.publishEvent(new RolePermissionsChangedEvent(this, role.getId()));
 
-        log.info("Đã thu hồi quyền {}:{} khỏi role {}",
-                permission.getResource().getCode(),
-                permission.getOperation(),
-                role.getName());
     }
 
 
