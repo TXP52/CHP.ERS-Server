@@ -1,8 +1,8 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
-import com.chp.chpers.common.event.ApprovalExecutedEvent;
-import com.chp.chpers.common.event.UserContextChangedEvent;
+import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
+import com.chp.chpers.common.event.cache.UserContextChangedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.config.approval.ApprovalContext;

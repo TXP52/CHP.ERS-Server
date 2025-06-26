@@ -2,6 +2,7 @@ package com.chp.chpers.config.approval;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.OpEnum;
+import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.entity.ApprovalRequestEntity;
@@ -16,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
+import org.springframework.context.ApplicationEventPublisher; // <<< THÊM IMPORT
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +36,7 @@ public class ApprovalAspect {
     private final ApprovalRequestRepository approvalRepo;
     private final PermissionRepository permissionRepo;
     private final ObjectMapper objectMapper;
+    private final ApplicationEventPublisher eventPublisher; // <<< THÊM DEPENDENCY
 
     @Around("@annotation(requiresApproval)")
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -56,9 +59,9 @@ public class ApprovalAspect {
         String description = resolveDescriptionTemplate(requiresApproval.descriptionTemplate(), payloadDto);
 
         ApprovalRequestEntity request = ApprovalRequestEntity.builder()
-                .requestType(requiresApproval.resourceCode()) // Dùng resourceCode làm requestType
+                .requestType(requiresApproval.resourceCode())
                 .description(description)
-                .status(0) // PENDING
+                .status(0)
                 .payload(objectMapper.convertValue(payloadDto, JsonNode.class))
                 .payloadClassName(payloadDto.getClass().getName())
                 .requesterId(CommonUtils.getCurrentUserId())
@@ -69,12 +72,16 @@ public class ApprovalAspect {
                 .history(objectMapper.createArrayNode())
                 .build();
 
-        approvalRepo.save(request);
+        ApprovalRequestEntity savedRequest = approvalRepo.save(request);
+
+
+        eventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
+        log.info("Published ApprovalRequestCreatedEvent for request ID: {}", savedRequest.getId());
 
         log.info("Approval request for resource '{}' created with ID {}. Assigned to roles: {}",
-                request.getRequestType(), request.getId(), approverRoles.stream().map(RoleEntity::getName).toList());
+                savedRequest.getRequestType(), savedRequest.getId(), approverRoles.stream().map(RoleEntity::getName).toList());
 
-        throw new ApprovalPendingException(request.getId());
+        throw new ApprovalPendingException(savedRequest.getId());
     }
 
     private String resolveDescriptionTemplate(String template, Object dto) {
