@@ -7,16 +7,12 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import java.util.Optional;
 import java.util.Set;
 
 public interface ApprovalRequestRepository extends JpaRepository<ApprovalRequestEntity, Long>, JpaSpecificationExecutor<ApprovalRequestEntity> {
 
-    /**
-     * Tìm các yêu cầu đang chờ xử lý mà người dùng có quyền duyệt.
-     * Một người dùng có quyền duyệt nếu:
-     * 1. Họ được gán trực tiếp qua assigneeId.
-     * 2. Họ có một trong các vai trò (Role) được gán cho yêu cầu đó.
-     */
+    // ... (phương thức findPendingRequestsForUser giữ nguyên) ...
     @Query("""
         SELECT DISTINCT ar FROM ApprovalRequestEntity ar
         LEFT JOIN ar.assigneeRoles role
@@ -28,5 +24,14 @@ public interface ApprovalRequestRepository extends JpaRepository<ApprovalRequest
             @Param("status") Integer status,
             Pageable pageable
     );
-    // ------------------------------------
+
+
+    // <<< SỬA LẠI PHƯƠNG THỨC NÀY >>>
+    @Query("""
+        SELECT ar FROM ApprovalRequestEntity ar 
+        LEFT JOIN FETCH ar.assigneeRoles roles
+        LEFT JOIN FETCH roles.users
+        WHERE ar.id = :id
+    """)
+    Optional<ApprovalRequestEntity> findByIdWithAssigneeRoles(@Param("id") Long id);
 }

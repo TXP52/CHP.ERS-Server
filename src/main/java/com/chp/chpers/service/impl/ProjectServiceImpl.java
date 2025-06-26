@@ -1,11 +1,10 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
-import com.chp.chpers.common.event.ApprovalExecutedEvent;
+import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.approval.ApprovalContext;
-import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.ProjectDTO;
 import com.chp.chpers.dto.UsersDTO;
@@ -35,7 +34,6 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;

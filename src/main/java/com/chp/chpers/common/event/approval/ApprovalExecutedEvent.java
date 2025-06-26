@@ -1,4 +1,4 @@
-package com.chp.chpers.common.event;
+package com.chp.chpers.common.event.approval;
 
 import com.chp.chpers.entity.ApprovalRequestEntity;
 import lombok.Getter;

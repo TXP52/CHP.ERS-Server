@@ -1,8 +1,7 @@
 package com.chp.chpers.common.listener;
 
-import com.chp.chpers.common.event.RolePermissionsChangedEvent;
+import com.chp.chpers.common.event.cache.RolePermissionsChangedEvent;
 import com.chp.chpers.config.cache.PermissionCacheService;
-import com.chp.chpers.entity.RoleEntity;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.RoleRepository;
 import lombok.RequiredArgsConstructor;
