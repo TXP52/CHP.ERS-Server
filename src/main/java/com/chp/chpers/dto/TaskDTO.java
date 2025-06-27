@@ -29,7 +29,7 @@ public class TaskDTO {
         private LocalDateTime updatedAt;
         private String updatedBy;
         private Integer version;
-        private Integer position;
+        private Double position;
         private String projectName;
         private Boolean isDeleted;
         private List<UserRelatedDTO> relatedUsers;
@@ -54,7 +54,7 @@ public class TaskDTO {
         private String requestStatus;
         private String description;
         private Boolean isDeleted;
-        private Integer position;
+        private Double position;
         private LocalDateTime createdAt;
         private String createdBy;
         private LocalDateTime updatedAt;
@@ -140,7 +140,8 @@ public class TaskDTO {
             Integer assignerId,
             Integer approverId,
             List<Integer> observerIds,
-            String description
+            String description,
+            Double position
     ) {}
 
     // =========== Update Task Request ===========
