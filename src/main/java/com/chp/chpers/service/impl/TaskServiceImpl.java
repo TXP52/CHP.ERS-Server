@@ -366,6 +366,38 @@ public class TaskServiceImpl implements TaskService {
         // Chụp snapshot trạng thái phân công MỚI và ghi log nếu có thay đổi
         logUserAssignmentChange(task, oldAssignmentsSnap);
     }
+
+    // Phục hồi task đã xóa
+    @Transactional
+    @Override
+    public void restoreTask(Integer id) {
+        TaskEntity taskToRestore = taskRepository.findById(id)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy task ID " + id));
+
+        if (!Boolean.TRUE.equals(taskToRestore.getIsDeleted())) {
+            throw new APIException(ErrorEnum.INVALID_REQUEST, "Task này không ở trạng thái đã xóa.");
+        }
+
+        taskToRestore.setIsDeleted(false);
+        taskToRestore.setUpdatedAt(LocalDateTime.now());
+        taskToRestore.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+        // Coi như một task mới được thêm vào cuối danh sách
+        Optional<TaskEntity> lastTask;
+        Integer parentId = (taskToRestore.getParent() != null) ? taskToRestore.getParent().getId() : null;
+        Integer projectId = taskToRestore.getProjects().getId();
+
+        if (parentId != null) {
+            lastTask = taskRepository.findTopByParentIdAndIsDeletedFalseOrderByPositionDesc(parentId);
+        } else {
+            lastTask = taskRepository.findTopByProjectsIdAndParentIsNullAndIsDeletedFalseOrderByPositionDesc(projectId);
+        }
+
+        double newPosition = lastTask.map(task -> task.getPosition() + 1.0).orElse(1.0);
+        taskToRestore.setPosition(newPosition);
+        taskRepository.save(taskToRestore);
+    }
+
     // ============= PRIVATE HELPER METHODS =============
     private List<TaskDTO.TaskListByProjectDTO> convertTasksToDtoList(List<TaskEntity> tasks) {
         if (tasks.isEmpty()) {
