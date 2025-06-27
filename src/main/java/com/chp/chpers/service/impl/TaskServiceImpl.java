@@ -411,37 +411,10 @@ public class TaskServiceImpl implements TaskService {
                     .updatedBy(task.getUpdatedBy())
                     .version(task.getVersion())
                     .projectName(task.getProjects().getName())
+                    .isDeleted(task.getIsDeleted())
                     .relatedUsers(relatedUsers)
                     .build();
         }).collect(Collectors.toList());
-    }
-
-    private TaskDTO.TaskListDTO mapToTaskListDTO(TaskEntity task, UserEntity approver, UserEntity assignee) {
-        return TaskDTO.TaskListDTO.builder()
-                .id(task.getId())
-                .title(task.getTitle())
-                .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
-                .note(task.getNote())
-                .deadline(task.getDeadline())
-                .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
-                .createdAt(task.getCreatedAt())
-                .createdBy(task.getCreatedBy())
-                .updatedAt(task.getUpdatedAt())
-                .updatedBy(task.getUpdatedBy())
-                .version(task.getVersion())
-                .approver(getUserDisplayName(approver))
-                .assignee(getUserDisplayName(assignee))
-                .build();
-    }
-
-    private String getUserDisplayName(UserEntity user) {
-        if (user == null) return null;
-        UserInfoEntity info = user.getUserInfo();
-        if (info != null) {
-            String fullName = ((info.getFirstName() != null ? info.getFirstName() : "") + " " + (info.getLastName() != null ? info.getLastName() : "")).trim();
-            if (!fullName.isBlank()) return fullName;
-        }
-        return user.getUsername();
     }
 
     private void addUserTaskIfPresent(Integer userId, TaskEntity task, UserTaskEnum userTaskEnum) {

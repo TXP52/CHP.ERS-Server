@@ -31,28 +31,8 @@ public class TaskDTO {
         private Integer version;
         private Integer position;
         private String projectName;
+        private Boolean isDeleted;
         private List<UserRelatedDTO> relatedUsers;
-    }
-    @Setter @Getter
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @Builder
-    public static class TaskListDTO{
-            Integer id;
-            String title;
-            String status;
-            String note;
-            Integer heading;
-            LocalDate deadline;
-            String requestStatus;
-            LocalDateTime createdAt;
-            String createdBy;
-            LocalDateTime updatedAt;
-            String updatedBy;
-            Integer version;
-            String approver;
-            String assignee;
-            List<TaskListDTO> subTasks;
     }
 
     // DTO chi tiết công việc
