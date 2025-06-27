@@ -139,4 +139,17 @@ public class ProjectController {
         resp.setMessage("Khôi phục dự án thành công");
         return ResponseEntity.ok(resp);
     }
+
+    /*---------- 10. Gán nhân viên vào dự án ----------*/
+    @PostMapping("/{projectId}/assign-employee")
+    @Operation(summary = "Gán nhân viên vào dự án")
+    public ResponseEntity<APIResponse<Void>> assignEmployeeToProject(
+            @PathVariable Integer projectId,
+            @Valid @RequestBody ProjectDTO.AssignEmployeeRequest req) {
+        projectService.assignEmployeeToProject(projectId, req);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Gán nhân viên vào dự án thành công");
+        return ResponseEntity.ok(resp);
+    }
 }
