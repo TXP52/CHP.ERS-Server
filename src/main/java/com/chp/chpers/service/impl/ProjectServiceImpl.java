@@ -862,5 +862,44 @@ public class ProjectServiceImpl implements ProjectService {
         }
     }
 
+    @Transactional
+    @Override
+    public void assignEmployeeToProject(Integer projectId, ProjectDTO.AssignEmployeeRequest req) {
+        // 1. Find the project, ensure it's not deleted
+        ProjectEntity project = projectRepo.findByIdAndIsDeletedFalse(projectId);
+        if (project == null) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + projectId);
+        }
 
+        // 2. Find the user
+        UserEntity user = userRepo.findById(req.userId())
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID: " + req.userId()));
+
+        // 3. Check for existing permission. A dedicated repository method would be more efficient.
+        var permissionOpt = projectPermissionRepo.findAll().stream()
+                .filter(p -> p.getProjects().getId().equals(projectId) && p.getUsers().getId().equals(req.userId()))
+                .findFirst();
+
+        if (permissionOpt.isPresent()) {
+            // 4a. Update existing permission
+            ProjectPermissionEntity existingPermission = permissionOpt.get();
+            existingPermission.setRole(req.role());
+            existingPermission.setDescription(req.description());
+            existingPermission.setIsDeleted(false); // Reactivate if it was deleted
+            existingPermission.setUpdatedAt(java.time.Instant.now());
+            existingPermission.setUpdatedBy(CommonUtils.getCurrentUserName());
+            projectPermissionRepo.save(existingPermission);
+        } else {
+            // 4b. Create new permission
+            ProjectPermissionEntity newPermission = new ProjectPermissionEntity();
+            newPermission.setProjects(project);
+            newPermission.setUsers(user);
+            newPermission.setRole(req.role());
+            newPermission.setDescription(req.description());
+            newPermission.setIsDeleted(false);
+            newPermission.setCreatedAt(java.time.Instant.now());
+            newPermission.setCreatedBy(CommonUtils.getCurrentUserName());
+            projectPermissionRepo.save(newPermission);
+        }
+    }
 }

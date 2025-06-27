@@ -107,4 +107,15 @@ public class ProjectDTO {
     public record ProjectListResponse(
             List<ProjectDTO.ProjectListItem> projects
     ) {}
+
+    /*---------- Assign Employee Request ----------*/
+    public record AssignEmployeeRequest(
+            @NotNull(message = "User ID không được để trống")
+            Integer userId,
+
+            @NotBlank(message = "Vai trò không được để trống")
+            String role,
+
+            String description
+    ) {}
 }
