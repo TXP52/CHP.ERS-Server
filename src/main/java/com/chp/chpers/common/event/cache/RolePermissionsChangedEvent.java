@@ -1,4 +1,4 @@
-package com.chp.chpers.common.event;
+package com.chp.chpers.common.event.cache;
 
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;

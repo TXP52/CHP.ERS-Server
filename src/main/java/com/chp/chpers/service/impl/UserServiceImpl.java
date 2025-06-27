@@ -446,18 +446,27 @@ public class UserServiceImpl implements UserService {
 
             // --- Lọc theo Kinh nghiệm làm việc ---
 
-            // <<< THAY ĐỔI: Sửa lỗi logic tính số năm kinh nghiệm
-            if (criteria.minYearsOfExperience() != null && criteria.minYearsOfExperience() > 0) {
+            if (criteria.minYearsOfExperience() != null || criteria.maxYearsOfExperience() != null) {
                 Subquery<Integer> expSubquery = query.subquery(Integer.class);
                 Root<CertificateEntity> expRoot = expSubquery.from(CertificateEntity.class);
-                LocalDate pastDate = LocalDate.now().minusYears(criteria.minYearsOfExperience());
 
-                expSubquery.select(expRoot.get("user").get("id"))
-                        .where(
-                                cb.equal(expRoot.get("user").get("id"), root.get("id")),
-                                cb.equal(expRoot.get("certificateType"), CertificateTypeEnum.BACHELORS),
-                                cb.lessThanOrEqualTo(expRoot.get("issueDate"), pastDate) // Kiểm tra trực tiếp tại đây
-                        );
+                List<Predicate> expPredicates = new ArrayList<>();
+                expPredicates.add(cb.equal(expRoot.get("user").get("id"), root.get("id")));
+                expPredicates.add(cb.equal(expRoot.get("certificateType"), CertificateTypeEnum.BACHELORS));
+
+                // Nếu có kinh nghiệm tối thiểu
+                if (criteria.minYearsOfExperience() != null) {
+                    LocalDate minIssueDate = LocalDate.now().minusYears(criteria.minYearsOfExperience());
+                    expPredicates.add(cb.lessThanOrEqualTo(expRoot.get("issueDate"), minIssueDate));
+                }
+
+                // Nếu có kinh nghiệm tối đa
+                if (criteria.maxYearsOfExperience() != null) {
+                    LocalDate maxIssueDate = LocalDate.now().minusYears(criteria.maxYearsOfExperience());
+                    expPredicates.add(cb.greaterThanOrEqualTo(expRoot.get("issueDate"), maxIssueDate));
+                }
+
+                expSubquery.select(expRoot.get("user").get("id")).where(cb.and(expPredicates.toArray(new Predicate[0])));
                 predicates.add(cb.exists(expSubquery));
             }
 

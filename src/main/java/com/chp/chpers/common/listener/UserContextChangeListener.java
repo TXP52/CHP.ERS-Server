@@ -1,5 +1,5 @@
 package com.chp.chpers.common.listener;
-import com.chp.chpers.common.event.UserContextChangedEvent;
+import com.chp.chpers.common.event.cache.UserContextChangedEvent;
 import com.chp.chpers.config.cache.UserContextCacheService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
