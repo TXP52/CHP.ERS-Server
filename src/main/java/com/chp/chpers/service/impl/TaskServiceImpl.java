@@ -203,16 +203,16 @@ public class TaskServiceImpl implements TaskService {
             parent = taskRepository.findById(request.parentId())
                     .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Parent TaskId: " + request.parentId()));
         }
-        UserEntity approver = null;
-        if (request.approverId() != null) {
-            approver = userRepository.findById(request.approverId())
-                    .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy ApproverId: " + request.approverId()));
+        // Tính toán vị trí (position) cho task mới
+        Optional<TaskEntity> lastTask;
+        if (parent != null) {
+            // Tìm task con cuối cùng của parent
+            lastTask = taskRepository.findTopByParentIdAndIsDeletedFalseOrderByPositionDesc(request.parentId());
+        } else {
+            // Tìm task gốc cuối cùng của project
+            lastTask = taskRepository.findTopByProjectsIdAndParentIsNullAndIsDeletedFalseOrderByPositionDesc(request.projectId());
         }
-        UserEntity assignee = null;
-        if(request.assigneeId() != null) {
-            assignee = userRepository.findById(request.assigneeId())
-                    .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy AssigneeId: " + request.assigneeId()));
-        }
+        double newPosition = lastTask.map(task -> task.getPosition() + 1.0).orElse(1.0);
         TaskEntity task = TaskEntity.builder()
                 .parent(parent)
                 .projects(project)
@@ -228,6 +228,7 @@ public class TaskServiceImpl implements TaskService {
                 .isDeleted(false)
                 .version(1)
                 .description(request.description())
+                .position(newPosition)
                 .build();
 
         // Save TaskEntity
