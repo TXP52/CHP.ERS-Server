@@ -21,7 +21,7 @@ public class TaskController {
 
     private final TaskService taskService;
 
-    /*---------- 2. Tạo mới công việc trong dự án ----------*/
+    /*----------  Tạo mới công việc trong dự án ----------*/
     @PostMapping
     @Operation(summary = "Tạo mới công việc trong dự án ")
     public ResponseEntity<APIResponse<TaskDTO.TaskDetailDTO>> createTask(
@@ -37,7 +37,7 @@ public class TaskController {
         return ResponseEntity.ok(resp);
     }
 
-    /*---------- 3. Cập nhật công việc ----------*/
+    /*----------  Cập nhật công việc ----------*/
     @PutMapping("/{id}")
     @Operation(summary = "Cập nhật công việc")
     public ResponseEntity<APIResponse<Void>> updateTask(
@@ -53,7 +53,7 @@ public class TaskController {
         return ResponseEntity.ok(resp);
     }
 
-    /*---------- 4. Xóa (soft delete) công việc ----------*/
+    /*----------  Xóa (soft delete) công việc ----------*/
     @DeleteMapping("/{id}")
     @Operation(summary = "Xóa (soft delete) công việc")
     public ResponseEntity<APIResponse<String>> deleteTask(@PathVariable Integer id) {
@@ -64,7 +64,7 @@ public class TaskController {
         return ResponseEntity.ok(resp);
     }
 
-    /*---------- 5. Lấy danh sách công việc theo user ----------*/
+    /*----------  Lấy danh sách công việc theo user ----------*/
     @Operation(summary = "Lấy danh sách công việc theo user (có tìm kiếm, phân trang, sắp xếp)")
     @GetMapping("/user")
     public ResponseEntity<APIResponse<PaginatedResponse<TaskDTO.TaskListByUserDTO>>> listTasksByUser(
@@ -74,6 +74,7 @@ public class TaskController {
         return APIResponse.build(response);
     }
 
+    /*----------  Lấy danh sách công việc theo dự án ----------*/
     @GetMapping("/project/{projectId}/toplevel")
     @Operation(summary = "Lấy danh sách các công việc gốc (không có cha) của một dự án")
     public ResponseEntity<APIResponse<List<TaskDTO.TaskListByProjectDTO>>> getTopLevelTasks(
@@ -83,6 +84,7 @@ public class TaskController {
         return APIResponse.build(tasks);
     }
 
+    /*----------  Lấy danh sách công việc con của một công việc cha ----------*/
     @GetMapping("/parent/{parentId}/children")
     @Operation(summary = "Lấy danh sách các công việc con của một công việc cha")
     public ResponseEntity<APIResponse<List<TaskDTO.TaskListByProjectDTO>>> getChildTasks(
@@ -92,7 +94,7 @@ public class TaskController {
         return APIResponse.build(tasks);
     }
 
-    //*---------- 6. Lấy chi tiết công việc ----------*/
+    //*----------  Lấy chi tiết công việc ----------*/
     @GetMapping("/{id}")
     @Operation(summary = "Lấy chi tiết công việc")
     public ResponseEntity<APIResponse<TaskDTO.TaskDetailDTO>> getTaskDetail(@PathVariable Integer id) {
@@ -100,6 +102,7 @@ public class TaskController {
         return APIResponse.build(taskDetail);
     }
 
+    /*----------  Gán người dùng vào công việc với một vai trò cụ thể ----------*/
     @PostMapping("/assignUserTask")
     @Operation(summary = "Gán một người dùng vào công việc với một vai trò cụ thể")
     public ResponseEntity<APIResponse<Void>> assignUserToTask(
@@ -111,6 +114,7 @@ public class TaskController {
         return ResponseEntity.ok(resp);
     }
 
+    /*----------  Gỡ một người dùng khỏi công việc ----------*/
     @DeleteMapping("/removeUserTask")
     @Operation(summary = "Gỡ một người dùng khỏi công việc")
     public ResponseEntity<APIResponse<Void>> removeUserFromTask(
@@ -120,6 +124,42 @@ public class TaskController {
         APIResponse<Void> resp = new APIResponse<>();
         resp.setSuccess(true);
         resp.setMessage("Gỡ người dùng khỏi công việc thành công.");
+        return ResponseEntity.ok(resp);
+    }
+
+    /*----------  Khôi phục một công việc đã bị xóa ----------*/
+    @PutMapping("/{id}/restore")
+    @Operation(summary = "Khôi phục một công việc đã bị xóa")
+    public ResponseEntity<APIResponse<Void>> restoreTask(@PathVariable Integer id) {
+        taskService.restoreTask(id);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Khôi phục công việc thành công.");
+        return ResponseEntity.ok(resp);
+    }
+
+    //*----------  Cập nhật vị trí của một công việc (sắp xếp lại) ----------*/
+    @PatchMapping("/positions")
+    @Operation(summary = "Cập nhật vị trí của một công việc cha (chỉ sắp xếp lại vị trí)")
+    public ResponseEntity<APIResponse<Void>> updateTaskPositions(
+            @Valid @RequestBody List<TaskDTO.UpdateTaskPositionRequest> requests) {
+        taskService.updateTaskPosition(requests);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Cập nhật vị trí các công việc thành công.");
+        return ResponseEntity.ok(resp);
+    }
+
+    //*----------  Cập nhật vị trí của một công việc con (sắp xếp lại vị trí và có thể chuyển sang cha khác) ----------*/
+    @PatchMapping("/{taskId}/structure")
+    @Operation(summary = "Thay đổi cấu trúc của một công việc con (sắp xếp lại vị trí và có thể chuyển sang cha khác)")
+    public ResponseEntity<APIResponse<Void>> updateTaskStructure(
+            @PathVariable Integer taskId,
+            @Valid @RequestBody TaskDTO.UpdateTaskStructureRequest request) {
+        taskService.updateTaskStructure(taskId, request);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Thay đổi cấu trúc công việc thành công.");
         return ResponseEntity.ok(resp);
     }
 }

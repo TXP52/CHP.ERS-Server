@@ -203,16 +203,16 @@ public class TaskServiceImpl implements TaskService {
             parent = taskRepository.findById(request.parentId())
                     .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Parent TaskId: " + request.parentId()));
         }
-        UserEntity approver = null;
-        if (request.approverId() != null) {
-            approver = userRepository.findById(request.approverId())
-                    .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy ApproverId: " + request.approverId()));
+        // Tính toán vị trí (position) cho task mới
+        Optional<TaskEntity> lastTask;
+        if (parent != null) {
+            // Tìm task con cuối cùng của parent
+            lastTask = taskRepository.findTopByParentIdAndIsDeletedFalseOrderByPositionDesc(request.parentId());
+        } else {
+            // Tìm task gốc cuối cùng của project
+            lastTask = taskRepository.findTopByProjectsIdAndParentIsNullAndIsDeletedFalseOrderByPositionDesc(request.projectId());
         }
-        UserEntity assignee = null;
-        if(request.assigneeId() != null) {
-            assignee = userRepository.findById(request.assigneeId())
-                    .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy AssigneeId: " + request.assigneeId()));
-        }
+        double newPosition = lastTask.map(task -> task.getPosition() + 1.0).orElse(1.0);
         TaskEntity task = TaskEntity.builder()
                 .parent(parent)
                 .projects(project)
@@ -228,6 +228,7 @@ public class TaskServiceImpl implements TaskService {
                 .isDeleted(false)
                 .version(1)
                 .description(request.description())
+                .position(newPosition)
                 .build();
 
         // Save TaskEntity
@@ -365,6 +366,90 @@ public class TaskServiceImpl implements TaskService {
         // Chụp snapshot trạng thái phân công MỚI và ghi log nếu có thay đổi
         logUserAssignmentChange(task, oldAssignmentsSnap);
     }
+
+    // Phục hồi task đã xóa
+    @Transactional
+    @Override
+    public void restoreTask(Integer id) {
+        TaskEntity taskToRestore = taskRepository.findById(id)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy task ID " + id));
+
+        if (!Boolean.TRUE.equals(taskToRestore.getIsDeleted())) {
+            throw new APIException(ErrorEnum.INVALID_REQUEST, "Task này không ở trạng thái đã xóa.");
+        }
+
+        taskToRestore.setIsDeleted(false);
+        taskToRestore.setUpdatedAt(LocalDateTime.now());
+        taskToRestore.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+        // Coi như một task mới được thêm vào cuối danh sách
+        Optional<TaskEntity> lastTask;
+        Integer parentId = (taskToRestore.getParent() != null) ? taskToRestore.getParent().getId() : null;
+        Integer projectId = taskToRestore.getProjects().getId();
+
+        if (parentId != null) {
+            lastTask = taskRepository.findTopByParentIdAndIsDeletedFalseOrderByPositionDesc(parentId);
+        } else {
+            lastTask = taskRepository.findTopByProjectsIdAndParentIsNullAndIsDeletedFalseOrderByPositionDesc(projectId);
+        }
+
+        double newPosition = lastTask.map(task -> task.getPosition() + 1.0).orElse(1.0);
+        taskToRestore.setPosition(newPosition);
+        taskRepository.save(taskToRestore);
+    }
+
+    // Cập nhật vị trí của các task parent
+    @Transactional
+    @Override
+    public void updateTaskPosition(List<TaskDTO.UpdateTaskPositionRequest> requests) {
+        if (requests == null || requests.isEmpty()) {
+            return;
+        }
+        List<Integer> taskIds = requests.stream().map(TaskDTO.UpdateTaskPositionRequest::taskId).toList();
+        Map<Integer, TaskEntity> taskMap = taskRepository.findAllById(taskIds)
+                .stream().collect(Collectors.toMap(TaskEntity::getId, task -> task));
+
+        for (TaskDTO.UpdateTaskPositionRequest req : requests) {
+            TaskEntity task = taskMap.get(req.taskId());
+            if (task != null) {
+                task.setPosition(req.newPosition());
+                task.setUpdatedAt(LocalDateTime.now());
+                task.setUpdatedBy(CommonUtils.getCurrentUserName());
+            }
+        }
+        taskRepository.saveAll(taskMap.values());
+    }
+
+    @Transactional
+    @Override
+    public void updateTaskStructure(Integer taskId, TaskDTO.UpdateTaskStructureRequest request) {
+        TaskEntity taskToMove = taskRepository.findById(taskId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
+
+        TaskEntity newParent = taskRepository.findById(request.newParentId())
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Parent Task ID mới: " + request.newParentId()));
+        if (taskToMove.getParent() == null) {
+            throw new APIException(ErrorEnum.INVALID_REQUEST, "Không thể di chuyển một task gốc. Task gốc chỉ có thể thay đổi vị trí với các task gốc khác.");
+        }
+        if (isMovingIntoItselfOrDescendant(taskToMove, newParent)) {
+            throw new APIException(ErrorEnum.INVALID_REQUEST, "Không thể di chuyển một công việc vào chính nó hoặc vào một trong các công việc con của nó.");
+        }
+
+        int newHeading = newParent.getHeading() + 1;
+        taskToMove.setParent(newParent);
+        taskToMove.setPosition(request.newPosition());
+
+        int headingDifference = newHeading - taskToMove.getHeading();
+        if (headingDifference != 0) {
+            updateHeadingsRecursively(taskToMove, headingDifference);
+        } else {
+            taskToMove.setUpdatedAt(LocalDateTime.now());
+            taskToMove.setUpdatedBy(CommonUtils.getCurrentUserName());
+        }
+
+        taskRepository.save(taskToMove);
+    }
+
     // ============= PRIVATE HELPER METHODS =============
     private List<TaskDTO.TaskListByProjectDTO> convertTasksToDtoList(List<TaskEntity> tasks) {
         if (tasks.isEmpty()) {
@@ -411,37 +496,10 @@ public class TaskServiceImpl implements TaskService {
                     .updatedBy(task.getUpdatedBy())
                     .version(task.getVersion())
                     .projectName(task.getProjects().getName())
+                    .isDeleted(task.getIsDeleted())
                     .relatedUsers(relatedUsers)
                     .build();
         }).collect(Collectors.toList());
-    }
-
-    private TaskDTO.TaskListDTO mapToTaskListDTO(TaskEntity task, UserEntity approver, UserEntity assignee) {
-        return TaskDTO.TaskListDTO.builder()
-                .id(task.getId())
-                .title(task.getTitle())
-                .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
-                .note(task.getNote())
-                .deadline(task.getDeadline())
-                .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
-                .createdAt(task.getCreatedAt())
-                .createdBy(task.getCreatedBy())
-                .updatedAt(task.getUpdatedAt())
-                .updatedBy(task.getUpdatedBy())
-                .version(task.getVersion())
-                .approver(getUserDisplayName(approver))
-                .assignee(getUserDisplayName(assignee))
-                .build();
-    }
-
-    private String getUserDisplayName(UserEntity user) {
-        if (user == null) return null;
-        UserInfoEntity info = user.getUserInfo();
-        if (info != null) {
-            String fullName = ((info.getFirstName() != null ? info.getFirstName() : "") + " " + (info.getLastName() != null ? info.getLastName() : "")).trim();
-            if (!fullName.isBlank()) return fullName;
-        }
-        return user.getUsername();
     }
 
     private void addUserTaskIfPresent(Integer userId, TaskEntity task, UserTaskEnum userTaskEnum) {
@@ -483,6 +541,37 @@ public class TaskServiceImpl implements TaskService {
             historyEntry.set("to", newAssignmentsSnap);
             task.setHistory(CommonUtils.appendHistory(task.getHistory(), historyEntry));
             taskRepository.save(task); // Lưu lại task với history mới
+        }
+    }
+
+    // Kiểm tra xem có đang di chuyển task vào chính nó hoặc một trong các task con của nó không
+    private boolean isMovingIntoItselfOrDescendant(TaskEntity taskToMove, TaskEntity newParent) {
+        if (taskToMove.getId().equals(newParent.getId())) {
+            return true;
+        }
+        TaskEntity current = newParent;
+        while (current.getParent() != null) {
+            if (current.getParent().getId().equals(taskToMove.getId())) {
+                return true;
+            }
+            current = current.getParent();
+        }
+        return false;
+    }
+
+    // Cập nhật heading cho task và tất cả các task con của nó
+    private void updateHeadingsRecursively(TaskEntity task, int difference) {
+        task.setHeading(task.getHeading() + difference);
+        task.setUpdatedAt(LocalDateTime.now());
+        task.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+        List<TaskEntity> children = taskRepository.findByParentIdAndIsDeletedFalseOrderByPositionAsc(task.getId());
+
+        if (children != null && !children.isEmpty()) {
+            for (TaskEntity child : children) {
+                updateHeadingsRecursively(child, difference);
+            }
+            taskRepository.saveAll(children);
         }
     }
 

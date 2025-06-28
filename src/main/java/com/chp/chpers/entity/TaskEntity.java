@@ -86,6 +86,6 @@ public class TaskEntity {
     private JsonNode history;
 
     @Column(name = "position")
-    private Integer position;
+    private Double position;
 
 }

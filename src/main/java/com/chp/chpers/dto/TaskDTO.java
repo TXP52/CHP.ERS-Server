@@ -29,30 +29,10 @@ public class TaskDTO {
         private LocalDateTime updatedAt;
         private String updatedBy;
         private Integer version;
-        private Integer position;
+        private Double position;
         private String projectName;
+        private Boolean isDeleted;
         private List<UserRelatedDTO> relatedUsers;
-    }
-    @Setter @Getter
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @Builder
-    public static class TaskListDTO{
-            Integer id;
-            String title;
-            String status;
-            String note;
-            Integer heading;
-            LocalDate deadline;
-            String requestStatus;
-            LocalDateTime createdAt;
-            String createdBy;
-            LocalDateTime updatedAt;
-            String updatedBy;
-            Integer version;
-            String approver;
-            String assignee;
-            List<TaskListDTO> subTasks;
     }
 
     // DTO chi tiết công việc
@@ -74,7 +54,7 @@ public class TaskDTO {
         private String requestStatus;
         private String description;
         private Boolean isDeleted;
-        private Integer position;
+        private Double position;
         private LocalDateTime createdAt;
         private String createdBy;
         private LocalDateTime updatedAt;
@@ -160,7 +140,8 @@ public class TaskDTO {
             Integer assignerId,
             Integer approverId,
             List<Integer> observerIds,
-            String description
+            String description,
+            Double position
     ) {}
 
     // =========== Update Task Request ===========
@@ -194,4 +175,15 @@ public class TaskDTO {
             Integer role
     ) {}
 
+    // =========== Update Task Position Request ===========
+    public record UpdateTaskPositionRequest(
+            @NotNull Integer taskId,
+            @NotNull Double newPosition
+    ) {}
+
+    // ========== Update Task Structure Request ===========
+    public record UpdateTaskStructureRequest(
+            @NotNull Integer newParentId,
+            @NotNull Double newPosition
+    ) {}
 }
