@@ -1,6 +1,7 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.event.cache.UserContextChangedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.ContractsDTO;
 import com.chp.chpers.entity.CompanyEntity;
@@ -15,44 +16,40 @@ import com.chp.chpers.service.ContractService;
 import com.chp.chpers.util.CommonUtils;
 import com.chp.chpers.util.FileLocationHelper; // Thêm import
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
-import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile; // Thêm import
 
 import java.io.IOException; // Thêm import
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer; // Thêm import
 
 @Service
-// @RequiredArgsConstructor // Sẽ bị lỗi vì constructor mới, nên sẽ tạo constructor thủ công
 public class ContractServiceImpl implements ContractService {
 
     private final EmployeeContractRepository contractRepo;
     private final UserRepository userRepo;
     private final CompanyRepository companyRepo;
-    private final AsyncFileService asyncFileService; // Thêm dependency
-    private final FileLocationHelper fileLocationHelper; // Thêm dependency
-    private final BiConsumer<Integer, String> contractFileUpdater; // Thêm callback
+    private final AsyncFileService asyncFileService;
+    private final FileLocationHelper fileLocationHelper;
+    private final BiConsumer<Integer, String> contractFileUpdater;
+    private final ApplicationEventPublisher eventPublisher;
 
-    // Constructor mới để inject các dependency
-    public ContractServiceImpl(EmployeeContractRepository contractRepo, UserRepository userRepo, CompanyRepository companyRepo, AsyncFileService asyncFileService, FileLocationHelper fileLocationHelper) {
+    public ContractServiceImpl(EmployeeContractRepository contractRepo, UserRepository userRepo, CompanyRepository companyRepo, AsyncFileService asyncFileService, FileLocationHelper fileLocationHelper, ApplicationEventPublisher eventPublisher) {
         this.contractRepo = contractRepo;
         this.userRepo = userRepo;
         this.companyRepo = companyRepo;
         this.asyncFileService = asyncFileService;
         this.fileLocationHelper = fileLocationHelper;
+        this.eventPublisher = eventPublisher;
 
-        // Định nghĩa callback để cập nhật URL file sau khi upload xong
         this.contractFileUpdater = (contractId, fileUrl) -> {
             this.contractRepo.findById(contractId).ifPresent(contract -> {
                 contract.setFileUrl(fileUrl);
@@ -112,7 +109,7 @@ public class ContractServiceImpl implements ContractService {
                 throw new APIException(ErrorEnum.STORAGE_ERROR, "Lỗi khi đọc file hợp đồng: " + e.getMessage());
             }
         }
-
+        eventPublisher.publishEvent(new UserContextChangedEvent(this, savedContract.getUser().getId()));
         return savedContract.getId();
     }
 
@@ -139,6 +136,8 @@ public class ContractServiceImpl implements ContractService {
         }
 
         contractRepo.save(ec);
+        eventPublisher.publishEvent(new UserContextChangedEvent(this, ec.getUser().getId()));
+
 
         // Xử lý upload file mới nếu có
         if (file != null && !file.isEmpty()) {

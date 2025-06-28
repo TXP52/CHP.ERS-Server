@@ -2,6 +2,8 @@ package com.chp.chpers.config.approval;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.OpEnum;
+import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
+import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.entity.ApprovalRequestEntity;
 import com.chp.chpers.entity.RoleEntity;
@@ -15,7 +17,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
+import org.springframework.context.ApplicationEventPublisher; // <<< THÊM IMPORT
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Set;
@@ -29,10 +34,12 @@ import java.util.regex.Pattern;
 public class ApprovalAspect {
 
     private final ApprovalRequestRepository approvalRepo;
-    private final PermissionRepository permissionRepo; // Thay thế ApplicationContext
+    private final PermissionRepository permissionRepo;
     private final ObjectMapper objectMapper;
+    private final ApplicationEventPublisher eventPublisher; // <<< THÊM DEPENDENCY
 
     @Around("@annotation(requiresApproval)")
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Object handleApproval(ProceedingJoinPoint joinPoint, RequiresApproval requiresApproval) throws Throwable {
         if (ApprovalContext.isExecuting()) {
             return joinPoint.proceed();
@@ -44,36 +51,37 @@ public class ApprovalAspect {
         }
         Object payloadDto = args[0];
 
-        // ----- LOGIC MỚI ĐỂ TÌM NGƯỜI DUYỆT -----
         Set<RoleEntity> approverRoles = permissionRepo.findRolesByPermission(requiresApproval.resourceCode(), OpEnum.APPROVE);
         if (approverRoles.isEmpty()) {
-            log.error("No approver role found for resource: {}", requiresApproval.resourceCode());
-            // Ném lỗi rõ ràng để admin biết cần phải cấu hình
-            throw new IllegalStateException("Chưa cấu hình vai trò có quyền phê duyệt cho resource: " + requiresApproval.resourceCode());
+            throw new APIException(ErrorEnum.INTERNAL_SERVER_ERROR, "Không có vai trò nào có quyền duyệt yêu cầu này. Vui lòng kiểm tra cấu hình quyền.");
         }
 
         String description = resolveDescriptionTemplate(requiresApproval.descriptionTemplate(), payloadDto);
 
         ApprovalRequestEntity request = ApprovalRequestEntity.builder()
-                .requestType(requiresApproval.resourceCode()) // Dùng resourceCode làm requestType
+                .requestType(requiresApproval.resourceCode())
                 .description(description)
-                .status(0) // PENDING
+                .status(0)
                 .payload(objectMapper.convertValue(payloadDto, JsonNode.class))
                 .payloadClassName(payloadDto.getClass().getName())
                 .requesterId(CommonUtils.getCurrentUserId())
                 .requesterUsername(CommonUtils.getCurrentUserName())
-                .assigneeRoles(approverRoles) // Gán danh sách vai trò có thể duyệt
+                .assigneeRoles(approverRoles)
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
                 .history(objectMapper.createArrayNode())
                 .build();
 
-        approvalRepo.save(request);
+        ApprovalRequestEntity savedRequest = approvalRepo.save(request);
+
+
+        eventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
+        log.info("Published ApprovalRequestCreatedEvent for request ID: {}", savedRequest.getId());
 
         log.info("Approval request for resource '{}' created with ID {}. Assigned to roles: {}",
-                request.getRequestType(), request.getId(), approverRoles.stream().map(RoleEntity::getName).toList());
+                savedRequest.getRequestType(), savedRequest.getId(), approverRoles.stream().map(RoleEntity::getName).toList());
 
-        throw new ApprovalPendingException(request.getId());
+        throw new ApprovalPendingException(savedRequest.getId());
     }
 
     private String resolveDescriptionTemplate(String template, Object dto) {

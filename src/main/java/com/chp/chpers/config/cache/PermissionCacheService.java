@@ -1,4 +1,4 @@
-package com.chp.chpers.config.security.authz;
+package com.chp.chpers.config.cache;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
@@ -6,6 +6,7 @@ import com.chp.chpers.repository.PermissionRepository;
 import com.chp.chpers.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
@@ -51,6 +52,11 @@ public class PermissionCacheService {
                     return permStr;
                 })
                 .collect(Collectors.toSet());
+    }
+
+    @CacheEvict(value = "userPermissions", key = "#userId")
+    public void clearPermissionsForUser(Integer userId) {
+        log.info("Evicting permissions cache for user ID: {}", userId);
     }
 
 

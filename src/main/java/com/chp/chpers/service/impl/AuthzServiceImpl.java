@@ -2,9 +2,11 @@ package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.OpEnum;
+import com.chp.chpers.common.event.cache.RolePermissionsChangedEvent;
+import com.chp.chpers.common.event.cache.UserContextChangedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
-import com.chp.chpers.config.security.authz.PermissionCacheService;
+import com.chp.chpers.config.cache.PermissionCacheService;
 import com.chp.chpers.dto.AuthzDTO.*;
 import com.chp.chpers.entity.*;
 import com.chp.chpers.entity.log.RolePermissionLogEntity;
@@ -20,6 +22,7 @@ import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -47,6 +50,8 @@ public class AuthzServiceImpl implements AuthzService {
     private final PermissionCacheService permCache;
     private final UserRoleLogRepository        userRoleLogRepo;
     private final RolePermissionLogRepository  rolePermLogRepo;
+    private final ApplicationEventPublisher eventPublisher;
+
 
 
 
@@ -227,10 +232,9 @@ public class AuthzServiceImpl implements AuthzService {
 
         role.getPermissions().add(perm);
         roleRepo.save(role);
-        log.info("Đã thêm quyền {}:{} vào role {}",
-                perm.getResource().getCode(),
-                perm.getOperation(),
-                role.getName());
+        eventPublisher.publishEvent(new RolePermissionsChangedEvent(this, role.getId()));
+
+
     }
 
     /* ------------------------------------------------------------------
@@ -257,8 +261,9 @@ public class AuthzServiceImpl implements AuthzService {
         userRoleLogRepo.save(logEntry);
 
         userRepo.save(user);
-        permCache.loadPermissionsForUser(req.userId());
-        log.info("Gán role {} cho user {}", role.getName(), user.getUsername());
+        permCache.clearPermissionsForUser(req.userId());
+        eventPublisher.publishEvent(new UserContextChangedEvent(this, req.userId()));
+
     }
     @Transactional
     @Override
@@ -288,9 +293,8 @@ public class AuthzServiceImpl implements AuthzService {
 
         user.getRoles().remove(role);
         userRepo.save(user);
-        permCache.loadPermissionsForUser(req.userId());
-        log.info("Thu hồi role {} khỏi user {}", role.getName(), user.getUsername());
-    }
+        permCache.clearPermissionsForUser(req.userId());
+        eventPublisher.publishEvent(new UserContextChangedEvent(this, req.userId()));    }
 
 
     @Override
@@ -406,11 +410,8 @@ public class AuthzServiceImpl implements AuthzService {
 
         permission.getRoles().remove(role);
         roleRepo.save(role);
+        eventPublisher.publishEvent(new RolePermissionsChangedEvent(this, role.getId()));
 
-        log.info("Đã thu hồi quyền {}:{} khỏi role {}",
-                permission.getResource().getCode(),
-                permission.getOperation(),
-                role.getName());
     }
 
 

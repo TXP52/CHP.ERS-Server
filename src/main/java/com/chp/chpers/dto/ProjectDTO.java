@@ -13,11 +13,7 @@ public class ProjectDTO {
             @NotBlank(message = "Tên dự án không được để trống")
             String name,
 
-            @NotBlank(message = "Mô tả dự án không được để trống")
             String description,
-
-            @NotBlank(message = "Mã dự án không được để trống")
-            String code,
 
             @NotNull(message = "Quản lý dự án không được để trống")
             Integer projectManagerId,
@@ -28,7 +24,9 @@ public class ProjectDTO {
             @NotNull(message = "Ngày kết thúc không được để trống")
             LocalDate endDate,
 
+            @NotBlank(message = "Loại dự án không được để trống")
             String type,
+
             String fundingSource,
             String investorName,
             Integer departmentsId,
@@ -108,5 +106,16 @@ public class ProjectDTO {
     /*---------- List Response ----------*/
     public record ProjectListResponse(
             List<ProjectDTO.ProjectListItem> projects
+    ) {}
+
+    /*---------- Assign Employee Request ----------*/
+    public record AssignEmployeeRequest(
+            @NotNull(message = "User ID không được để trống")
+            Integer userId,
+
+            @NotBlank(message = "Vai trò không được để trống")
+            String role,
+
+            String description
     ) {}
 }

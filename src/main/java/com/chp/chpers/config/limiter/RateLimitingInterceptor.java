@@ -1,4 +1,4 @@
-package com.chp.chpers.config;
+package com.chp.chpers.config.limiter;
 
 import com.chp.chpers.common.dto.APIResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;

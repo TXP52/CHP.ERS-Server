@@ -16,6 +16,7 @@ public class UserSearchRequestDTO {
             Boolean certificateIsActive,
             List<Integer> tagIds,
             Integer minYearsOfExperience,
+            Integer maxYearsOfExperience,
             List<Integer> companyIds,
             List<Integer> skillIds,
 

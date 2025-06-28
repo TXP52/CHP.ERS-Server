@@ -42,4 +42,5 @@ public interface ProjectService {
             int page,
             int size
     );
+    void assignEmployeeToProject(Integer projectId, ProjectDTO.AssignEmployeeRequest req);
 }

@@ -1,9 +1,10 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
-import com.chp.chpers.dto.CompanyDTO;
+import com.chp.chpers.config.approval.ApprovalContext;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.ProjectDTO;
 import com.chp.chpers.dto.UsersDTO;
@@ -12,6 +13,7 @@ import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.*;
 import com.chp.chpers.service.ProjectService;
 import com.chp.chpers.util.CommonUtils;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.criteria.Join;
@@ -19,18 +21,19 @@ import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -44,6 +47,8 @@ public class ProjectServiceImpl implements ProjectService {
     private final UserRepository userRepo;
     private final DepartmentRepository departmentRepo;
     private final CompanyRepository companyRepo;
+    private final ObjectMapper objectMapper;
+
 
     @Transactional
     @Override
@@ -56,6 +61,7 @@ public class ProjectServiceImpl implements ProjectService {
         // Create and populate the new project entity.
         ProjectEntity project = new ProjectEntity();
         copyCreateFields(dto, project);
+        project.setCode(generateProjectCode(dto.startDate()));
         project.setCreatedAt(LocalDateTime.now());
         project.setCreatedBy(CommonUtils.getCurrentUserName());
         project.setIsDeleted(false);
@@ -83,12 +89,59 @@ public class ProjectServiceImpl implements ProjectService {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id);
         }
 
+        // Handle project manager update only if projectManagerId is provided
+        if (dto.projectManagerId() != null) {
+            var currentPMPermissionOpt = projectPermissionRepo.findAll().stream()
+                    .filter(p -> p.getProjects().getId().equals(id) && "Project Manager".equalsIgnoreCase(p.getRole()) && !Boolean.TRUE.equals(p.getIsDeleted()))
+                    .findFirst();
+
+            // If PM is being changed, or if there was no PM before.
+            if (currentPMPermissionOpt.isEmpty() || !currentPMPermissionOpt.get().getUsers().getId().equals(dto.projectManagerId())) {
+                // Disable old PM permission if it exists
+                currentPMPermissionOpt.ifPresent(permission -> {
+                    permission.setIsDeleted(true);
+                    permission.setUpdatedAt(java.time.Instant.now());
+                    permission.setUpdatedBy(CommonUtils.getCurrentUserName());
+                    projectPermissionRepo.save(permission);
+                });
+
+                // Find new PM user
+                UserEntity newProjectManager = userRepo.findById(dto.projectManagerId())
+                        .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                                "Không tìm thấy projectManagerId: " + dto.projectManagerId()));
+
+                // Check if new PM already has permission for this project
+                var newPMPermissionOpt = projectPermissionRepo.findAll().stream()
+                        .filter(p -> p.getProjects().getId().equals(id) && p.getUsers().getId().equals(dto.projectManagerId()))
+                        .findFirst();
+
+                if (newPMPermissionOpt.isPresent()) {
+                    // Update existing permission
+                    ProjectPermissionEntity newPermission = newPMPermissionOpt.get();
+                    newPermission.setRole("Project Manager");
+                    newPermission.setIsDeleted(false);
+                    newPermission.setUpdatedAt(java.time.Instant.now());
+                    newPermission.setUpdatedBy(CommonUtils.getCurrentUserName());
+                    projectPermissionRepo.save(newPermission);
+                } else {
+                    // Create new permission
+                    ProjectPermissionEntity permission = new ProjectPermissionEntity();
+                    permission.setProjects(projectUpdate);
+                    permission.setUsers(newProjectManager);
+                    permission.setRole("Project Manager");
+                    permission.setIsDeleted(false);
+                    permission.setCreatedAt(java.time.Instant.now());
+                    permission.setCreatedBy(CommonUtils.getCurrentUserName());
+                    projectPermissionRepo.save(permission);
+                }
+            }
+        }
+
         // 1. Create a snapshot of the current state for history tracking.
         ObjectNode oldSnap = CommonUtils.toProjectSnapshot(projectUpdate);
         ArrayNode newHistory = CommonUtils.appendHistory(projectUpdate.getHistory(), oldSnap);
         projectUpdate.setHistory(newHistory);
 
-        // 2. Update the project fields with new data from the DTO.
         copyUpdateFields(dto, projectUpdate);
         projectUpdate.setUpdatedAt(LocalDateTime.now());
         projectUpdate.setUpdatedBy(CommonUtils.getCurrentUserName());
@@ -236,7 +289,6 @@ public class ProjectServiceImpl implements ProjectService {
         // 2. Create specification for dynamic filtering
         Specification<ProjectEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
-            predicates.add(cb.equal(root.get("isDeleted"), false));
 
             if (StringUtils.hasText(searchName)) {
                 String likePattern = "%" + searchName.toLowerCase() + "%";
@@ -360,7 +412,6 @@ public class ProjectServiceImpl implements ProjectService {
         // 3. Create specification for filtering by department and searchName
         Specification<ProjectEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
-            predicates.add(cb.equal(root.get("isDeleted"), false));
             predicates.add(cb.equal(root.get("departments").get("id"), departmentId));
 
             // Add searchName filter logic
@@ -477,7 +528,6 @@ public class ProjectServiceImpl implements ProjectService {
         // 3. Create specification for filtering by company and searchName
         Specification<ProjectEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
-            predicates.add(cb.equal(root.get("isDeleted"), false));
             predicates.add(cb.equal(root.get("companies").get("id"), companyId));
 
             // Add searchName filter logic
@@ -610,7 +660,6 @@ public class ProjectServiceImpl implements ProjectService {
         // 4. Create specification for filtering
         Specification<ProjectEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
-            predicates.add(cb.equal(root.get("isDeleted"), false));
             predicates.add(root.get("id").in(projectIds));
 
             // Add searchName filter logic
@@ -707,7 +756,6 @@ public class ProjectServiceImpl implements ProjectService {
 
     /*--------- Helper copy fields ----------*/
     private void copyCreateFields(ProjectDTO.CreateProjectRequest src, ProjectEntity projectEntity) {
-        projectEntity.setCode(src.code());
         projectEntity.setName(src.name());
         projectEntity.setDescription(src.description());
         projectEntity.setStartDate(src.startDate());
@@ -765,6 +813,91 @@ public class ProjectServiceImpl implements ProjectService {
                 throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công ty với ID: " + src.companiesId());
             }
             projectEntity.setCompanies(company);
+        }
+    }
+
+    private String generateProjectCode(LocalDate startDate) {
+        int year = startDate.getYear();
+        String prefix = "PROJ-" + year;
+        List<ProjectEntity> projectsThisYear = projectRepo.findByCodeStartingWith(prefix);
+        int maxSeq = 0;
+        for (ProjectEntity p : projectsThisYear) {
+            try {
+                String code = p.getCode();
+                if (code != null && code.startsWith(prefix)) {
+                    String seqStr = code.substring(prefix.length() + 1);
+                    int seq = Integer.parseInt(seqStr);
+                    if (seq > maxSeq) {
+                        maxSeq = seq;
+                    }
+                }
+            } catch (NumberFormatException | StringIndexOutOfBoundsException e) {
+            }
+        }
+        int nextId = maxSeq + 1;
+        return String.format("%s-%03d", prefix, nextId);
+    }
+
+    @Async
+    @EventListener(ApprovalExecutedEvent.class)
+    public void handleProjectApproval(ApprovalExecutedEvent event) {
+        ApprovalRequestEntity request = event.getRequest();
+        if (!"PROJECT".equals(request.getRequestType())) {
+            return;
+        }
+
+        ApprovalContext.start();
+        try {
+            ProjectDTO.CreateProjectRequest dto = objectMapper.treeToValue(
+                    request.getPayload(),
+                    ProjectDTO.CreateProjectRequest.class
+            );
+            this.createProject(dto);
+        } catch (Exception e) {
+            throw new APIException(ErrorEnum.INTERNAL_SERVER_ERROR, "Lỗi khi xử lý sự kiện phê duyệt dự án");
+        } finally {
+            ApprovalContext.end();
+        }
+    }
+
+    @Transactional
+    @Override
+    public void assignEmployeeToProject(Integer projectId, ProjectDTO.AssignEmployeeRequest req) {
+        // 1. Find the project, ensure it's not deleted
+        ProjectEntity project = projectRepo.findByIdAndIsDeletedFalse(projectId);
+        if (project == null) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + projectId);
+        }
+
+        // 2. Find the user
+        UserEntity user = userRepo.findById(req.userId())
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID: " + req.userId()));
+
+        // 3. Check for existing permission. A dedicated repository method would be more efficient.
+        var permissionOpt = projectPermissionRepo.findAll().stream()
+                .filter(p -> p.getProjects().getId().equals(projectId) && p.getUsers().getId().equals(req.userId()))
+                .findFirst();
+
+        if (permissionOpt.isPresent()) {
+            // 4a. Update existing permission
+            ProjectPermissionEntity existingPermission = permissionOpt.get();
+            existingPermission.setRole(req.role());
+            existingPermission.setDescription(req.description());
+            existingPermission.setIsDeleted(false); // Reactivate if it was deleted
+            existingPermission.setUpdatedAt(java.time.Instant.now());
+            existingPermission.setUpdatedBy(CommonUtils.getCurrentUserName());
+            projectPermissionRepo.save(existingPermission);
+        } else {
+            // 4b. Create new permission
+            ProjectPermissionEntity newPermission = new ProjectPermissionEntity();
+            newPermission.setProjects(project);
+            newPermission.setUsers(user);
+            newPermission.setRole(req.role());
+            newPermission.setDescription(req.description());
+            newPermission.setIsDeleted(false);
+            newPermission.setCreatedAt(java.time.Instant.now());
+            newPermission.setCreatedBy(CommonUtils.getCurrentUserName());
+            projectPermissionRepo.save(newPermission);
         }
     }
 }
