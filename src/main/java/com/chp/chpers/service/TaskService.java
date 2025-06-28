@@ -28,4 +28,8 @@ public interface TaskService {
 
     void restoreTask(Integer id);
 
+    void updateTaskPosition(List<TaskDTO.UpdateTaskPositionRequest> requests);
+
+    void updateTaskStructure(Integer taskId, TaskDTO.UpdateTaskStructureRequest request);
+
 }

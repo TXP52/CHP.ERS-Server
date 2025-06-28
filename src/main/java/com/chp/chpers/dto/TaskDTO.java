@@ -175,4 +175,15 @@ public class TaskDTO {
             Integer role
     ) {}
 
+    // =========== Update Task Position Request ===========
+    public record UpdateTaskPositionRequest(
+            @NotNull Integer taskId,
+            @NotNull Double newPosition
+    ) {}
+
+    // ========== Update Task Structure Request ===========
+    public record UpdateTaskStructureRequest(
+            @NotNull Integer newParentId,
+            @NotNull Double newPosition
+    ) {}
 }

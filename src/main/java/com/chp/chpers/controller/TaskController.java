@@ -137,4 +137,29 @@ public class TaskController {
         resp.setMessage("Khôi phục công việc thành công.");
         return ResponseEntity.ok(resp);
     }
+
+    //*----------  Cập nhật vị trí của một công việc (sắp xếp lại) ----------*/
+    @PatchMapping("/positions")
+    @Operation(summary = "Cập nhật vị trí của một công việc cha (chỉ sắp xếp lại vị trí)")
+    public ResponseEntity<APIResponse<Void>> updateTaskPositions(
+            @Valid @RequestBody List<TaskDTO.UpdateTaskPositionRequest> requests) {
+        taskService.updateTaskPosition(requests);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Cập nhật vị trí các công việc thành công.");
+        return ResponseEntity.ok(resp);
+    }
+
+    //*----------  Cập nhật vị trí của một công việc con (sắp xếp lại vị trí và có thể chuyển sang cha khác) ----------*/
+    @PatchMapping("/{taskId}/structure")
+    @Operation(summary = "Thay đổi cấu trúc của một công việc con (sắp xếp lại vị trí và có thể chuyển sang cha khác)")
+    public ResponseEntity<APIResponse<Void>> updateTaskStructure(
+            @PathVariable Integer taskId,
+            @Valid @RequestBody TaskDTO.UpdateTaskStructureRequest request) {
+        taskService.updateTaskStructure(taskId, request);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Thay đổi cấu trúc công việc thành công.");
+        return ResponseEntity.ok(resp);
+    }
 }

@@ -18,4 +18,10 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer>, JpaS
     // Tìm task con có position lớn nhất trong task cha
     Optional<TaskEntity> findTopByParentIdAndIsDeletedFalseOrderByPositionDesc(Integer parentId);
 
+    /**
+     * Lấy danh sách các task con chưa bị xóa của một parent, sắp xếp theo position.
+     * Dùng cho việc duyệt cây đệ quy khi cập nhật heading.
+     */
+    List<TaskEntity> findByParentIdAndIsDeletedFalseOrderByPositionAsc(Integer parentId);
+
 }
