@@ -49,6 +49,7 @@ public class TaskServiceImpl implements TaskService {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.isNull(root.get("parent")));
 
+            predicates.add(cb.equal(root.get("projects").get("id"), projectId));
             if (StringUtils.hasText(search)) {
                 String likePattern = "%" + search.toLowerCase() + "%";
                 Predicate titlePredicate = cb.like(cb.lower(root.get("title")), likePattern);
