@@ -47,6 +47,7 @@ public class TaskDTO {
         private String projectName;
         private Boolean isDeleted;
         private List<UserRelatedDTO> relatedUsers;
+        private LocalDate startDate;
     }
 
     // DTO chi tiết công việc
