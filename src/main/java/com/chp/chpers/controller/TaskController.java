@@ -80,7 +80,7 @@ public class TaskController {
     public ResponseEntity<APIResponse<List<TaskDTO.TaskListByProjectDTO>>> getTopLevelTasks(
             @PathVariable Integer projectId,
             @RequestParam(name = "search", required = false) String search) {
-        List<TaskDTO.TaskListByProjectDTO> tasks = taskService.getTopLevelTasksByProject(projectId, search);
+        List<TaskDTO.TaskListByProjectDTO> tasks = taskService.getParentTasksByProject(projectId, search);
         return APIResponse.build(tasks);
     }
 
@@ -173,6 +173,19 @@ public class TaskController {
         APIResponse<Void> resp = new APIResponse<>();
         resp.setSuccess(true);
         resp.setMessage("Cập nhật heading công việc thành công.");
+        return ResponseEntity.ok(resp);
+    }
+
+    /*----------  Cập nhật 1 phần thông tin của một công việc ----------*/
+    @PatchMapping("/{taskId}/part-information")
+    @Operation(summary = "Cập nhật một phần thông tin của một công việc")
+    public ResponseEntity<APIResponse<Void>> updateTaskPartInformation(
+            @PathVariable Integer taskId,
+            @Valid @RequestBody TaskDTO.UpdateTaskPartInformationRequest request) {
+        taskService.updateTaskPartInformation(taskId, request);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Cập nhật thông tin công việc thành công.");
         return ResponseEntity.ok(resp);
     }
 }

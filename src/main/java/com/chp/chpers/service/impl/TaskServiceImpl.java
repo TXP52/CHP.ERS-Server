@@ -44,11 +44,12 @@ public class TaskServiceImpl implements TaskService {
 
     // Lấy danh sách công việc theo project
     @Override
-    public List<TaskDTO.TaskListByProjectDTO> getTopLevelTasksByProject(Integer projectId, String search) {
+    public List<TaskDTO.TaskListByProjectDTO> getParentTasksByProject(Integer projectId, String search) {
         Specification<TaskEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.isNull(root.get("parent")));
 
+            predicates.add(cb.equal(root.get("projects").get("id"), projectId));
             if (StringUtils.hasText(search)) {
                 String likePattern = "%" + search.toLowerCase() + "%";
                 Predicate titlePredicate = cb.like(cb.lower(root.get("title")), likePattern);
@@ -117,6 +118,7 @@ public class TaskServiceImpl implements TaskService {
                 .content(task.getContent())
                 .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
                 .note(task.getNote())
+                .startDate(task.getStartDate())
                 .deadline(task.getDeadline())
                 .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
                 .description(task.getDescription())
@@ -460,7 +462,7 @@ public class TaskServiceImpl implements TaskService {
             throw new APIException(ErrorEnum.INVALID_REQUEST, "Heading không được để trống hoặc nhỏ hơn 0.");
         }
 
-        int oldHeading = task.getHeading();
+        int oldHeading = task.getHeading() != null ? task.getHeading() : 0;
         int difference = heading - oldHeading;
 
         if (difference != 0) {
@@ -481,10 +483,10 @@ public class TaskServiceImpl implements TaskService {
         TaskEntity task = taskRepository.findById(taskId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
 
-//        if (request.getStartDate() != null) task.setStartDate(request.getStartDate());
-//        if (request.getDeadline() != null) task.setDeadline(request.getDeadline());
-//        if (request.note() != null) task.setNote(request.note());
-//        if (request.deadline() != null) task.setDeadline(request.deadline());
+        if (request.getStartDate() != null) task.setStartDate(request.getStartDate());
+        if (request.getDeadline() != null) task.setDeadline(request.getDeadline());
+        if (request.getNote() != null) task.setNote(request.getNote());
+        if (request.getStatus() != null) task.setStatus(request.getStatus());
 
         task.setUpdatedAt(LocalDateTime.now());
         task.setUpdatedBy(CommonUtils.getCurrentUserName());
@@ -529,6 +531,7 @@ public class TaskServiceImpl implements TaskService {
                     .title(task.getTitle())
                     .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
                     .note(task.getNote())
+                    .startDate(task.getStartDate())
                     .deadline(task.getDeadline())
                     .position(task.getPosition())
                     .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
@@ -603,7 +606,8 @@ public class TaskServiceImpl implements TaskService {
 
     // Cập nhật heading cho task và tất cả các task con của nó
     private void updateHeadingsRecursively(TaskEntity task, int difference) {
-        task.setHeading(task.getHeading() + difference);
+        int currentHeading = task.getHeading() != null ? task.getHeading() : 0;
+        task.setHeading(currentHeading + difference);
         task.setUpdatedAt(LocalDateTime.now());
         task.setUpdatedBy(CommonUtils.getCurrentUserName());
 
