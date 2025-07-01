@@ -11,6 +11,20 @@ import java.util.List;
 
 public class TaskDTO {
 
+    // DTO cho update 1 phần thông tin công việc
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class UpdateTaskPartInformationRequest {
+        private LocalDate startDate;
+        private Integer status;
+        @FutureOrPresent(message = "Hạn hoàn thành phải là ngày hiện tại hoặc tương lai")
+        private LocalDate deadline;
+        private String note;
+    }
+
     @Getter
     @Setter
     @NoArgsConstructor
