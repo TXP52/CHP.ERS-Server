@@ -605,7 +605,8 @@ public class TaskServiceImpl implements TaskService {
 
     // Cập nhật heading cho task và tất cả các task con của nó
     private void updateHeadingsRecursively(TaskEntity task, int difference) {
-        task.setHeading(task.getHeading() + difference);
+        int currentHeading = task.getHeading() != null ? task.getHeading() : 0;
+        task.setHeading(currentHeading + difference);
         task.setUpdatedAt(LocalDateTime.now());
         task.setUpdatedBy(CommonUtils.getCurrentUserName());
 
