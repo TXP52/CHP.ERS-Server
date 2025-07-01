@@ -32,4 +32,7 @@ public interface TaskService {
 
     void updateTaskStructure(Integer taskId, TaskDTO.UpdateTaskStructureRequest request);
 
+    void updateTaskHeading(Integer taskId, Integer heading);
+
+    void updateTaskPartInformation(Integer taskId, TaskDTO.UpdateTaskPartInformationRequest request);
 }

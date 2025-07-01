@@ -450,6 +450,48 @@ public class TaskServiceImpl implements TaskService {
         taskRepository.save(taskToMove);
     }
 
+    @Transactional
+    @Override
+    public void updateTaskHeading(Integer taskId, Integer heading) {
+        TaskEntity task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
+
+        if (heading == null || heading < 0) {
+            throw new APIException(ErrorEnum.INVALID_REQUEST, "Heading không được để trống hoặc nhỏ hơn 0.");
+        }
+
+        int oldHeading = task.getHeading();
+        int difference = heading - oldHeading;
+
+        if (difference != 0) {
+            updateHeadingsRecursively(task, difference);
+        } else {
+            if (heading == 1){
+                task.setParent(null);
+            }
+            task.setUpdatedAt(LocalDateTime.now());
+            task.setUpdatedBy(CommonUtils.getCurrentUserName());
+        }
+        taskRepository.save(task);
+    }
+
+    @Transactional
+    @Override
+    public void updateTaskPartInformation(Integer taskId, TaskDTO.UpdateTaskPartInformationRequest request) {
+        TaskEntity task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
+
+//        if (request.getStartDate() != null) task.setStartDate(request.getStartDate());
+//        if (request.getDeadline() != null) task.setDeadline(request.getDeadline());
+//        if (request.note() != null) task.setNote(request.note());
+//        if (request.deadline() != null) task.setDeadline(request.deadline());
+
+        task.setUpdatedAt(LocalDateTime.now());
+        task.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+        taskRepository.save(task);
+    }
+
     // ============= PRIVATE HELPER METHODS =============
     private List<TaskDTO.TaskListByProjectDTO> convertTasksToDtoList(List<TaskEntity> tasks) {
         if (tasks.isEmpty()) {
