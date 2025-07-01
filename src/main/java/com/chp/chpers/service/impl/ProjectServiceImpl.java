@@ -250,7 +250,10 @@ public class ProjectServiceImpl implements ProjectService {
         // Get the company name, if it exists.
         String companyNameStr = project.getCompanies() != null ? project.getCompanies().getName() : null;
 
-        // Create and return the final detail DTO.
+        // Fetch and map child projects recursively
+        List<ProjectDTO.ProjectHierarchyItem> childProjectItems = getChildProjectsRecursive(id);
+
+        // Create and return the final detail DTO including child projects
         return new ProjectDTO.ProjectDetail(
                 project.getId(),
                 project.getName(),
@@ -267,8 +270,65 @@ public class ProjectServiceImpl implements ProjectService {
                 project.getLinkFolder(),
                 project.getEstimatedStartDate(),
                 project.getEstimatedEndDate(),
-                project.getWarrantyEndDate()
+                project.getWarrantyEndDate(),
+                childProjectItems // Pass the list of child projects
         );
+    }
+
+    private List<ProjectDTO.ProjectHierarchyItem> getChildProjectsRecursive(Integer parentId) {
+        List<ProjectEntity> childEntities = projectRepo.findByParent_IdAndIsDeletedFalse(parentId);
+        if (childEntities == null || childEntities.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        List<Integer> childProjectIds = childEntities.stream().map(ProjectEntity::getId).toList();
+
+        // Fetch managers for all child projects in one query
+        Map<Integer, UserEntity> childProjectIdToManagerMap = projectPermissionRepo.findAll().stream()
+                .filter(p -> childProjectIds.contains(p.getProjects().getId())
+                        && "Project Manager".equalsIgnoreCase(p.getRole())
+                        && !Boolean.TRUE.equals(p.getIsDeleted()))
+                .collect(Collectors.toMap(p -> p.getProjects().getId(), ProjectPermissionEntity::getUsers, (u1, u2) -> u1));
+
+        return childEntities.stream().map(child -> {
+            UserEntity pm = childProjectIdToManagerMap.get(child.getId());
+            UsersDTO.UserSearchItemDTO pmDto = null;
+            if (pm != null) {
+                pmDto = new UsersDTO.UserSearchItemDTO(
+                        pm.getId(),
+                        pm.getUsername(),
+                        CommonUtil.generateFullName(pm.getUserInfo()),
+                        pm.getAvatarUrl()
+                );
+            }
+
+            String childCompanyName = child.getCompanies() != null ? child.getCompanies().getName() : null;
+
+            DepartmentDTO.DepartmentListItem childDepartmentDTO = null;
+            if (child.getDepartments() != null) {
+                childDepartmentDTO = new DepartmentDTO.DepartmentListItem(
+                        child.getDepartments().getId(),
+                        child.getDepartments().getDepartmentCode(),
+                        child.getDepartments().getName(),
+                        null // Avoid fetching department head for children for performance
+                );
+            }
+
+            return new ProjectDTO.ProjectHierarchyItem(
+                    child.getId(),
+                    child.getName(),
+                    child.getCode(),
+                    childDepartmentDTO,
+                    childCompanyName,
+                    pmDto,
+                    child.getStartDate(),
+                    child.getEndDate(),
+                    child.getIsDeleted(),
+                    child.getParent() != null ? child.getParent().getId() : null,
+                    child.getParent() != null ? child.getParent().getName() : null,
+                    getChildProjectsRecursive(child.getId()) // Recursive call
+            );
+        }).collect(Collectors.toList());
     }
 
     @Override
@@ -899,5 +959,73 @@ public class ProjectServiceImpl implements ProjectService {
             newPermission.setCreatedBy(CommonUtils.getCurrentUserName());
             projectPermissionRepo.save(newPermission);
         }
+    }
+
+    @Override
+    public PaginatedResponse<ProjectDTO.ProjectPermissionListResponse> getProjectPermissionsList(
+            Integer projectId,
+            String searchName,
+            String sortBy,
+            String sortDir,
+            int page,
+            int size
+    ) {
+        // 1. Check if project exists
+        if (!projectRepo.existsById(projectId)) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án với ID: " + projectId);
+        }
+
+        // 2. Define sorting and pagination
+        String sortField = "userName".equals(sortBy) ? "users.username" : "role";
+        Sort sort = Sort.by(sortField);
+        sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        // 3. Create specification for dynamic filtering
+        Specification<ProjectPermissionEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("projects").get("id"), projectId));
+            predicates.add(cb.isFalse(root.get("isDeleted")));
+
+            if (StringUtils.hasText(searchName)) {
+                String likePattern = "%" + searchName.toLowerCase() + "%";
+                Join<ProjectPermissionEntity, UserEntity> userJoin = root.join("users");
+                Join<UserEntity, UserInfoEntity> userInfoJoin = userJoin.join("userInfo", JoinType.LEFT);
+
+                Predicate usernamePredicate = cb.like(cb.lower(userJoin.get("username")), likePattern);
+                Predicate firstNamePredicate = cb.like(cb.lower(userInfoJoin.get("firstName")), likePattern);
+                Predicate lastNamePredicate = cb.like(cb.lower(userInfoJoin.get("lastName")), likePattern);
+
+                predicates.add(cb.or(usernamePredicate, firstNamePredicate, lastNamePredicate));
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        // 4. Fetch paginated data
+        Page<ProjectPermissionEntity> permissionPage = projectPermissionRepo.findAll(spec, pageable);
+
+        // 5. Map entities to DTOs
+        List<ProjectDTO.ProjectPermissionItem> permissionItems = permissionPage.getContent().stream()
+                .map(p -> new ProjectDTO.ProjectPermissionItem(
+                        p.getId(),
+                        p.getUsers().getId(),
+                        CommonUtil.generateFullName(p.getUsers().getUserInfo()),
+                        p.getUsers().getAvatarUrl(),
+                        p.getRole(),
+                        p.getDescription()
+                ))
+                .collect(Collectors.toList());
+
+        // 6. Construct the final paginated response
+        ProjectDTO.ProjectPermissionListResponse listResponse = new ProjectDTO.ProjectPermissionListResponse(permissionItems);
+
+        return new PaginatedResponse<>(
+                List.of(listResponse),
+                permissionPage.getNumber(),
+                permissionPage.getSize(),
+                permissionPage.getTotalElements(),
+                permissionPage.getTotalPages()
+        );
     }
 }

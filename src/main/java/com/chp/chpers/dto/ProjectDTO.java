@@ -68,6 +68,22 @@ public class ProjectDTO {
             LocalDate warrantyEndDate
     ) {}
 
+    /*---------- Project Hierarchy Item for recursive children ----------*/
+    public record ProjectHierarchyItem(
+            Integer id,
+            String name,
+            String code,
+            DepartmentDTO.DepartmentListItem departmentName,
+            String companyName,
+            UsersDTO.UserSearchItemDTO projectManager,
+            LocalDate startDate,
+            LocalDate endDate,
+            Boolean isDeleted,
+            Integer parentId,
+            String parentName,
+            List<ProjectHierarchyItem> childProjects // Recursive list
+    ) {}
+
     /*---------- Project Detail ----------*/
     public record ProjectDetail(
             Integer id,
@@ -85,7 +101,8 @@ public class ProjectDTO {
             String linkFolder,
             LocalDate estimatedStartDate,
             LocalDate estimatedEndDate,
-            LocalDate warrantyEndDate
+            LocalDate warrantyEndDate,
+            List<ProjectHierarchyItem> childProjects
     ) {}
 
     /*---------- List Item ----------*/
@@ -117,5 +134,20 @@ public class ProjectDTO {
             String role,
 
             String description
+    ) {}
+
+    /*---------- Project Permission DTO ----------*/
+    public record ProjectPermissionItem(
+            Integer permissionId,
+            Integer userId,
+            String userName,
+            String avatarUrl,
+            String role,
+            String description
+    ) {}
+
+    /*---------- Project Permission List Response ----------*/
+    public record ProjectPermissionListResponse(
+            List<ProjectPermissionItem> permissions
     ) {}
 }
