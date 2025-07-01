@@ -44,7 +44,7 @@ public class TaskServiceImpl implements TaskService {
 
     // Lấy danh sách công việc theo project
     @Override
-    public List<TaskDTO.TaskListByProjectDTO> getTopLevelTasksByProject(Integer projectId, String search) {
+    public List<TaskDTO.TaskListByProjectDTO> getParentTasksByProject(Integer projectId, String search) {
         Specification<TaskEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.isNull(root.get("parent")));
@@ -540,6 +540,7 @@ public class TaskServiceImpl implements TaskService {
                     .projectName(task.getProjects().getName())
                     .isDeleted(task.getIsDeleted())
                     .relatedUsers(relatedUsers)
+                    .startDate(task.getStartDate())
                     .build();
         }).collect(Collectors.toList());
     }

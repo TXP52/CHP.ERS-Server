@@ -80,7 +80,7 @@ public class TaskController {
     public ResponseEntity<APIResponse<List<TaskDTO.TaskListByProjectDTO>>> getTopLevelTasks(
             @PathVariable Integer projectId,
             @RequestParam(name = "search", required = false) String search) {
-        List<TaskDTO.TaskListByProjectDTO> tasks = taskService.getTopLevelTasksByProject(projectId, search);
+        List<TaskDTO.TaskListByProjectDTO> tasks = taskService.getParentTasksByProject(projectId, search);
         return APIResponse.build(tasks);
     }
 
