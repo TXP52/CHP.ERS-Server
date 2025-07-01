@@ -461,7 +461,7 @@ public class TaskServiceImpl implements TaskService {
             throw new APIException(ErrorEnum.INVALID_REQUEST, "Heading không được để trống hoặc nhỏ hơn 0.");
         }
 
-        int oldHeading = task.getHeading();
+        int oldHeading = task.getHeading() != null ? task.getHeading() : 0;
         int difference = heading - oldHeading;
 
         if (difference != 0) {
