@@ -36,6 +36,7 @@ public class TaskDTO {
         private String status;
         private String note;
         private Integer heading;
+        private LocalDate startDate;
         private LocalDate deadline;
         private String requestStatus;
         private LocalDateTime createdAt;
@@ -47,7 +48,6 @@ public class TaskDTO {
         private String projectName;
         private Boolean isDeleted;
         private List<UserRelatedDTO> relatedUsers;
-        private LocalDate startDate;
     }
 
     // DTO chi tiết công việc

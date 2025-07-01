@@ -529,6 +529,7 @@ public class TaskServiceImpl implements TaskService {
                     .title(task.getTitle())
                     .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
                     .note(task.getNote())
+                    .startDate(task.getStartDate())
                     .deadline(task.getDeadline())
                     .position(task.getPosition())
                     .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
@@ -540,7 +541,6 @@ public class TaskServiceImpl implements TaskService {
                     .projectName(task.getProjects().getName())
                     .isDeleted(task.getIsDeleted())
                     .relatedUsers(relatedUsers)
-                    .startDate(task.getStartDate())
                     .build();
         }).collect(Collectors.toList());
     }
