@@ -900,4 +900,72 @@ public class ProjectServiceImpl implements ProjectService {
             projectPermissionRepo.save(newPermission);
         }
     }
+
+    @Override
+    public PaginatedResponse<ProjectDTO.ProjectPermissionListResponse> getProjectPermissionsList(
+            Integer projectId,
+            String searchName,
+            String sortBy,
+            String sortDir,
+            int page,
+            int size
+    ) {
+        // 1. Check if project exists
+        if (!projectRepo.existsById(projectId)) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án với ID: " + projectId);
+        }
+
+        // 2. Define sorting and pagination
+        String sortField = "userName".equals(sortBy) ? "users.username" : "role";
+        Sort sort = Sort.by(sortField);
+        sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        // 3. Create specification for dynamic filtering
+        Specification<ProjectPermissionEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("projects").get("id"), projectId));
+            predicates.add(cb.isFalse(root.get("isDeleted")));
+
+            if (StringUtils.hasText(searchName)) {
+                String likePattern = "%" + searchName.toLowerCase() + "%";
+                Join<ProjectPermissionEntity, UserEntity> userJoin = root.join("users");
+                Join<UserEntity, UserInfoEntity> userInfoJoin = userJoin.join("userInfo", JoinType.LEFT);
+
+                Predicate usernamePredicate = cb.like(cb.lower(userJoin.get("username")), likePattern);
+                Predicate firstNamePredicate = cb.like(cb.lower(userInfoJoin.get("firstName")), likePattern);
+                Predicate lastNamePredicate = cb.like(cb.lower(userInfoJoin.get("lastName")), likePattern);
+
+                predicates.add(cb.or(usernamePredicate, firstNamePredicate, lastNamePredicate));
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        // 4. Fetch paginated data
+        Page<ProjectPermissionEntity> permissionPage = projectPermissionRepo.findAll(spec, pageable);
+
+        // 5. Map entities to DTOs
+        List<ProjectDTO.ProjectPermissionItem> permissionItems = permissionPage.getContent().stream()
+                .map(p -> new ProjectDTO.ProjectPermissionItem(
+                        p.getId(),
+                        p.getUsers().getId(),
+                        CommonUtil.generateFullName(p.getUsers().getUserInfo()),
+                        p.getUsers().getAvatarUrl(),
+                        p.getRole(),
+                        p.getDescription()
+                ))
+                .collect(Collectors.toList());
+
+        // 6. Construct the final paginated response
+        ProjectDTO.ProjectPermissionListResponse listResponse = new ProjectDTO.ProjectPermissionListResponse(permissionItems);
+
+        return new PaginatedResponse<>(
+                List.of(listResponse),
+                permissionPage.getNumber(),
+                permissionPage.getSize(),
+                permissionPage.getTotalElements(),
+                permissionPage.getTotalPages()
+        );
+    }
 }

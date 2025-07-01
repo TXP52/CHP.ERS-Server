@@ -118,4 +118,19 @@ public class ProjectDTO {
 
             String description
     ) {}
+
+    /*---------- Project Permission DTO ----------*/
+    public record ProjectPermissionItem(
+            Integer permissionId,
+            Integer userId,
+            String userName,
+            String avatarUrl,
+            String role,
+            String description
+    ) {}
+
+    /*---------- Project Permission List Response ----------*/
+    public record ProjectPermissionListResponse(
+            List<ProjectPermissionItem> permissions
+    ) {}
 }
