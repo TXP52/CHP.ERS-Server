@@ -65,6 +65,7 @@ public class TaskDTO {
         private String content;
         private String status;
         private String note;
+        private LocalDate startDate;
         private LocalDate deadline;
         private String requestStatus;
         private String description;

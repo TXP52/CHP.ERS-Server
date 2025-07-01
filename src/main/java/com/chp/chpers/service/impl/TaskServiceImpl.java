@@ -117,6 +117,7 @@ public class TaskServiceImpl implements TaskService {
                 .content(task.getContent())
                 .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
                 .note(task.getNote())
+                .startDate(task.getStartDate())
                 .deadline(task.getDeadline())
                 .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
                 .description(task.getDescription())
