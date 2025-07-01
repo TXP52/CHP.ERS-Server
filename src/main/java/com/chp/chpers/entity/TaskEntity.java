@@ -50,6 +50,9 @@ public class TaskEntity {
     @Column(name = "note", length = Integer.MAX_VALUE)
     private String note;
 
+    @Column (name = "start_date")
+    private LocalDate startDate;
+
     @Column(name = "deadline")
     private LocalDate deadline;
 
