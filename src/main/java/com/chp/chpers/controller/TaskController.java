@@ -162,4 +162,17 @@ public class TaskController {
         resp.setMessage("Thay đổi cấu trúc công việc thành công.");
         return ResponseEntity.ok(resp);
     }
+
+    /*----------  Cập nhật heading của một công việc ----------*/
+    @PatchMapping("/{taskId}/heading")
+    @Operation(summary = "Cập nhật heading của một công việc")
+    public ResponseEntity<APIResponse<Void>> updateTaskHeading(
+            @PathVariable Integer taskId,
+            @RequestParam Integer heading) {
+        taskService.updateTaskHeading(taskId, heading);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Cập nhật heading công việc thành công.");
+        return ResponseEntity.ok(resp);
+    }
 }
