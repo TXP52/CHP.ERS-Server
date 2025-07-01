@@ -481,10 +481,10 @@ public class TaskServiceImpl implements TaskService {
         TaskEntity task = taskRepository.findById(taskId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
 
-//        if (request.getStartDate() != null) task.setStartDate(request.getStartDate());
-//        if (request.getDeadline() != null) task.setDeadline(request.getDeadline());
-//        if (request.note() != null) task.setNote(request.note());
-//        if (request.deadline() != null) task.setDeadline(request.deadline());
+        if (request.getStartDate() != null) task.setStartDate(request.getStartDate());
+        if (request.getDeadline() != null) task.setDeadline(request.getDeadline());
+        if (request.getNote() != null) task.setNote(request.getNote());
+        if (request.getStatus() != null) task.setStatus(request.getStatus());
 
         task.setUpdatedAt(LocalDateTime.now());
         task.setUpdatedBy(CommonUtils.getCurrentUserName());
