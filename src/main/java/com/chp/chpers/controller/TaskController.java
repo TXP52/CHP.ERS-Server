@@ -66,7 +66,7 @@ public class TaskController {
 
     /*----------  Lấy danh sách công việc theo user ----------*/
     @Operation(summary = "Lấy danh sách công việc theo user (có tìm kiếm, phân trang, sắp xếp)")
-    @GetMapping("/user")
+    @GetMapping("/userTasks")
     public ResponseEntity<APIResponse<PaginatedResponse<TaskDTO.TaskListByUserDTO>>> listTasksByUser(
             @Valid TaskDTO.TaskListByUserSearchRequest request
     ) {
@@ -75,7 +75,7 @@ public class TaskController {
     }
 
     /*----------  Lấy danh sách công việc theo dự án ----------*/
-    @GetMapping("/project/{projectId}/toplevel")
+    @GetMapping("/project/{projectId}/parentTasks")
     @Operation(summary = "Lấy danh sách các công việc gốc (không có cha) của một dự án")
     public ResponseEntity<APIResponse<List<TaskDTO.TaskListByProjectDTO>>> getTopLevelTasks(
             @PathVariable Integer projectId,
@@ -85,7 +85,7 @@ public class TaskController {
     }
 
     /*----------  Lấy danh sách công việc con của một công việc cha ----------*/
-    @GetMapping("/parent/{parentId}/children")
+    @GetMapping("/parent/{parentId}/childrenTasks")
     @Operation(summary = "Lấy danh sách các công việc con của một công việc cha")
     public ResponseEntity<APIResponse<List<TaskDTO.TaskListByProjectDTO>>> getChildTasks(
             @PathVariable Integer parentId,
