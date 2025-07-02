@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface TaskRepository extends JpaRepository<TaskEntity, Integer>, JpaSpecificationExecutor<TaskEntity> {
     // Tìm task cha có position lớn nhất trong dự án
@@ -24,4 +25,11 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer>, JpaS
      */
     List<TaskEntity> findByParentIdAndIsDeletedFalseOrderByPositionAsc(Integer parentId);
 
+    /**
+     * Từ một danh sách các Task ID, trả về một Set chứa các ID là cha của ít nhất một task khác.
+     * @param parentIds Danh sách các ID cần kiểm tra.
+     * @return Set các ID có task con.
+     */
+    @Query("SELECT DISTINCT t.parent.id FROM TaskEntity t WHERE t.parent.id IN :parentIds AND t.isDeleted = false")
+    Set<Integer> findParentIdsWithChildren(@Param("parentIds") List<Integer> parentIds);
 }

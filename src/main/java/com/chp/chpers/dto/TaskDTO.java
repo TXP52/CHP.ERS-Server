@@ -48,7 +48,7 @@ public class TaskDTO {
         private String projectName;
         private Boolean isDeleted;
         private List<UserRelatedDTO> relatedUsers;
-        private Boolean hasChilren;
+        private Boolean hasChildren;
     }
 
     // DTO chi tiết công việc

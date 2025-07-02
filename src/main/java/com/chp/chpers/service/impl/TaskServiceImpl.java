@@ -515,6 +515,9 @@ public class TaskServiceImpl implements TaskService {
 
         Map<Integer, List<UserTaskEntity>> userTasksByTaskId = userTasks.stream()
                 .collect(Collectors.groupingBy(ut -> ut.getTasks().getId()));
+
+        Set<Integer> parentIdsWithChildren = taskRepository.findParentIdsWithChildren(taskIds);
+
         return tasks.stream().map(task -> {
             List<TaskDTO.UserRelatedDTO> relatedUsers = userTasksByTaskId
                     .getOrDefault(task.getId(), Collections.emptyList())
@@ -533,7 +536,7 @@ public class TaskServiceImpl implements TaskService {
                                 .build();
                     })
                     .collect(Collectors.toList());
-
+            boolean hasChildren = parentIdsWithChildren.contains(task.getId());
             return TaskDTO.TaskListByProjectDTO.builder()
                     .id(task.getId())
                     .heading(task.getHeading())
@@ -552,6 +555,7 @@ public class TaskServiceImpl implements TaskService {
                     .projectName(task.getProjects().getName())
                     .isDeleted(task.getIsDeleted())
                     .relatedUsers(relatedUsers)
+                    .hasChildren(hasChildren)
                     .build();
         }).collect(Collectors.toList());
     }
