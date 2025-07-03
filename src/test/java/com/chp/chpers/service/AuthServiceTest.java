@@ -3,6 +3,7 @@ package com.chp.chpers.service;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.UserStatusEnum;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.config.cache.UserContextCacheService;
 import com.chp.chpers.config.security.user.CustomUserDetailsService;
 import com.chp.chpers.constant.ClaimConstant;
 import com.chp.chpers.dto.AuthDTO;
@@ -61,6 +62,8 @@ class AuthServiceTest {
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private AuthenticationProvider authProvider;
     @Mock private UserInfoRepository userInfoRepository;
+    @Mock private UserContextCacheService userContextCacheService;
+
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(authService, "jwtExpiration", "3600000");
