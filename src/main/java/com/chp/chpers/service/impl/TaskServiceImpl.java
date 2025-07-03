@@ -316,10 +316,20 @@ public class TaskServiceImpl implements TaskService {
                         ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy kỹ năng ID " + id
                 ));
-        task.setIsDeleted(true);
-        task.setUpdatedAt(LocalDateTime.now());
-        task.setUpdatedBy(CommonUtils.getCurrentUserName());
-        taskRepository.save(task);
+
+        List<TaskEntity> tasksToDelete = new ArrayList<>();
+        collectTasksToDeleteRecursively(task, tasksToDelete);
+
+        LocalDateTime now = LocalDateTime.now();
+        String currentUser = CommonUtils.getCurrentUserName();
+        for (TaskEntity taskToDelete : tasksToDelete) {
+            taskToDelete.setIsDeleted(true);
+            taskToDelete.setUpdatedAt(now);
+            taskToDelete.setUpdatedBy(currentUser);
+        }
+
+        taskRepository.saveAll(tasksToDelete);
+
     }
 
     // Ghi log thay đổi phân công người dùng
@@ -631,6 +641,15 @@ public class TaskServiceImpl implements TaskService {
                 updateHeadingsRecursively(child, difference);
             }
             taskRepository.saveAll(children);
+        }
+    }
+
+    // Phương thức đệ quy để thu thập tất cả các task cần xóa
+    private void collectTasksToDeleteRecursively(TaskEntity task, List<TaskEntity> tasksToDelete) {
+        tasksToDelete.add(task);
+        List<TaskEntity> children = taskRepository.findByParentIdAndIsDeletedFalseOrderByPositionAsc(task.getId());
+        for (TaskEntity child : children) {
+            collectTasksToDeleteRecursively(child, tasksToDelete);
         }
     }
 
