@@ -16,7 +16,7 @@ public interface TaskService {
 
     void deleteTask(Integer id);
 
-    List<TaskDTO.TaskListByProjectDTO> getTopLevelTasksByProject(Integer projectId, String search);
+    List<TaskDTO.TaskListByProjectDTO> getParentTasksByProject(Integer projectId, String search);
 
     List<TaskDTO.TaskListByProjectDTO> getChildTasks(Integer parentId, String search);
 
