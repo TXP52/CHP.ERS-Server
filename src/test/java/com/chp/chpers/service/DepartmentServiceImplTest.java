@@ -1,6 +1,7 @@
 package com.chp.chpers.service;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.event.cache.UserContextChangedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.entity.DepartmentEntity;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -43,6 +45,9 @@ class DepartmentServiceImplTest {
 
     @InjectMocks
     private DepartmentServiceImpl departmentService;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     private UserEntity departmentHead;
     private DepartmentEntity department;
@@ -293,6 +298,7 @@ class DepartmentServiceImplTest {
         departmentService.assignUsersToDepartment(department.getId(), userIds);
 
         verify(userRepo, times(1)).saveAll(anyList());
+        verify(eventPublisher, times(userIds.size())).publishEvent(any(UserContextChangedEvent.class));
         assertEquals(department, userToAssign1.getDepartment());
         assertEquals(department, userToAssign2.getDepartment());
     }
