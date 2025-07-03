@@ -1038,4 +1038,30 @@ public class ProjectServiceImpl implements ProjectService {
                 permissionPage.getTotalPages()
         );
     }
+
+    @Transactional
+    @Override
+    public void removeEmployeeFromProject(Integer projectId, Integer userId) {
+        // 1. Find the active permission for the given project and user.
+        // A dedicated repository method would be more efficient than streaming.
+        ProjectPermissionEntity permission = projectPermissionRepo.findAll().stream()
+                .filter(p -> p.getProjects().getId().equals(projectId)
+                        && p.getUsers().getId().equals(userId)
+                        && !Boolean.TRUE.equals(p.getIsDeleted()))
+                .findFirst()
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy nhân viên với ID " + userId + " trong dự án ID " + projectId));
+
+//        // 2. Prevent removal of the Project Manager.
+//        if ("Project Manager".equalsIgnoreCase(permission.getRole())) {
+//            throw new APIException(ErrorEnum.BAD_REQUEST,
+//                    "Không thể xoá Quản lý dự án. Vui lòng thay đổi Quản lý dự án trước.");
+//        }
+
+        // 3. Soft delete the permission.
+        permission.setIsDeleted(true);
+        permission.setUpdatedAt(java.time.Instant.now());
+        permission.setUpdatedBy(CommonUtils.getCurrentUserName());
+        projectPermissionRepo.save(permission);
+    }
 }
