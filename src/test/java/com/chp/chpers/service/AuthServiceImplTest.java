@@ -1,9 +1,8 @@
 package com.chp.chpers.service;
 
 import com.chp.chpers.common.constant.ErrorEnum;
-import com.chp.chpers.common.constant.UserStatusEnum;
 import com.chp.chpers.common.exception.APIException;
-import com.chp.chpers.config.security.user.CustomUserDetailsService;
+import com.chp.chpers.config.cache.UserContextCacheService;
 import com.chp.chpers.constant.ClaimConstant;
 import com.chp.chpers.dto.AuthDTO;
 import com.chp.chpers.entity.UserEntity;
@@ -11,12 +10,7 @@ import com.chp.chpers.entity.UserInfoEntity;
 import com.chp.chpers.repository.UserInfoRepository;
 import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.impl.AuthServiceImpl;
-import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 
-import java.io.IOException;
-import java.lang.reflect.Method;
-
-import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,7 +19,6 @@ import org.mockito.InjectMocks;
 import static org.mockito.Mockito.*;
 import org.mockito.Mock;
 
-import org.mockito.Mockito;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -37,10 +30,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.time.LocalDateTime;
-import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -50,7 +40,7 @@ import org.mockito.quality.Strictness;
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 @ExtendWith(MockitoExtension.class)
-class AuthServiceTest {
+class AuthServiceImplTest {
 
     @InjectMocks
     @Spy
@@ -61,6 +51,8 @@ class AuthServiceTest {
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private AuthenticationProvider authProvider;
     @Mock private UserInfoRepository userInfoRepository;
+    @Mock private UserContextCacheService userContextCacheService;
+
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(authService, "jwtExpiration", "3600000");
