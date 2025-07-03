@@ -109,11 +109,19 @@ public class TaskServiceImpl implements TaskService {
             );
         }).collect(Collectors.toList());
 
+        long totalSubTasks = taskRepository.countByParentIdAndIsDeletedFalse(taskId);
+        long completedSubTasks = 0;
+        if (totalSubTasks > 0) {
+            completedSubTasks = taskRepository.countByParentIdAndIsDeletedFalseAndStatus(taskId, TaskEnum.Status.COMPLETED.getCode());
+        }
+
         return TaskDTO.TaskDetailDTO.builder()
                 .id(task.getId())
                 .parentId(task.getParent() != null ? task.getParent().getId() : null)
                 .projectId(task.getProjects() != null ? task.getProjects().getId() : null)
                 .heading(task.getHeading())
+                .totalSubTasks((int) totalSubTasks)
+                .completedSubTasks((int) completedSubTasks)
                 .title(task.getTitle())
                 .content(task.getContent())
                 .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
@@ -528,6 +536,22 @@ public class TaskServiceImpl implements TaskService {
 
         Set<Integer> parentIdsWithChildren = taskRepository.findParentIdsWithChildren(taskIds);
 
+        // Tính toán tiến độ cho các task cha
+        Map<Integer, ProgressData> progressMap = new HashMap<>();
+        List<Object[]> counts = taskRepository.getSubTaskCountsForParents(taskIds);
+
+        for (Object[] row : counts) {
+            Integer parentId = (Integer) row[0];
+            Integer status = (Integer) row[1];
+            long count = (long) row[2];
+
+            ProgressData data = progressMap.computeIfAbsent(parentId, k -> new ProgressData());
+            data.total += count;
+            if (TaskEnum.Status.COMPLETED.getCode().equals(status)) {
+                data.completed += count;
+            }
+        }
+
         return tasks.stream().map(task -> {
             List<TaskDTO.UserRelatedDTO> relatedUsers = userTasksByTaskId
                     .getOrDefault(task.getId(), Collections.emptyList())
@@ -546,10 +570,16 @@ public class TaskServiceImpl implements TaskService {
                                 .build();
                     })
                     .collect(Collectors.toList());
+
             boolean hasChildren = parentIdsWithChildren.contains(task.getId());
+
+            ProgressData data = progressMap.getOrDefault(task.getId(), new ProgressData());
+
             return TaskDTO.TaskListByProjectDTO.builder()
                     .id(task.getId())
                     .heading(task.getHeading())
+                    .totalSubTasks((int) data.total)
+                    .completedSubTasks((int) data.completed)
                     .title(task.getTitle())
                     .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
                     .note(task.getNote())
@@ -568,6 +598,11 @@ public class TaskServiceImpl implements TaskService {
                     .hasChildren(hasChildren)
                     .build();
         }).collect(Collectors.toList());
+    }
+    // Lớp nội bộ để lưu trữ dữ liệu tiến độ tạm thời
+    private static class ProgressData {
+        long completed = 0;
+        long total = 0;
     }
 
     private void addUserTaskIfPresent(Integer userId, TaskEntity task, UserTaskEnum userTaskEnum) {

@@ -36,6 +36,8 @@ public class TaskDTO {
         private String status;
         private String note;
         private Integer heading;
+        private Integer totalSubTasks;
+        private Integer completedSubTasks;
         private LocalDate startDate;
         private LocalDate deadline;
         private String requestStatus;
@@ -62,6 +64,8 @@ public class TaskDTO {
         private Integer parentId;
         private Integer projectId;
         private Integer heading;
+        private Integer totalSubTasks;
+        private Integer completedSubTasks;
         private String title;
         private String content;
         private String status;
