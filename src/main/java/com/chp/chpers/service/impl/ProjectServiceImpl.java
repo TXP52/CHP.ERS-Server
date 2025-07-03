@@ -65,6 +65,16 @@ public class ProjectServiceImpl implements ProjectService {
         project.setCreatedAt(LocalDateTime.now());
         project.setCreatedBy(CommonUtils.getCurrentUserName());
         project.setIsDeleted(false);
+
+        // Handle parent project
+        if (dto.parentId() != null) {
+            ProjectEntity parentProject = projectRepo.findByIdAndIsDeletedFalse(dto.parentId());
+            if (parentProject == null) {
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án cha với ID: " + dto.parentId());
+            }
+            project.setParent(parentProject);
+        }
+
         ProjectEntity savedProject = projectRepo.save(project);
 
         //Create default project permission for project manager
