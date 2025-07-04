@@ -102,6 +102,7 @@ public class TaskServiceImpl implements TaskService {
                     : user.getUsername();
 
             return new TaskDTO.UserRelatedDTO(
+                    user.getId(),
                     user.getUsername(),
                     fullName,
                     ut.getRole(),
@@ -272,12 +273,12 @@ public class TaskServiceImpl implements TaskService {
         List<UserTaskEntity> oldUserTasks = userTaskRepository.findByTasks_Id(task.getId());
         ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
 
-        if (request.heading() != null) task.setHeading(request.heading());
         if (request.title() != null) task.setTitle(request.title());
         if (request.content() != null) task.setContent(request.content());
         if (request.status() != null) task.setStatus(request.status());
         if (request.note() != null) task.setNote(request.note());
         if (request.deadline() != null) task.setDeadline(request.deadline());
+        if (request.startDate() != null) task.setStartDate(request.startDate());
         if (request.description() != null) task.setDescription(request.description());
 
         task.setUpdatedAt(LocalDateTime.now());
