@@ -13,11 +13,7 @@ public class ProjectDTO {
             @NotBlank(message = "Tên dự án không được để trống")
             String name,
 
-            @NotBlank(message = "Mô tả dự án không được để trống")
             String description,
-
-            @NotBlank(message = "Mã dự án không được để trống")
-            String code,
 
             @NotNull(message = "Quản lý dự án không được để trống")
             Integer projectManagerId,
@@ -28,7 +24,9 @@ public class ProjectDTO {
             @NotNull(message = "Ngày kết thúc không được để trống")
             LocalDate endDate,
 
+            @NotBlank(message = "Loại dự án không được để trống")
             String type,
+
             String fundingSource,
             String investorName,
             Integer departmentsId,
@@ -70,6 +68,22 @@ public class ProjectDTO {
             LocalDate warrantyEndDate
     ) {}
 
+    /*---------- Project Hierarchy Item for recursive children ----------*/
+    public record ProjectHierarchyItem(
+            Integer id,
+            String name,
+            String code,
+            DepartmentDTO.DepartmentListItem departmentName,
+            String companyName,
+            UsersDTO.UserSearchItemDTO projectManager,
+            LocalDate startDate,
+            LocalDate endDate,
+            Boolean isDeleted,
+            Integer parentId,
+            String parentName,
+            List<ProjectHierarchyItem> childProjects // Recursive list
+    ) {}
+
     /*---------- Project Detail ----------*/
     public record ProjectDetail(
             Integer id,
@@ -87,7 +101,8 @@ public class ProjectDTO {
             String linkFolder,
             LocalDate estimatedStartDate,
             LocalDate estimatedEndDate,
-            LocalDate warrantyEndDate
+            LocalDate warrantyEndDate,
+            List<ProjectHierarchyItem> childProjects
     ) {}
 
     /*---------- List Item ----------*/
@@ -108,5 +123,31 @@ public class ProjectDTO {
     /*---------- List Response ----------*/
     public record ProjectListResponse(
             List<ProjectDTO.ProjectListItem> projects
+    ) {}
+
+    /*---------- Assign Employee Request ----------*/
+    public record AssignEmployeeRequest(
+            @NotNull(message = "User ID không được để trống")
+            Integer userId,
+
+            @NotBlank(message = "Vai trò không được để trống")
+            String role,
+
+            String description
+    ) {}
+
+    /*---------- Project Permission DTO ----------*/
+    public record ProjectPermissionItem(
+            Integer permissionId,
+            Integer userId,
+            String userName,
+            String avatarUrl,
+            String role,
+            String description
+    ) {}
+
+    /*---------- Project Permission List Response ----------*/
+    public record ProjectPermissionListResponse(
+            List<ProjectPermissionItem> permissions
     ) {}
 }

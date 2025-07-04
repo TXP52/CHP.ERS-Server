@@ -27,12 +27,12 @@ public class TaskEntity {
     private Integer id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "parent_id", nullable = false)
+    @JoinColumn(name = "parent_id")
     private TaskEntity parent;
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "projects_id", nullable = false)
+    @JoinColumn(name = "projects_id")
     private ProjectEntity projects;
 
     @Column(name = "heading")
@@ -49,6 +49,9 @@ public class TaskEntity {
 
     @Column(name = "note", length = Integer.MAX_VALUE)
     private String note;
+
+    @Column (name = "start_date")
+    private LocalDate startDate;
 
     @Column(name = "deadline")
     private LocalDate deadline;
@@ -86,6 +89,6 @@ public class TaskEntity {
     private JsonNode history;
 
     @Column(name = "position")
-    private Integer position;
+    private Double position;
 
 }

@@ -1,7 +1,7 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
-import com.chp.chpers.common.event.UserContextChangedEvent;
+import com.chp.chpers.common.event.cache.UserContextChangedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.ContractsDTO;
 import com.chp.chpers.entity.CompanyEntity;
@@ -16,22 +16,18 @@ import com.chp.chpers.service.ContractService;
 import com.chp.chpers.util.CommonUtils;
 import com.chp.chpers.util.FileLocationHelper; // Thêm import
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile; // Thêm import
 
 import java.io.IOException; // Thêm import
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer; // Thêm import
 

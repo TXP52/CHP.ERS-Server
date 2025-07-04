@@ -1,5 +1,5 @@
 // File: src/main/java/com/chp/chpers/event/CompanyCreatedEvent.java
-package com.chp.chpers.common.event;
+package com.chp.chpers.common.event.notification;
 
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;

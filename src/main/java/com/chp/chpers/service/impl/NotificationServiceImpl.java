@@ -1,7 +1,7 @@
 package com.chp.chpers.service.impl;
 
-import com.chp.chpers.common.event.CompanyCreatedEvent;
-import com.chp.chpers.common.event.RoleAssignedEvent;
+import com.chp.chpers.common.event.notification.CompanyCreatedEvent;
+import com.chp.chpers.common.event.cache.RoleAssignedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.util.CommonUtil;

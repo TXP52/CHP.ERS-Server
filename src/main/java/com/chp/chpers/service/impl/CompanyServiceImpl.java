@@ -1,7 +1,7 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
-import com.chp.chpers.common.event.CompanyCreatedEvent;
+import com.chp.chpers.common.event.notification.CompanyCreatedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.dto.UsersDTO;
@@ -16,7 +16,6 @@ import com.chp.chpers.util.FileLocationHelper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.transaction.Transactional;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;

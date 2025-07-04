@@ -16,7 +16,7 @@ public interface TaskService {
 
     void deleteTask(Integer id);
 
-    List<TaskDTO.TaskListByProjectDTO> getTopLevelTasksByProject(Integer projectId, String search);
+    List<TaskDTO.TaskListByProjectDTO> getParentTasksByProject(Integer projectId, String search);
 
     List<TaskDTO.TaskListByProjectDTO> getChildTasks(Integer parentId, String search);
 
@@ -25,4 +25,14 @@ public interface TaskService {
     void assignUserToTask(TaskDTO.AssignUserToTaskRequest request);
 
     void removeUserFromTask(Integer taskId, Integer userId);
+
+    void restoreTask(Integer id);
+
+    void updateTaskPosition(List<TaskDTO.UpdateTaskPositionRequest> requests);
+
+    void updateTaskStructure(Integer taskId, TaskDTO.UpdateTaskStructureRequest request);
+
+    void updateTaskHeading(Integer taskId, Integer heading);
+
+    void updateTaskPartInformation(Integer taskId, TaskDTO.UpdateTaskPartInformationRequest request);
 }

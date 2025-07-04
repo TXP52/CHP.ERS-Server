@@ -12,4 +12,9 @@ public interface ProjectRepository extends JpaRepository<ProjectEntity, Integer>
 
     //Lấy dự án theo id và chưa xóa
     ProjectEntity findByIdAndIsDeletedFalse(Integer id);
+
+    List<ProjectEntity> findByCodeStartingWith(String prefix);
+
+    //Lấy danh sách dự án con theo id của dự án cha
+    List<ProjectEntity> findByParent_IdAndIsDeletedFalse(Integer parentId);
 }

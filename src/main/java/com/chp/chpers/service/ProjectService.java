@@ -4,6 +4,8 @@ import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.dto.ProjectDTO;
 import com.chp.chpers.model.PaginatedResponse;
 
+import java.util.List;
+
 public interface ProjectService {
     Integer createProject(ProjectDTO.CreateProjectRequest dto);
     void updateProject(Integer id, ProjectDTO.UpdateProjectRequest dto);
@@ -36,6 +38,15 @@ public interface ProjectService {
             int size
     );
     PaginatedResponse<ProjectDTO.ProjectListResponse> getProjectsByCurrentUser(
+            String searchName,
+            String sortBy,
+            String sortDir,
+            int page,
+            int size
+    );
+    void assignEmployeeToProject(Integer projectId, ProjectDTO.AssignEmployeeRequest req);
+    PaginatedResponse<ProjectDTO.ProjectPermissionListResponse> getProjectPermissionsList(
+            Integer projectId,
             String searchName,
             String sortBy,
             String sortDir,

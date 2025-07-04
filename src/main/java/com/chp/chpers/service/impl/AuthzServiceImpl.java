@@ -2,8 +2,8 @@ package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.OpEnum;
-import com.chp.chpers.common.event.RolePermissionsChangedEvent;
-import com.chp.chpers.common.event.UserContextChangedEvent;
+import com.chp.chpers.common.event.cache.RolePermissionsChangedEvent;
+import com.chp.chpers.common.event.cache.UserContextChangedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.cache.PermissionCacheService;

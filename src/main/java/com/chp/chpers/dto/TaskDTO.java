@@ -11,6 +11,20 @@ import java.util.List;
 
 public class TaskDTO {
 
+    // DTO cho update 1 phần thông tin công việc
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class UpdateTaskPartInformationRequest {
+        private LocalDate startDate;
+        private Integer status;
+        @FutureOrPresent(message = "Hạn hoàn thành phải là ngày hiện tại hoặc tương lai")
+        private LocalDate deadline;
+        private String note;
+    }
+
     @Getter
     @Setter
     @NoArgsConstructor
@@ -22,6 +36,9 @@ public class TaskDTO {
         private String status;
         private String note;
         private Integer heading;
+        private Integer totalSubTasks;
+        private Integer completedSubTasks;
+        private LocalDate startDate;
         private LocalDate deadline;
         private String requestStatus;
         private LocalDateTime createdAt;
@@ -29,30 +46,11 @@ public class TaskDTO {
         private LocalDateTime updatedAt;
         private String updatedBy;
         private Integer version;
-        private Integer position;
+        private Double position;
         private String projectName;
+        private Boolean isDeleted;
         private List<UserRelatedDTO> relatedUsers;
-    }
-    @Setter @Getter
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @Builder
-    public static class TaskListDTO{
-            Integer id;
-            String title;
-            String status;
-            String note;
-            Integer heading;
-            LocalDate deadline;
-            String requestStatus;
-            LocalDateTime createdAt;
-            String createdBy;
-            LocalDateTime updatedAt;
-            String updatedBy;
-            Integer version;
-            String approver;
-            String assignee;
-            List<TaskListDTO> subTasks;
+        private Boolean hasChildren;
     }
 
     // DTO chi tiết công việc
@@ -66,15 +64,18 @@ public class TaskDTO {
         private Integer parentId;
         private Integer projectId;
         private Integer heading;
+        private Integer totalSubTasks;
+        private Integer completedSubTasks;
         private String title;
         private String content;
         private String status;
         private String note;
+        private LocalDate startDate;
         private LocalDate deadline;
         private String requestStatus;
         private String description;
         private Boolean isDeleted;
-        private Integer position;
+        private Double position;
         private LocalDateTime createdAt;
         private String createdBy;
         private LocalDateTime updatedAt;
@@ -146,12 +147,8 @@ public class TaskDTO {
     public record CreateTaskRequest(
             Integer parentId,
             Integer projectId,
-            @NotNull(message = "Heading không được để trống")
-            Integer heading,
-            @NotBlank(message = "Tiêu đề không được để trống")
             String title,
             String content,
-            @NotNull(message = "Trạng thái không được để trống")
             Integer status,
             String note,
             @FutureOrPresent(message = "Hạn hoàn thành phải là ngày hiện tại hoặc tương lai")
@@ -194,4 +191,15 @@ public class TaskDTO {
             Integer role
     ) {}
 
+    // =========== Update Task Position Request ===========
+    public record UpdateTaskPositionRequest(
+            @NotNull Integer taskId,
+            @NotNull Double newPosition
+    ) {}
+
+    // ========== Update Task Structure Request ===========
+    public record UpdateTaskStructureRequest(
+            @NotNull Integer newParentId,
+            @NotNull Double newPosition
+    ) {}
 }

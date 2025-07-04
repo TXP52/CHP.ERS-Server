@@ -139,4 +139,31 @@ public class ProjectController {
         resp.setMessage("Khôi phục dự án thành công");
         return ResponseEntity.ok(resp);
     }
+
+    /*---------- 10. Gán nhân viên vào dự án ----------*/
+    @PostMapping("/{projectId}/assign-employee")
+    @Operation(summary = "Gán nhân viên vào dự án")
+    public ResponseEntity<APIResponse<Void>> assignEmployeeToProject(
+            @PathVariable Integer projectId,
+            @Valid @RequestBody ProjectDTO.AssignEmployeeRequest req) {
+        projectService.assignEmployeeToProject(projectId, req);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Gán nhân viên vào dự án thành công");
+        return ResponseEntity.ok(resp);
+    }
+
+    /*---------- 11. Lấy danh sách phân quyền trong dự án ----------*/
+    @GetMapping("/{projectId}/permissions")
+    @Operation(summary = "Lấy danh sách phân quyền trong dự án")
+    public ResponseEntity<APIResponse<PaginatedResponse<ProjectDTO.ProjectPermissionListResponse>>> getProjectPermissions(
+            @PathVariable Integer projectId,
+            @RequestParam(name = "searchName", required = false) String searchName,
+            @RequestParam(name = "sortBy", defaultValue = "userName") String sortBy,
+            @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size) {
+        PaginatedResponse<ProjectDTO.ProjectPermissionListResponse> permissions = projectService.getProjectPermissionsList(projectId, searchName, sortBy, sortDir, page, size);
+        return APIResponse.build(permissions);
+    }
 }
