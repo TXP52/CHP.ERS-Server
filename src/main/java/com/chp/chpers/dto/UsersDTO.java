@@ -111,7 +111,9 @@ public class UsersDTO {
             String departmentName,
             String companyName,
             String roleName,
-            String avatarUrl
+            String avatarUrl,
+            Boolean joined
+
     ) {}
 
     public record UserSearchItemDTO(
