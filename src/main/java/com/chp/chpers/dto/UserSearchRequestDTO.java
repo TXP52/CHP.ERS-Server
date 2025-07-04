@@ -4,7 +4,7 @@ import java.util.List;
 
 public class UserSearchRequestDTO {
     public record UserSearchRequest(
-            // Các trường lọc bằng text (vì không có ID)
+            // Các trường lọc bằng text
             String universityMajor,
             String certificateMajor,
             String certificateRank,
@@ -20,7 +20,10 @@ public class UserSearchRequestDTO {
             List<Integer> companyIds,
             List<Integer> skillIds,
 
-            // --- THAY ĐỔI: Chuyển sang kiểu đối tượng để có thể nhận giá trị null ---
+            Integer projectId,
+            // ------------------
+
+            // Phân trang và sắp xếp
             Integer page,
             Integer size,
             String sortBy,

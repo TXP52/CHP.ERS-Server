@@ -27,9 +27,7 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -44,6 +42,8 @@ public class UserServiceImpl implements UserService {
     private final CompanyCategoryRepository companyCategoryRepository;
     private final SkillRepository skillRepository;
     private final CertificateTagRepository tagRepository;
+    private final ProjectPermissionRepository projectPermissionRepository;
+
 
     @Override
     public PaginatedResponse<UsersDTO.UserListDTO> searchUsersUnified(
@@ -161,7 +161,8 @@ public class UserServiceImpl implements UserService {
                             deptName,
                             companies,
                             roleNames,
-                            user.getAvatarUrl()
+                            user.getAvatarUrl(),
+                            null
                     );
                 })
                 .collect(Collectors.toList());
@@ -296,7 +297,8 @@ public class UserServiceImpl implements UserService {
                             deptName,
                             companies,
                             roleNames,
-                            user.getAvatarUrl()
+                            user.getAvatarUrl(),
+                            null
                     );
                 })
                 .collect(Collectors.toList());
@@ -390,6 +392,16 @@ public class UserServiceImpl implements UserService {
     @Override
     public PaginatedResponse<UsersDTO.UserListDTO> searchUsers(UserSearchRequestDTO.UserSearchRequest criteria) {
         Pageable pageable = PageRequest.of(criteria.page(), criteria.size(), Sort.by(Sort.Direction.fromString(criteria.sortDir()), criteria.sortBy()));
+
+        Set<Integer> memberIdsInProject = new HashSet<>();
+        if (criteria.projectId() != null) {
+            memberIdsInProject.addAll(
+                    projectPermissionRepository.findByUsers_IdAndIsDeletedFalse(criteria.projectId())
+                            .stream()
+                            .map(p -> p.getUsers().getId())
+                            .collect(Collectors.toSet())
+            );
+        }
 
         Specification<UserEntity> spec = (root, query, cb) -> {
             query.distinct(true);
@@ -516,6 +528,8 @@ public class UserServiceImpl implements UserService {
                             .map(RoleEntity::getName)
                             .filter(Objects::nonNull)
                             .collect(Collectors.joining(", "));
+                    boolean isJoined = !memberIdsInProject.isEmpty() && memberIdsInProject.contains(user.getId());
+
 
                     return new UsersDTO.UserListDTO(
                             user.getId(),
@@ -525,7 +539,8 @@ public class UserServiceImpl implements UserService {
                             deptName,
                             companies,
                             roleNames,
-                            user.getAvatarUrl()
+                            user.getAvatarUrl(),
+                            isJoined
                     );
                 })
                 .collect(Collectors.toList());
