@@ -564,6 +564,7 @@ public class TaskServiceImpl implements TaskService {
                         String nameToUse = !fullName.isBlank() ? fullName : user.getUsername();
 
                         return TaskDTO.UserRelatedDTO.builder()
+                                .userId(user.getId())
                                 .username(user.getUsername())
                                 .fullName(nameToUse)
                                 .role(ut.getRole())
