@@ -113,6 +113,7 @@ public class TaskDTO {
     @AllArgsConstructor
     @Builder
     public static class UserRelatedDTO {
+        private Integer userId;
         private String username;
         private String fullName;
         private Integer role;
@@ -162,14 +163,13 @@ public class TaskDTO {
 
     // =========== Update Task Request ===========
     public record UpdateTaskRequest(
-            @NotNull(message = "Heading không được để trống")
-            Integer heading,
             @NotBlank(message = "Tiêu đề không được để trống")
             String title,
             String content,
             @NotNull(message = "Trạng thái không được để trống")
             Integer status,
             String note,
+            LocalDate startDate,
             @FutureOrPresent(message = "Hạn hoàn thành phải là ngày hiện tại hoặc tương lai")
             LocalDate deadline,
             Integer assigneeId,
