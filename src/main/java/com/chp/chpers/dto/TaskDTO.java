@@ -82,6 +82,17 @@ public class TaskDTO {
         private String updatedBy;
         private Integer version;
         private List<UserRelatedDTO> relatedUsers;
+        private List<TaskBreadcrumbItem> breadcrumbs;
+    }
+    // Bổ sung một record đơn giản cho breadcrumb
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class TaskBreadcrumbItem {
+        private Integer id;
+        private String title;
     }
 
     @Getter

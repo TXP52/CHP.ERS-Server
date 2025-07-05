@@ -90,6 +90,7 @@ public class TaskServiceImpl implements TaskService {
 
     // Lấy chi tiết công việc bao gồm thông tin người liên quan
     @Override
+    @Transactional
     public TaskDTO.TaskDetailDTO getTaskDetail(Integer taskId) {
         TaskEntity task = taskRepository.findById(taskId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc với ID: " + taskId));
@@ -118,6 +119,9 @@ public class TaskServiceImpl implements TaskService {
             completedSubTasks = taskRepository.countByParentIdAndIsDeletedFalseAndStatus(taskId, TaskEnum.Status.COMPLETED.getCode());
         }
 
+        // Bổ sung logic lấy breadcrumbs
+        List<TaskDTO.TaskBreadcrumbItem> breadcrumbs = getTaskBreadcrumbs(task);
+
         return TaskDTO.TaskDetailDTO.builder()
                 .id(task.getId())
                 .parentId(task.getParent() != null ? task.getParent().getId() : null)
@@ -141,6 +145,7 @@ public class TaskServiceImpl implements TaskService {
                 .updatedBy(task.getUpdatedBy())
                 .version(task.getVersion())
                 .relatedUsers(relatedUsers)
+                .breadcrumbs(breadcrumbs)
                 .build();
     }
 
@@ -694,4 +699,14 @@ public class TaskServiceImpl implements TaskService {
         }
     }
 
+    // Lấy breadcrumbs cho task bằng cách đi ngược từ task hiện tại đến task gốc
+    private List<TaskDTO.TaskBreadcrumbItem> getTaskBreadcrumbs(TaskEntity task) {
+        LinkedList<TaskDTO.TaskBreadcrumbItem> breadcrumbs = new LinkedList<>();
+        TaskEntity currentTask = task;
+        while (currentTask != null) {
+            breadcrumbs.addFirst(new TaskDTO.TaskBreadcrumbItem(currentTask.getId(), currentTask.getTitle()));
+            currentTask = currentTask.getParent();
+        }
+        return new ArrayList<>(breadcrumbs);
+    }
 }
