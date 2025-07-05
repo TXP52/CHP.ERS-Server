@@ -11,7 +11,9 @@ import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 @Entity
 @Getter
@@ -91,4 +93,6 @@ public class TaskEntity {
     @Column(name = "position")
     private Double position;
 
+    @OneToMany(mappedBy = "tasks", fetch = FetchType.LAZY)
+    private Set<UserTaskEntity> userTasks = new HashSet<>();
 }

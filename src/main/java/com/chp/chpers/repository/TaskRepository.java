@@ -32,4 +32,21 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer>, JpaS
      */
     @Query("SELECT DISTINCT t.parent.id FROM TaskEntity t WHERE t.parent.id IN :parentIds AND t.isDeleted = false")
     Set<Integer> findParentIdsWithChildren(@Param("parentIds") List<Integer> parentIds);
+
+    long countByParentIdAndIsDeletedFalse(Integer parentId);
+
+    long countByParentIdAndIsDeletedFalseAndStatus(Integer parentId, Integer status);
+
+    /**
+     * Query tối ưu để lấy số lượng task con (tổng và đã hoàn thành) cho một danh sách các task cha.
+     * @param parentIds Danh sách ID của các task cha.
+     * @return Một danh sách các mảng Object, mỗi mảng chứa [parentId, status, count].
+     */
+    @Query("""
+        SELECT t.parent.id, t.status, COUNT(t.id)
+        FROM TaskEntity t
+        WHERE t.parent.id IN :parentIds AND t.isDeleted = false
+        GROUP BY t.parent.id, t.status
+    """)
+    List<Object[]> getSubTaskCountsForParents(@Param("parentIds") List<Integer> parentIds);
 }
