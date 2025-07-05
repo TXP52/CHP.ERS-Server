@@ -243,7 +243,7 @@ public class TaskServiceImpl implements TaskService {
                 .heading(newHeading)
                 .title(request.title())
                 .content(request.content())
-                .status(TaskEnum.Status.IN_PROGRESS.getCode())
+                .status(TaskEnum.Status.ASSIGNED.getCode())
                 .note(request.note())
                 .deadline(request.deadline())
                 .requestStatus(TaskEnum.RequestStatus.PENDING.getCode())

@@ -10,10 +10,11 @@ public class TaskEnum {
     @Getter
     @AllArgsConstructor
     public enum Status {
-        IN_PROGRESS (0, "Đang tiến hành"),
-        COMPLETED(1,"Đã hoàn thành"),
-        ON_HOLD(2,"Đang trì hoãn"),
-        BEHIND_SCHEDULE(3, "Chậm tiến độ"),;
+        ASSIGNED(0, "Đã giao"),
+        IN_PROGRESS (1, "Đang tiến hành"),
+        COMPLETED(2,"Đã hoàn thành"),
+        ON_HOLD(3,"Đang trì hoãn"),
+        BEHIND_SCHEDULE(4, "Chậm tiến độ"),;
 
         private final Integer code;
         private final String description;
