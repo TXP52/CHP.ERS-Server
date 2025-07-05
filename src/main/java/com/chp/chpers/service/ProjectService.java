@@ -53,4 +53,5 @@ public interface ProjectService {
             int page,
             int size
     );
+    void removeEmployeeFromProject(Integer projectId, Integer userId);
 }

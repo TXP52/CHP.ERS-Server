@@ -34,7 +34,8 @@ public class ProjectDTO {
             String linkFolder,
             LocalDate estimatedStartDate,
             LocalDate estimatedEndDate,
-            LocalDate warrantyEndDate
+            LocalDate warrantyEndDate,
+            Integer parentId
     ) {}
 
     /*---------- Update Request (bỏ id) ----------*/
