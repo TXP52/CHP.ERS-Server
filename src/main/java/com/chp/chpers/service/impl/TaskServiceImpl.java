@@ -48,6 +48,7 @@ public class TaskServiceImpl implements TaskService {
         Specification<TaskEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.isNull(root.get("parent")));
+            predicates.add(cb.isFalse(root.get("isDeleted")));
 
             predicates.add(cb.equal(root.get("projects").get("id"), projectId));
             if (StringUtils.hasText(search)) {
@@ -71,6 +72,7 @@ public class TaskServiceImpl implements TaskService {
         Specification<TaskEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("parent").get("id"), parentId));
+            predicates.add(cb.isFalse(root.get("isDeleted")));
             if (StringUtils.hasText(search)) {
                 String likePattern = "%" + search.toLowerCase() + "%";
                 Predicate titlePredicate = cb.like(cb.lower(root.get("title")), likePattern);
@@ -607,6 +609,7 @@ public class TaskServiceImpl implements TaskService {
         long total = 0;
     }
 
+    // Thêm UserTask nếu userId không null
     private void addUserTaskIfPresent(Integer userId, TaskEntity task, UserTaskEnum userTaskEnum) {
         if (userId != null) {
             UserEntity user = userRepository.findById(userId)
@@ -615,6 +618,7 @@ public class TaskServiceImpl implements TaskService {
         }
     }
 
+    // Thêm mảng các UserTask cho danh sách người tham gia vào task
     private void addUserTasks(List<Integer> userIds, TaskEntity task, UserTaskEnum userTaskEnum) {
         if (userIds != null && !userIds.isEmpty()) {
             for (Integer userId : userIds) {
