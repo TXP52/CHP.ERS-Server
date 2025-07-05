@@ -166,4 +166,17 @@ public class ProjectController {
         PaginatedResponse<ProjectDTO.ProjectPermissionListResponse> permissions = projectService.getProjectPermissionsList(projectId, searchName, sortBy, sortDir, page, size);
         return APIResponse.build(permissions);
     }
+
+    /*---------- 12. Xoá nhân viên khỏi dự án ----------*/
+    @DeleteMapping("/{projectId}/remove-employee/{userId}")
+    @Operation(summary = "Xoá nhân viên khỏi dự án")
+    public ResponseEntity<APIResponse<Void>> removeEmployeeFromProject(
+            @PathVariable Integer projectId,
+            @PathVariable Integer userId) {
+        projectService.removeEmployeeFromProject(projectId, userId);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Xoá nhân viên khỏi dự án thành công");
+        return ResponseEntity.ok(resp);
+    }
 }
