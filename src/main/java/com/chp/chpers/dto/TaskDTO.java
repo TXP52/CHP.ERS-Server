@@ -48,6 +48,7 @@ public class TaskDTO {
         private String projectName;
         private Boolean isDeleted;
         private List<UserRelatedDTO> relatedUsers;
+        private Boolean hasChildren;
     }
 
     // DTO chi tiết công việc
@@ -142,12 +143,8 @@ public class TaskDTO {
     public record CreateTaskRequest(
             Integer parentId,
             Integer projectId,
-            @NotNull(message = "Heading không được để trống")
-            Integer heading,
-            @NotBlank(message = "Tiêu đề không được để trống")
             String title,
             String content,
-            @NotNull(message = "Trạng thái không được để trống")
             Integer status,
             String note,
             @FutureOrPresent(message = "Hạn hoàn thành phải là ngày hiện tại hoặc tương lai")
@@ -156,8 +153,7 @@ public class TaskDTO {
             Integer assignerId,
             Integer approverId,
             List<Integer> observerIds,
-            String description,
-            Double position
+            String description
     ) {}
 
     // =========== Update Task Request ===========

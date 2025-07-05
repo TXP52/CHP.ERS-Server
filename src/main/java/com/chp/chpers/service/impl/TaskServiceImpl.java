@@ -205,6 +205,17 @@ public class TaskServiceImpl implements TaskService {
             parent = taskRepository.findById(request.parentId())
                     .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Parent TaskId: " + request.parentId()));
         }
+
+        // Tính toán heading cho task mới
+        int newHeading;
+        if (parent != null) {
+            // Heading của task con = heading của task cha + 1
+            newHeading = parent.getHeading() + 1;
+        } else {
+            // Task gốc luôn có heading là 1
+            newHeading = 1;
+        }
+
         // Tính toán vị trí (position) cho task mới
         Optional<TaskEntity> lastTask;
         if (parent != null) {
@@ -218,7 +229,7 @@ public class TaskServiceImpl implements TaskService {
         TaskEntity task = TaskEntity.builder()
                 .parent(parent)
                 .projects(project)
-                .heading(request.heading())
+                .heading(newHeading)
                 .title(request.title())
                 .content(request.content())
                 .status(TaskEnum.Status.IN_PROGRESS.getCode())
@@ -236,10 +247,10 @@ public class TaskServiceImpl implements TaskService {
         // Save TaskEntity
         TaskEntity savedTask = taskRepository.save(task);
         // Thêm các UserTask liên quan
-        addUserTaskIfPresent(request.assignerId(), task, UserTaskEnum.ASSIGNER);
-        addUserTaskIfPresent(request.assigneeId(), task, UserTaskEnum.ASSIGNEE);
-        addUserTaskIfPresent(request.approverId(), task, UserTaskEnum.APPROVER);
-        addUserTasks(request.observerIds(), task, UserTaskEnum.OBSERVER);
+        addUserTaskIfPresent(request.assignerId(), savedTask, UserTaskEnum.ASSIGNER);
+        addUserTaskIfPresent(request.assigneeId(), savedTask, UserTaskEnum.ASSIGNEE);
+        addUserTaskIfPresent(request.approverId(), savedTask, UserTaskEnum.APPROVER);
+        addUserTasks(request.observerIds(), savedTask, UserTaskEnum.OBSERVER);
         return getTaskDetail(savedTask.getId());
     }
 
@@ -305,10 +316,20 @@ public class TaskServiceImpl implements TaskService {
                         ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy kỹ năng ID " + id
                 ));
-        task.setIsDeleted(true);
-        task.setUpdatedAt(LocalDateTime.now());
-        task.setUpdatedBy(CommonUtils.getCurrentUserName());
-        taskRepository.save(task);
+
+        List<TaskEntity> tasksToDelete = new ArrayList<>();
+        collectTasksToDeleteRecursively(task, tasksToDelete);
+
+        LocalDateTime now = LocalDateTime.now();
+        String currentUser = CommonUtils.getCurrentUserName();
+        for (TaskEntity taskToDelete : tasksToDelete) {
+            taskToDelete.setIsDeleted(true);
+            taskToDelete.setUpdatedAt(now);
+            taskToDelete.setUpdatedBy(currentUser);
+        }
+
+        taskRepository.saveAll(tasksToDelete);
+
     }
 
     // Ghi log thay đổi phân công người dùng
@@ -499,12 +520,13 @@ public class TaskServiceImpl implements TaskService {
         if (tasks.isEmpty()) {
             return Collections.emptyList();
         }
-
         List<Integer> taskIds = tasks.stream().map(TaskEntity::getId).collect(Collectors.toList());
         List<UserTaskEntity> userTasks = userTaskRepository.findByTasks_IdIn(taskIds);
 
         Map<Integer, List<UserTaskEntity>> userTasksByTaskId = userTasks.stream()
                 .collect(Collectors.groupingBy(ut -> ut.getTasks().getId()));
+
+        Set<Integer> parentIdsWithChildren = taskRepository.findParentIdsWithChildren(taskIds);
 
         return tasks.stream().map(task -> {
             List<TaskDTO.UserRelatedDTO> relatedUsers = userTasksByTaskId
@@ -524,7 +546,7 @@ public class TaskServiceImpl implements TaskService {
                                 .build();
                     })
                     .collect(Collectors.toList());
-
+            boolean hasChildren = parentIdsWithChildren.contains(task.getId());
             return TaskDTO.TaskListByProjectDTO.builder()
                     .id(task.getId())
                     .heading(task.getHeading())
@@ -543,6 +565,7 @@ public class TaskServiceImpl implements TaskService {
                     .projectName(task.getProjects().getName())
                     .isDeleted(task.getIsDeleted())
                     .relatedUsers(relatedUsers)
+                    .hasChildren(hasChildren)
                     .build();
         }).collect(Collectors.toList());
     }
@@ -618,6 +641,15 @@ public class TaskServiceImpl implements TaskService {
                 updateHeadingsRecursively(child, difference);
             }
             taskRepository.saveAll(children);
+        }
+    }
+
+    // Phương thức đệ quy để thu thập tất cả các task cần xóa
+    private void collectTasksToDeleteRecursively(TaskEntity task, List<TaskEntity> tasksToDelete) {
+        tasksToDelete.add(task);
+        List<TaskEntity> children = taskRepository.findByParentIdAndIsDeletedFalseOrderByPositionAsc(task.getId());
+        for (TaskEntity child : children) {
+            collectTasksToDeleteRecursively(child, tasksToDelete);
         }
     }
 

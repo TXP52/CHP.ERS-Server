@@ -2,6 +2,7 @@ package com.chp.chpers.service;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.OpEnum;
+import com.chp.chpers.common.event.cache.RolePermissionsChangedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.AuthzDTO.*;
 import com.chp.chpers.entity.*;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.modelmapper.ModelMapper;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -45,7 +47,8 @@ class AuthzServiceImplTest {
     private UserRoleLogRepository userRoleLogRepo;
     @Mock
     private RolePermissionLogRepository rolePermLogRepo;
-
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
     // Common entities for reuse
     private PermissionEntity permissionEntity;
     private RoleEntity roleEntity;
@@ -212,7 +215,7 @@ class AuthzServiceImplTest {
 
         assertTrue(userEntity.getRoles().contains(roleEntity));
         verify(userRepo).save(userEntity);
-        verify(permCache).loadPermissionsForUser(1);
+        verify(permCache).clearPermissionsForUser(1);
     }
 
     // Trường hợp role đã tồn tại => ném lỗi
@@ -523,6 +526,7 @@ class AuthzServiceImplTest {
         assertTrue(roleEntity.getPermissions().contains(permissionEntity));
         verify(rolePermLogRepo).save(any());
         verify(roleRepo).save(roleEntity);
+        verify(eventPublisher).publishEvent(any(RolePermissionsChangedEvent.class));
     }
 
     // ================== revokeRole ==================
@@ -577,7 +581,7 @@ class AuthzServiceImplTest {
             assertFalse(userEntity.getRoles().contains(roleEntity));
             verify(userRoleLogRepo).save(any());
             verify(userRepo).save(userEntity);
-            verify(permCache).loadPermissionsForUser(1);
+            verify(permCache).clearPermissionsForUser(1);
         }
     }
 
@@ -635,6 +639,8 @@ class AuthzServiceImplTest {
             assertFalse(roleEntity.getPermissions().contains(permissionEntity));
             verify(rolePermLogRepo).save(any());
             verify(roleRepo).save(roleEntity);
+            verify(eventPublisher).publishEvent(any(RolePermissionsChangedEvent.class));
+
         }
     }
 
