@@ -177,7 +177,7 @@ public class TaskServiceImpl implements TaskService {
             String firstName = (String) row[4];
             String lastName = (String) row[5];
             String projectCode = (String) row[6];
-
+            String avatarUrl = (String) row[7];
             String taskKeyString = projectCode + "-" + task.getTaskKey();
             String fullName = ((firstName != null ? firstName : "") + " " + (lastName != null ? lastName : "")).trim();
             String nameToUse = !fullName.isBlank() ? fullName : username;
@@ -205,6 +205,7 @@ public class TaskServiceImpl implements TaskService {
                     .fullName(nameToUse)
                     .role(role)
                     .roleName(getRoleName(role))
+                    .avatarUrl(avatarUrl)
                     .build());
         }
 
