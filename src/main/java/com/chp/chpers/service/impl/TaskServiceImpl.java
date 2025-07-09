@@ -175,11 +175,14 @@ public class TaskServiceImpl implements TaskService {
             String username = (String) row[3];
             String firstName = (String) row[4];
             String lastName = (String) row[5];
+            String projectCode = (String) row[6];
 
+            String taskKeyString = projectCode + "-" + task.getTaskKey();
             String fullName = ((firstName != null ? firstName : "") + " " + (lastName != null ? lastName : "")).trim();
             String nameToUse = !fullName.isBlank() ? fullName : username;
 
             TaskDTO.TaskListByUserDTO dto = dtoMap.computeIfAbsent(task.getId(), id -> TaskDTO.TaskListByUserDTO.builder()
+                    .key(taskKeyString)
                     .id(task.getId())
                     .title(task.getTitle())
                     .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
