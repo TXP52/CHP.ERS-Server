@@ -151,4 +151,11 @@ public class ProjectDTO {
     public record ProjectPermissionListResponse(
             List<ProjectPermissionItem> permissions
     ) {}
+
+    /*---------- Project Role DTO for a specific user ----------*/
+    public record ProjectRoleDTO(
+            Integer userId,
+            Integer projectId,
+            String role
+    ) {}
 }

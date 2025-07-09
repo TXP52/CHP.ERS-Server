@@ -93,6 +93,9 @@ public class TaskEntity {
     @Column(name = "position")
     private Double position;
 
+    @Column(name = "task_key")
+    private Integer taskKey;
+
     @OneToMany(mappedBy = "tasks", fetch = FetchType.LAZY)
     private Set<UserTaskEntity> userTasks = new HashSet<>();
 }

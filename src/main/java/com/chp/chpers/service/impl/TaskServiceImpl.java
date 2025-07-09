@@ -109,7 +109,8 @@ public class TaskServiceImpl implements TaskService {
                     user.getUsername(),
                     fullName,
                     ut.getRole(),
-                    getRoleName(ut.getRole())
+                    getRoleName(ut.getRole()),
+                    user.getAvatarUrl()
             );
         }).collect(Collectors.toList());
 
@@ -121,6 +122,9 @@ public class TaskServiceImpl implements TaskService {
 
         // Bổ sung logic lấy breadcrumbs
         List<TaskDTO.TaskBreadcrumbItem> breadcrumbs = getTaskBreadcrumbs(task);
+
+        // Tạo chuỗi taskKey theo định dạng "projectCode-taskKey"
+        String taskKeyString = task.getProjects().getCode() + "-" + task.getTaskKey();
 
         return TaskDTO.TaskDetailDTO.builder()
                 .id(task.getId())
@@ -146,6 +150,7 @@ public class TaskServiceImpl implements TaskService {
                 .version(task.getVersion())
                 .relatedUsers(relatedUsers)
                 .breadcrumbs(breadcrumbs)
+                .key(taskKeyString)
                 .build();
     }
 
@@ -171,11 +176,14 @@ public class TaskServiceImpl implements TaskService {
             String username = (String) row[3];
             String firstName = (String) row[4];
             String lastName = (String) row[5];
-
+            String projectCode = (String) row[6];
+            String avatarUrl = (String) row[7];
+            String taskKeyString = projectCode + "-" + task.getTaskKey();
             String fullName = ((firstName != null ? firstName : "") + " " + (lastName != null ? lastName : "")).trim();
             String nameToUse = !fullName.isBlank() ? fullName : username;
 
             TaskDTO.TaskListByUserDTO dto = dtoMap.computeIfAbsent(task.getId(), id -> TaskDTO.TaskListByUserDTO.builder()
+                    .key(taskKeyString)
                     .id(task.getId())
                     .title(task.getTitle())
                     .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
@@ -197,6 +205,7 @@ public class TaskServiceImpl implements TaskService {
                     .fullName(nameToUse)
                     .role(role)
                     .roleName(getRoleName(role))
+                    .avatarUrl(avatarUrl)
                     .build());
         }
 
@@ -519,6 +528,27 @@ public class TaskServiceImpl implements TaskService {
     public void updateTaskPartInformation(Integer taskId, TaskDTO.UpdateTaskPartInformationRequest request) {
         TaskEntity task = taskRepository.findById(taskId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
+        if (request.getStatus() != null) {
+            Integer currentUserId = CommonUtils.getCurrentUserId();
+            if (currentUserId == null) {
+                throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
+            }
+
+            // Lấy danh sách các vai trò của người dùng trong công việc này
+            List<UserTaskEntity> userTasks = userTaskRepository.findByTasks_Id(taskId);
+
+            // Kiểm tra xem người dùng hiện tại có phải là người được giao, người giao, hoặc người duyệt không
+            boolean isAuthorized = userTasks.stream()
+                    .anyMatch(ut -> ut.getUsers().getId().equals(currentUserId) &&
+                            (ut.getRole().equals(UserTaskEnum.ASSIGNEE.getCode()) ||
+                                    ut.getRole().equals(UserTaskEnum.ASSIGNER.getCode()) ||
+                                    ut.getRole().equals(UserTaskEnum.APPROVER.getCode())));
+
+            // Nếu không có quyền, ném ra lỗi Access Denied
+            if (!isAuthorized) {
+                throw new APIException(ErrorEnum.ACCESS_DENIED, "Chỉ người được giao, người giao hoặc người duyệt mới có quyền cập nhật trạng thái công việc.");
+            }
+        }
 
         if (request.getStartDate() != null) task.setStartDate(request.getStartDate());
         if (request.getDeadline() != null) task.setDeadline(request.getDeadline());
@@ -576,6 +606,7 @@ public class TaskServiceImpl implements TaskService {
                                 .fullName(nameToUse)
                                 .role(ut.getRole())
                                 .roleName(getRoleName(ut.getRole()))
+                                .avatarUrl(user.getAvatarUrl())
                                 .build();
                     })
                     .collect(Collectors.toList());
@@ -583,9 +614,11 @@ public class TaskServiceImpl implements TaskService {
             boolean hasChildren = parentIdsWithChildren.contains(task.getId());
 
             ProgressData data = progressMap.getOrDefault(task.getId(), new ProgressData());
+            String taskKeyString = task.getProjects().getCode() + "-" + task.getTaskKey();
 
             return TaskDTO.TaskListByProjectDTO.builder()
                     .id(task.getId())
+                    .key(taskKeyString)
                     .heading(task.getHeading())
                     .totalSubTasks((int) data.total)
                     .completedSubTasks((int) data.completed)

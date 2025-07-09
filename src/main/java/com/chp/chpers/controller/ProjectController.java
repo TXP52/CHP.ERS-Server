@@ -1,12 +1,15 @@
 package com.chp.chpers.controller;
 
 
+import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.dto.APIResponse;
+import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.ProjectDTO;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.ProjectService;
+import com.chp.chpers.util.CommonUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -178,5 +181,17 @@ public class ProjectController {
         resp.setSuccess(true);
         resp.setMessage("Xoá nhân viên khỏi dự án thành công");
         return ResponseEntity.ok(resp);
+    }
+
+    @GetMapping("/{projectId}/my-role")
+    @Operation(summary = "Lấy vai trò của người dùng qua token và quyền trong một dự án cụ thể")
+    public ResponseEntity<APIResponse<ProjectDTO.ProjectRoleDTO>> getMyRoleInProject(@PathVariable Integer projectId) {
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+        if (currentUserId == null) {
+            // Trường hợp không xác định được user, có thể do token không hợp lệ
+            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
+        }
+        ProjectDTO.ProjectRoleDTO roleDto = projectService.getUserRoleInProject(projectId, currentUserId);
+        return APIResponse.build(roleDto);
     }
 }
