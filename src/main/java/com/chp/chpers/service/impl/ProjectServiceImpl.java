@@ -1064,4 +1064,17 @@ public class ProjectServiceImpl implements ProjectService {
         permission.setUpdatedBy(CommonUtils.getCurrentUserName());
         projectPermissionRepo.save(permission);
     }
+
+    @Override
+    public ProjectDTO.ProjectRoleDTO getUserRoleInProject(Integer projectId, Integer userId) {
+        ProjectPermissionEntity permission = projectPermissionRepo.findByProjects_IdAndUsers_IdAndIsDeletedFalse(projectId, userId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Người dùng (ID: " + userId + ") không có vai trò trong dự án (ID: " + projectId + ") hoặc dự án không tồn tại."));
+
+        return new ProjectDTO.ProjectRoleDTO(
+                userId,
+                projectId,
+                permission.getRole()
+        );
+    }
 }

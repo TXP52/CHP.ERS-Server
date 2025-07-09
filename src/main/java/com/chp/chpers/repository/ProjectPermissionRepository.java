@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface ProjectPermissionRepository extends JpaRepository<ProjectPermissionEntity, Integer>, JpaSpecificationExecutor<ProjectPermissionEntity> {
     /**
@@ -15,4 +16,10 @@ public interface ProjectPermissionRepository extends JpaRepository<ProjectPermis
      * @return Danh sách các ProjectPermissionEntity
      */
     List<ProjectPermissionEntity> findByUsers_IdAndIsDeletedFalse(Integer userId);
+
+    /**
+     * Tìm quyền của một user trong một project, chỉ trả về bản ghi chưa bị xóa.
+     */
+    Optional<ProjectPermissionEntity> findByProjects_IdAndUsers_IdAndIsDeletedFalse(Integer projectId, Integer userId);
 }
+

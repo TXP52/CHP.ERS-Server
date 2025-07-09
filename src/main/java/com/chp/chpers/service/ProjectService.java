@@ -54,4 +54,7 @@ public interface ProjectService {
             int size
     );
     void removeEmployeeFromProject(Integer projectId, Integer userId);
+
+    ProjectDTO.ProjectRoleDTO getUserRoleInProject(Integer projectId, Integer userId);
+
 }
