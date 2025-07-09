@@ -109,7 +109,8 @@ public class TaskServiceImpl implements TaskService {
                     user.getUsername(),
                     fullName,
                     ut.getRole(),
-                    getRoleName(ut.getRole())
+                    getRoleName(ut.getRole()),
+                    user.getAvatarUrl()
             );
         }).collect(Collectors.toList());
 
@@ -583,6 +584,7 @@ public class TaskServiceImpl implements TaskService {
                                 .fullName(nameToUse)
                                 .role(ut.getRole())
                                 .roleName(getRoleName(ut.getRole()))
+                                .avatarUrl(user.getAvatarUrl())
                                 .build();
                     })
                     .collect(Collectors.toList());

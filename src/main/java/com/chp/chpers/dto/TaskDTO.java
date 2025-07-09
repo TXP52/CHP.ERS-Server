@@ -132,6 +132,7 @@ public class TaskDTO {
         private String fullName;
         private Integer role;
         private String roleName;
+        private String avatarUrl;
     }
 
 

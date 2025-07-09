@@ -23,7 +23,7 @@ public interface UserTaskRepository extends JpaRepository<UserTaskEntity, Intege
 
 
     @Query("""
-        SELECT distinct t, p.name, ut.role, u.username, ui.firstName, ui.lastName
+        SELECT distinct t, p.name, ut.role, u.username, ui.firstName, ui.lastName, p.code, u.avatarUrl
         FROM UserTaskEntity ut
         JOIN ut.tasks t
         JOIN t.projects p
