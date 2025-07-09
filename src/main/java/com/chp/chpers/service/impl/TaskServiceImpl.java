@@ -122,6 +122,9 @@ public class TaskServiceImpl implements TaskService {
         // Bổ sung logic lấy breadcrumbs
         List<TaskDTO.TaskBreadcrumbItem> breadcrumbs = getTaskBreadcrumbs(task);
 
+        // Tạo chuỗi taskKey theo định dạng "projectCode-taskKey"
+        String taskKeyString = task.getProjects().getCode() + "-" + task.getTaskKey();
+
         return TaskDTO.TaskDetailDTO.builder()
                 .id(task.getId())
                 .parentId(task.getParent() != null ? task.getParent().getId() : null)
@@ -146,6 +149,7 @@ public class TaskServiceImpl implements TaskService {
                 .version(task.getVersion())
                 .relatedUsers(relatedUsers)
                 .breadcrumbs(breadcrumbs)
+                .key(taskKeyString)
                 .build();
     }
 
@@ -583,9 +587,11 @@ public class TaskServiceImpl implements TaskService {
             boolean hasChildren = parentIdsWithChildren.contains(task.getId());
 
             ProgressData data = progressMap.getOrDefault(task.getId(), new ProgressData());
+            String taskKeyString = task.getProjects().getCode() + "-" + task.getTaskKey();
 
             return TaskDTO.TaskListByProjectDTO.builder()
                     .id(task.getId())
+                    .key(taskKeyString)
                     .heading(task.getHeading())
                     .totalSubTasks((int) data.total)
                     .completedSubTasks((int) data.completed)

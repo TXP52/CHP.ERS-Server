@@ -32,6 +32,7 @@ public class TaskDTO {
     @Builder
     public static class TaskListByProjectDTO {
         private Integer id;
+        private String key;
         private String title;
         private String status;
         private String note;
@@ -61,6 +62,7 @@ public class TaskDTO {
     @Builder
     public static class TaskDetailDTO {
         private Integer id;
+        private String key;
         private Integer parentId;
         private Integer projectId;
         private Integer heading;
@@ -103,6 +105,7 @@ public class TaskDTO {
     public static class TaskListByUserDTO {
         private Integer id;
         private String title;
+        private String key;
         private String status;
         private String note;
         private Integer heading;
