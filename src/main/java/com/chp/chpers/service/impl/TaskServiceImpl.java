@@ -580,7 +580,9 @@ public class TaskServiceImpl implements TaskService {
         if (!CollectionUtils.isEmpty(filter.getStatuses())) {
             spec = spec.and(TaskSpecifications.hasStatusIn(filter.getStatuses()));
         }
-
+        if (filter.getProjectId() != null) {
+            spec = spec.and(TaskSpecifications.byProjectId(filter.getProjectId()));
+        }
         // 2. Tạo đối tượng Pageable từ thông tin phân trang và sắp xếp trong DTO
         Sort sort = Sort.by(Sort.Direction.fromString(filter.getSortDir()), filter.getSortBy());
         Pageable pageable = PageRequest.of(filter.getPage(), filter.getSize(), sort);

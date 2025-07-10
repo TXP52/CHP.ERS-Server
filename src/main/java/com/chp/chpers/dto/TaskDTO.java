@@ -225,6 +225,7 @@ public class TaskDTO {
     @AllArgsConstructor
     @Builder
     public static class TaskFilterRequest {
+        private Integer projectId;
         private List<Integer> assigneeIds;
         private LocalDate deadlineFrom;
         private LocalDate deadlineTo;
