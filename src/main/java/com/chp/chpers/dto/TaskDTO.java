@@ -217,4 +217,27 @@ public class TaskDTO {
             @NotNull Integer newParentId,
             @NotNull Double newPosition
     ) {}
+
+    // =========== Task Filter Request ===========
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class TaskFilterRequest {
+        private List<Integer> assigneeIds;
+        private LocalDate deadlineFrom;
+        private LocalDate deadlineTo;
+        private List<Integer> statuses;
+
+        // --- Phân trang và Sắp xếp ---
+        @Builder.Default
+        private int page = 0;
+        @Builder.Default
+        private int size = 10;
+        @Builder.Default
+        private String sortBy = "createdAt";
+        @Builder.Default
+        private String sortDir = "desc";     // Mặc định mới nhất lên đầu
+    }
 }
