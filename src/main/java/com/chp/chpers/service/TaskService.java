@@ -35,4 +35,6 @@ public interface TaskService {
     void updateTaskHeading(Integer taskId, Integer heading);
 
     void updateTaskPartInformation(Integer taskId, TaskDTO.UpdateTaskPartInformationRequest request);
+
+    PaginatedResponse<TaskDTO.TaskListByProjectDTO> filterTasks(TaskDTO.TaskFilterRequest filter);
 }

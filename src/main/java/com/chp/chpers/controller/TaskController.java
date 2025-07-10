@@ -188,4 +188,13 @@ public class TaskController {
         resp.setMessage("Cập nhật thông tin công việc thành công.");
         return ResponseEntity.ok(resp);
     }
+
+    /*----------  Lọc danh sách công việc theo nhiều tiêu chí ----------*/
+    @PostMapping("/filter")
+    @Operation(summary = "Lọc danh sách công việc theo nhiều tiêu chí")
+    public ResponseEntity<APIResponse<PaginatedResponse<TaskDTO.TaskListByProjectDTO>>> filterTasks(
+            @RequestBody TaskDTO.TaskFilterRequest filterRequest) {
+        PaginatedResponse<TaskDTO.TaskListByProjectDTO> response = taskService.filterTasks(filterRequest);
+        return APIResponse.build(response);
+    }
 }

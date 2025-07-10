@@ -11,6 +11,7 @@ import com.chp.chpers.repository.ProjectRepository;
 import com.chp.chpers.repository.TaskRepository;
 import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.repository.UserTaskRepository;
+import com.chp.chpers.repository.specification.TaskSpecifications;
 import com.chp.chpers.service.TaskService;
 import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -25,6 +26,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
@@ -559,6 +561,47 @@ public class TaskServiceImpl implements TaskService {
         task.setUpdatedBy(CommonUtils.getCurrentUserName());
 
         taskRepository.save(task);
+    }
+
+    // Lọc danh sách công việc theo các tiêu chí trong DTO
+    @Override
+    @Transactional
+    public PaginatedResponse<TaskDTO.TaskListByProjectDTO> filterTasks(TaskDTO.TaskFilterRequest filter) {
+        // 1. Bắt đầu với một Specification cơ sở (luôn lọc các task chưa xóa)
+        Specification<TaskEntity> spec = Specification.where(TaskSpecifications.isNotDeleted());
+
+        // Lắp ghép các điều kiện khác nếu chúng tồn tại trong request
+        if (!CollectionUtils.isEmpty(filter.getAssigneeIds())) {
+            spec = spec.and(TaskSpecifications.hasAssigneeIn(filter.getAssigneeIds()));
+        }
+        if (filter.getDeadlineFrom() != null || filter.getDeadlineTo() != null) {
+            spec = spec.and(TaskSpecifications.deadlineBetween(filter.getDeadlineFrom(), filter.getDeadlineTo()));
+        }
+        if (!CollectionUtils.isEmpty(filter.getStatuses())) {
+            spec = spec.and(TaskSpecifications.hasStatusIn(filter.getStatuses()));
+        }
+        if (filter.getProjectId() != null) {
+            spec = spec.and(TaskSpecifications.byProjectId(filter.getProjectId()));
+        }
+        // 2. Tạo đối tượng Pageable từ thông tin phân trang và sắp xếp trong DTO
+        Sort sort = Sort.by(Sort.Direction.fromString(filter.getSortDir()), filter.getSortBy());
+        Pageable pageable = PageRequest.of(filter.getPage(), filter.getSize(), sort);
+
+        // 3. Gọi repository với specification và pageable
+        Page<TaskEntity> taskPage = taskRepository.findAll(spec, pageable);
+
+        // 4. Chuyển đổi Page<TaskEntity> thành danh sách DTO trả về
+        // Tái sử dụng lại phương thức private đã có để convert
+        List<TaskDTO.TaskListByProjectDTO> dtoList = convertTasksToDtoList(taskPage.getContent());
+
+        // 5. Đóng gói vào PaginatedResponse
+        return new PaginatedResponse<>(
+                dtoList,
+                taskPage.getNumber(),
+                taskPage.getSize(),
+                taskPage.getTotalElements(),
+                taskPage.getTotalPages()
+        );
     }
 
     // ============= PRIVATE HELPER METHODS =============
