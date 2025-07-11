@@ -352,9 +352,12 @@ public class ProjectServiceImpl implements ProjectService {
             int size
     ) {
         // 1. Define sorting and pagination
-        Sort sort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
-        sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
-        Pageable pageable = PageRequest.of(page, size, sort);
+        // Primary sort by isDeleted (false first), then by user-specified criteria.
+        Sort primarySort = Sort.by(Sort.Direction.ASC, "isDeleted");
+        Sort secondarySort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
+        secondarySort = "asc".equalsIgnoreCase(sortDir) ? secondarySort.ascending() : secondarySort.descending();
+        Sort finalSort = primarySort.and(secondarySort);
+        Pageable pageable = PageRequest.of(page, size, finalSort);
 
         // 2. Create specification for dynamic filtering
         Specification<ProjectEntity> spec = (root, query, cb) -> {
