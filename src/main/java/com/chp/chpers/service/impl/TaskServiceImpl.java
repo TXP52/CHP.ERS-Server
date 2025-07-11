@@ -391,21 +391,18 @@ public class TaskServiceImpl implements TaskService {
     // Ghi log xóa phân công người dùng
     @Override
     @Transactional
-    public void removeUserFromTask(Integer taskId, Integer userId) {
-        TaskEntity task = taskRepository.findById(taskId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + taskId));
+    public void removeUserFromTask(TaskDTO.AssignUserToTaskRequest request) {
+        TaskEntity task = taskRepository.findById(request.taskId())
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + request.taskId()));
 
         // Chụp snapshot trạng thái phân công CŨ
         List<UserTaskEntity> oldUserTasks = userTaskRepository.findByTasks_Id(task.getId());
         ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
+        long deletedCount = userTaskRepository.deleteByTasks_IdAndUsers_IdAndRole(request.taskId(), request.userId(), request.role());
+        if (deletedCount == 0) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Người dùng với vai trò đã cho không được gán cho công việc này.");
+        }
 
-        // Tìm và xóa bản ghi UserTask tương ứng
-        UserTaskEntity assignmentToRemove = oldUserTasks.stream()
-                .filter(ut -> ut.getUsers().getId().equals(userId))
-                .findFirst()
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Người dùng không được gán cho công việc này."));
-
-        userTaskRepository.delete(assignmentToRemove);
         userTaskRepository.flush();
 
         // Chụp snapshot trạng thái phân công MỚI và ghi log nếu có thay đổi

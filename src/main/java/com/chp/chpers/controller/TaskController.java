@@ -119,9 +119,8 @@ public class TaskController {
     @DeleteMapping("/removeUserTask")
     @Operation(summary = "Gỡ một người dùng khỏi công việc")
     public ResponseEntity<APIResponse<Void>> removeUserFromTask(
-            @PathVariable Integer taskId,
-            @PathVariable Integer userId) {
-        taskService.removeUserFromTask(taskId, userId);
+            @Valid @RequestBody TaskDTO.AssignUserToTaskRequest request) {
+        taskService.removeUserFromTask(request);
         APIResponse<Void> resp = new APIResponse<>();
         resp.setSuccess(true);
         resp.setMessage("Gỡ người dùng khỏi công việc thành công.");
