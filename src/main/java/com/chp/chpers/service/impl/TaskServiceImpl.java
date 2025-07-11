@@ -373,17 +373,12 @@ public class TaskServiceImpl implements TaskService {
         List<UserTaskEntity> oldUserTasks = userTaskRepository.findByTasks_Id(task.getId());
         ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
 
-        // Tìm xem user đã được gán vào task này với vai trò nào chưa
-        Optional<UserTaskEntity> existingAssignment = oldUserTasks.stream()
-                .filter(ut -> ut.getUsers().getId().equals(request.userId()))
-                .findFirst();
+        // Kiểm tra xem đã có cùng user và role chưa
+        boolean roleExists = oldUserTasks.stream()
+                .anyMatch(ut -> ut.getUsers().getId().equals(request.userId()) &&
+                        ut.getRole().equals(request.role()));
 
-        if (existingAssignment.isPresent()) {
-            // Nếu đã có, chỉ cập nhật lại vai trò
-            UserTaskEntity assignmentToUpdate = existingAssignment.get();
-            assignmentToUpdate.setRole(request.role());
-            userTaskRepository.save(assignmentToUpdate);
-        } else {
+        if (!roleExists) {
             // Nếu chưa có, tạo mới
             UserTaskEntity newAssignment = new UserTaskEntity(null, user, task, request.role());
             userTaskRepository.save(newAssignment);
@@ -530,27 +525,6 @@ public class TaskServiceImpl implements TaskService {
     public void updateTaskPartInformation(Integer taskId, TaskDTO.UpdateTaskPartInformationRequest request) {
         TaskEntity task = taskRepository.findById(taskId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
-        if (request.getStatus() != null) {
-            Integer currentUserId = CommonUtils.getCurrentUserId();
-            if (currentUserId == null) {
-                throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
-            }
-
-            // Lấy danh sách các vai trò của người dùng trong công việc này
-            List<UserTaskEntity> userTasks = userTaskRepository.findByTasks_Id(taskId);
-
-            // Kiểm tra xem người dùng hiện tại có phải là người được giao, người giao, hoặc người duyệt không
-            boolean isAuthorized = userTasks.stream()
-                    .anyMatch(ut -> ut.getUsers().getId().equals(currentUserId) &&
-                            (ut.getRole().equals(UserTaskEnum.ASSIGNEE.getCode()) ||
-                                    ut.getRole().equals(UserTaskEnum.ASSIGNER.getCode()) ||
-                                    ut.getRole().equals(UserTaskEnum.APPROVER.getCode())));
-
-            // Nếu không có quyền, ném ra lỗi Access Denied
-            if (!isAuthorized) {
-                throw new APIException(ErrorEnum.ACCESS_DENIED, "Chỉ người được giao, người giao hoặc người duyệt mới có quyền cập nhật trạng thái công việc.");
-            }
-        }
 
         if (request.getStartDate() != null) task.setStartDate(request.getStartDate());
         if (request.getDeadline() != null) task.setDeadline(request.getDeadline());
