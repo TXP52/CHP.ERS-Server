@@ -66,7 +66,7 @@ public class TaskController {
     }
 
     /*----------  Lấy danh sách công việc theo user ----------*/
-    @Operation(summary = "Lấy danh sách công việc theo user (có tìm kiếm, phân trang, sắp xếp)")
+    @Operation(summary = "Lấy danh sách công việc theo user (có tìm kiếm theo title, tên dự án, phân trang, sắp xếp)")
     @GetMapping("/userTasks")
     public ResponseEntity<APIResponse<PaginatedResponse<TaskDTO.TaskListByUserDTO>>> listTasksByUser(
             @Valid TaskDTO.TaskListByUserSearchRequest request

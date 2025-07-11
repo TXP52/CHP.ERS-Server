@@ -107,15 +107,11 @@ public class TaskDTO {
         private String title;
         private String key;
         private String status;
-        private String note;
         private Integer heading;
         private LocalDate deadline;
         private String requestStatus;
         private LocalDateTime createdAt;
         private String createdBy;
-        private LocalDateTime updatedAt;
-        private String updatedBy;
-        private Integer version;
         private String projectName;
         private List<UserRelatedDTO> relatedUsers;
     }
@@ -142,19 +138,15 @@ public class TaskDTO {
     @AllArgsConstructor
     @Builder
     public static class TaskListByUserSearchRequest {
-        @NotNull(message = "ID người dùng không được để trống")
-        private Integer userId;
 
         private String keyword;
-        private Integer status;
-        private Integer requestStatus;
 
         @Builder.Default
         private int page = 0;
         @Builder.Default
         private int size = 20;
         @Builder.Default
-        private String sortBy = "t.heading";
+        private String sortBy = "deadline";
         @Builder.Default
         private String sortDirection = "ASC";
     }

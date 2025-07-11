@@ -4,6 +4,7 @@ import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.TaskEnum;
 import com.chp.chpers.common.constant.UserTaskEnum;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.dto.TaskDTO;
 import com.chp.chpers.entity.*;
 import com.chp.chpers.model.PaginatedResponse;
@@ -17,6 +18,7 @@ import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -156,68 +158,84 @@ public class TaskServiceImpl implements TaskService {
                 .build();
     }
 
+    @Override
+    @Transactional
     public PaginatedResponse<TaskDTO.TaskListByUserDTO> listTasksByUser(TaskDTO.TaskListByUserSearchRequest request) {
-        Sort sort = Sort.by(request.getSortBy() == null || request.getSortBy().isBlank() ? "t.heading" : request.getSortBy());
-        sort = "desc".equalsIgnoreCase(request.getSortDirection()) ? sort.descending() : sort.ascending();
-        Pageable pageable = PageRequest.of(request.getPage(), request.getSize(), sort);
-
-        Page<Object[]> pageData = userTaskRepository.findTasksByUserId(
-                request.getUserId(),
-                request.getKeyword(),
-                request.getStatus(),
-                request.getRequestStatus(),
-                pageable
-        );
-
-        Map<Integer, TaskDTO.TaskListByUserDTO> dtoMap = new LinkedHashMap<>();
-
-        for (Object[] row : pageData.getContent()) {
-            TaskEntity task = (TaskEntity) row[0];
-            String projectName = (String) row[1];
-            Integer role = (Integer) row[2];
-            String username = (String) row[3];
-            String firstName = (String) row[4];
-            String lastName = (String) row[5];
-            String projectCode = (String) row[6];
-            String avatarUrl = (String) row[7];
-            String taskKeyString = projectCode + "-" + task.getTaskKey();
-            String fullName = ((firstName != null ? firstName : "") + " " + (lastName != null ? lastName : "")).trim();
-            String nameToUse = !fullName.isBlank() ? fullName : username;
-
-            TaskDTO.TaskListByUserDTO dto = dtoMap.computeIfAbsent(task.getId(), id -> TaskDTO.TaskListByUserDTO.builder()
-                    .key(taskKeyString)
-                    .id(task.getId())
-                    .title(task.getTitle())
-                    .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
-                    .note(task.getNote())
-                    .heading(task.getHeading())
-                    .deadline(task.getDeadline())
-                    .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
-                    .createdAt(task.getCreatedAt() != null ? task.getCreatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime() : null)
-                    .createdBy(task.getCreatedBy())
-                    .updatedAt(task.getUpdatedAt() != null ? task.getUpdatedAt().atZone(ZoneId.systemDefault()).toLocalDateTime() : null)
-                    .updatedBy(task.getUpdatedBy())
-                    .version(task.getVersion())
-                    .projectName(projectName)
-                    .relatedUsers(new ArrayList<>())
-                    .build());
-
-            dto.getRelatedUsers().add(TaskDTO.UserRelatedDTO.builder()
-                    .username(username)
-                    .fullName(nameToUse)
-                    .role(role)
-                    .roleName(getRoleName(role))
-                    .avatarUrl(avatarUrl)
-                    .build());
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+        if (currentUserId == null) {
+            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
         }
 
-        return PaginatedResponse.<TaskDTO.TaskListByUserDTO>builder()
-                .data(new ArrayList<>(dtoMap.values()))
-                .currentPage(pageData.getNumber())
-                .pageSize(pageData.getSize())
-                .totalItems(pageData.getTotalElements())
-                .totalPages(pageData.getTotalPages())
-                .build();
+        Specification<TaskEntity> spec = (root, query, cb) -> {
+            query.distinct(true);
+            Join<TaskEntity, UserTaskEntity> userTaskJoin = root.join("userTasks", JoinType.INNER);
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(userTaskJoin.get("users").get("id"), currentUserId));
+            predicates.add(cb.isFalse(root.get("isDeleted")));
+
+            if (StringUtils.hasText(request.getKeyword())) {
+                String likePattern = "%" + request.getKeyword().toLowerCase() + "%";
+                Join<TaskEntity, ProjectEntity> projectJoin = root.join("projects", JoinType.INNER);
+                Predicate titlePredicate = cb.like(cb.lower(root.get("title")), likePattern);
+                Predicate projectPredicate = cb.like(cb.lower(projectJoin.get("name")), likePattern);
+                predicates.add(cb.or(titlePredicate, projectPredicate));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Pageable pageable = PageRequest.of(
+                request.getPage(),
+                request.getSize(),
+                Sort.by(Sort.Direction.fromString(request.getSortDirection()), request.getSortBy())
+        );
+        Page<TaskEntity> pageData = taskRepository.findAll(spec, pageable);
+        List<TaskEntity> tasksOnPage = pageData.getContent();
+
+        if (tasksOnPage.isEmpty()) {
+            return new PaginatedResponse<>(Collections.emptyList(), request.getPage(), request.getSize(), 0, 0);
+        }
+
+        List<Integer> taskIds = tasksOnPage.stream().map(TaskEntity::getId).collect(Collectors.toList());
+        Map<Integer, List<UserTaskEntity>> userTasksByTaskId = userTaskRepository
+                .findByTasks_IdIn(taskIds).stream()
+                .collect(Collectors.groupingBy(ut -> ut.getTasks().getId()));
+
+        List<TaskDTO.TaskListByUserDTO> dtoList = tasksOnPage.stream().map(task -> {
+            List<UserTaskEntity> relatedUserTasks = userTasksByTaskId.getOrDefault(task.getId(), Collections.emptyList());
+
+            List<TaskDTO.UserRelatedDTO> relatedUsersDtoList = relatedUserTasks.stream()
+                    .map(ut -> new TaskDTO.UserRelatedDTO(
+                            ut.getUsers().getId(),
+                            ut.getUsers().getUsername(),
+                            CommonUtil.generateFullName(ut.getUsers().getUserInfo()),
+                            ut.getRole(),
+                            getRoleName(ut.getRole()),
+                            ut.getUsers().getAvatarUrl()
+                    ))
+                    .collect(Collectors.toList());
+
+            return TaskDTO.TaskListByUserDTO.builder()
+                    .id(task.getId())
+                    .key(task.getProjects().getCode() + "-" + task.getTaskKey())
+                    .title(task.getTitle())
+                    .heading(task.getHeading())
+                    .createdBy(task.getCreatedBy())
+                    .createdAt(task.getCreatedAt())
+                    .projectName(task.getProjects().getName())
+                    .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
+                    .deadline(task.getDeadline())
+                    .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
+                    .relatedUsers(relatedUsersDtoList) // Gán danh sách
+                    .build();
+        }).collect(Collectors.toList());
+
+        return new PaginatedResponse<>(
+                dtoList,
+                pageData.getNumber(),
+                pageData.getSize(),
+                pageData.getTotalElements(),
+                pageData.getTotalPages()
+        );
     }
 
 
