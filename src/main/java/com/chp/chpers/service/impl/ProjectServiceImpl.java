@@ -352,7 +352,6 @@ public class ProjectServiceImpl implements ProjectService {
             int size
     ) {
         // 1. Define sorting and pagination
-        // Primary sort by isDeleted (false first), then by user-specified criteria.
         Sort primarySort = Sort.by(Sort.Direction.ASC, "isDeleted");
         Sort secondarySort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
         secondarySort = "asc".equalsIgnoreCase(sortDir) ? secondarySort.ascending() : secondarySort.descending();
@@ -478,9 +477,11 @@ public class ProjectServiceImpl implements ProjectService {
         }
 
         // 2. Define sorting and pagination
-        Sort sort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
-        sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
-        Pageable pageable = PageRequest.of(page, size, sort);
+        Sort primarySort = Sort.by(Sort.Direction.ASC, "isDeleted");
+        Sort secondarySort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
+        secondarySort = "asc".equalsIgnoreCase(sortDir) ? secondarySort.ascending() : secondarySort.descending();
+        Sort finalSort = primarySort.and(secondarySort);
+        Pageable pageable = PageRequest.of(page, size, finalSort);
 
         // 3. Create specification for filtering by department and searchName
         Specification<ProjectEntity> spec = (root, query, cb) -> {
@@ -594,9 +595,11 @@ public class ProjectServiceImpl implements ProjectService {
         }
 
         // 2. Define sorting and pagination
-        Sort sort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
-        sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
-        Pageable pageable = PageRequest.of(page, size, sort);
+        Sort primarySort = Sort.by(Sort.Direction.ASC, "isDeleted");
+        Sort secondarySort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
+        secondarySort = "asc".equalsIgnoreCase(sortDir) ? secondarySort.ascending() : secondarySort.descending();
+        Sort finalSort = primarySort.and(secondarySort);
+        Pageable pageable = PageRequest.of(page, size, finalSort);
 
         // 3. Create specification for filtering by company and searchName
         Specification<ProjectEntity> spec = (root, query, cb) -> {
@@ -726,9 +729,11 @@ public class ProjectServiceImpl implements ProjectService {
         }
 
         // 3. Define sorting and pagination
-        Sort sort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
-        sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
-        Pageable pageable = PageRequest.of(page, size, sort);
+        Sort primarySort = Sort.by(Sort.Direction.ASC, "isDeleted");
+        Sort secondarySort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
+        secondarySort = "asc".equalsIgnoreCase(sortDir) ? secondarySort.ascending() : secondarySort.descending();
+        Sort finalSort = primarySort.and(secondarySort);
+        Pageable pageable = PageRequest.of(page, size, finalSort);
 
         // 4. Create specification for filtering
         Specification<ProjectEntity> spec = (root, query, cb) -> {
