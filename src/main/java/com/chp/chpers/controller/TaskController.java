@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -179,6 +180,7 @@ public class TaskController {
     /*----------  Cập nhật 1 phần thông tin của một công việc ----------*/
     @PatchMapping("/{taskId}/part-information")
     @Operation(summary = "Cập nhật một phần thông tin của một công việc")
+    @PreAuthorize("@perm.checkTaskUpdatePermission(#taskId)")
     public ResponseEntity<APIResponse<Void>> updateTaskPartInformation(
             @PathVariable Integer taskId,
             @Valid @RequestBody TaskDTO.UpdateTaskPartInformationRequest request) {
