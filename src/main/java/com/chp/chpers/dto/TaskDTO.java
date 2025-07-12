@@ -138,7 +138,8 @@ public class TaskDTO {
     @AllArgsConstructor
     @Builder
     public static class TaskListByUserSearchRequest {
-
+        @Builder.Default
+        private Integer taskRole = 1;
         private String keyword;
 
         @Builder.Default
@@ -153,6 +154,7 @@ public class TaskDTO {
 
     // =========== Create Task Request ===========
     public record CreateTaskRequest(
+            LocalDate startDate,
             Integer parentId,
             Integer projectId,
             String title,

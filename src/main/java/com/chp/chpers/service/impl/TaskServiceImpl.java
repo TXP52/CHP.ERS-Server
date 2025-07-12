@@ -172,7 +172,9 @@ public class TaskServiceImpl implements TaskService {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(userTaskJoin.get("users").get("id"), currentUserId));
             predicates.add(cb.isFalse(root.get("isDeleted")));
-
+            if (request.getTaskRole() != null) {
+                predicates.add(cb.equal(userTaskJoin.get("role"), request.getTaskRole()));
+            }
             if (StringUtils.hasText(request.getKeyword())) {
                 String likePattern = "%" + request.getKeyword().toLowerCase() + "%";
                 Join<TaskEntity, ProjectEntity> projectJoin = root.join("projects", JoinType.INNER);
@@ -272,6 +274,7 @@ public class TaskServiceImpl implements TaskService {
         }
         double newPosition = lastTask.map(task -> task.getPosition() + 1.0).orElse(1.0);
         TaskEntity task = TaskEntity.builder()
+                .startDate(request.startDate())
                 .parent(parent)
                 .projects(project)
                 .heading(newHeading)
