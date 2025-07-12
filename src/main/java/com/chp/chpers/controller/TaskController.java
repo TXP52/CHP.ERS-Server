@@ -191,7 +191,7 @@ public class TaskController {
     }
 
     /*----------  Lọc danh sách công việc theo nhiều tiêu chí ----------*/
-    @PostMapping("/filter")
+    @PostMapping("/filterTask")
     @Operation(summary = "Lọc danh sách công việc theo nhiều tiêu chí")
     public ResponseEntity<APIResponse<PaginatedResponse<TaskDTO.TaskListByProjectDTO>>> filterTasks(
             @RequestBody TaskDTO.TaskFilterRequest filterRequest) {

@@ -96,4 +96,19 @@ public final class TaskSpecifications {
             return cb.and(userPredicate, rolePredicate);
         };
     }
+
+    /**
+     * Specification để lọc các task có sự tham gia của bất kỳ người dùng nào trong danh sách.
+     */
+    public static Specification<TaskEntity> isUserInvolved(List<Integer> userIds) {
+        return (root, query, cb) -> {
+            if (CollectionUtils.isEmpty(userIds)) {
+                return null;
+            }
+            Join<TaskEntity, UserTaskEntity> userTaskJoin = root.join("userTasks", JoinType.INNER);
+            query.distinct(true);
+            return userTaskJoin.get("users").get("id").in(userIds);
+        };
+    }
+
 }

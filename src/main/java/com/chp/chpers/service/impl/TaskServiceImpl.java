@@ -561,10 +561,16 @@ public class TaskServiceImpl implements TaskService {
     public PaginatedResponse<TaskDTO.TaskListByProjectDTO> filterTasks(TaskDTO.TaskFilterRequest filter) {
         // 1. Bắt đầu với một Specification cơ sở (luôn lọc các task chưa xóa)
         Specification<TaskEntity> spec = Specification.where(TaskSpecifications.isNotDeleted());
+        boolean hasUsers = !CollectionUtils.isEmpty(filter.getInvolvedUserIds());
+        boolean hasRoles = !CollectionUtils.isEmpty(filter.getTaskRoleCodes());
 
         // Lắp ghép các điều kiện khác nếu chúng tồn tại trong request
-        if (!CollectionUtils.isEmpty(filter.getInvolvedUserIds()) && !CollectionUtils.isEmpty(filter.getTaskRoleCodes())) {
+        if (hasUsers && hasRoles) {
+            // Trường hợp 1: Có cả user và role -> Lọc chính xác
             spec = spec.and(TaskSpecifications.hasUsersInRoles(filter.getInvolvedUserIds(), filter.getTaskRoleCodes()));
+        } else if (hasUsers) {
+            // Trường hợp 2: Chỉ có user -> Lọc tất cả task của user đó
+            spec = spec.and(TaskSpecifications.isUserInvolved(filter.getInvolvedUserIds()));
         }
         if (filter.getDeadlineFrom() != null || filter.getDeadlineTo() != null) {
             spec = spec.and(TaskSpecifications.deadlineBetween(filter.getDeadlineFrom(), filter.getDeadlineTo()));
