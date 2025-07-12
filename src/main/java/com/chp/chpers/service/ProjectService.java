@@ -57,4 +57,6 @@ public interface ProjectService {
 
     ProjectDTO.ProjectRoleDTO getUserRoleInProject(Integer projectId, Integer userId);
 
+    ProjectDTO.ProjectOverviewDTO getProjectOverview(Integer projectId);
+
 }

@@ -53,7 +53,7 @@ public interface UserTaskRepository extends JpaRepository<UserTaskEntity, Intege
      * @return Danh sách các mảng Object, mỗi mảng chứa [userId, taskCount].
      */
     @Query("""
-        SELECT ut.users.id, COUNT(ut.tasks.id)
+        SELECT ut.users.id, COUNT(DISTINCT ut.tasks.id)
         FROM UserTaskEntity ut
         WHERE ut.tasks.projects.id = :projectId
           AND ut.users.id IN :userIds

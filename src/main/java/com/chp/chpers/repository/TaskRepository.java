@@ -49,4 +49,41 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer>, JpaS
         GROUP BY t.parent.id, t.status
     """)
     List<Object[]> getSubTaskCountsForParents(@Param("parentIds") List<Integer> parentIds);
+
+    /**
+     * Đếm số lượng task theo từng trạng thái cho một dự án cụ thể.
+     * Trả về một danh sách các mảng Object, mỗi mảng chứa: [status, count].
+     */
+    @Query("""
+        SELECT t.status, COUNT(t.id)
+        FROM TaskEntity t
+        WHERE t.projects.id = :projectId AND t.isDeleted = false
+        GROUP BY t.status
+    """)
+    List<Object[]> countTasksByStatusForProject(@Param("projectId") Integer projectId);
+
+    /**
+     * Đếm số lượng task đã quá hạn (deadline < now) và chưa ở trạng thái 'COMPLETED'.
+     */
+    @Query("""
+        SELECT COUNT(t.id)
+        FROM TaskEntity t
+        WHERE t.projects.id = :projectId
+          AND t.isDeleted = false
+          AND t.deadline < :now
+          AND t.status <> :completedStatusCode
+    """)
+    long countOverdueTasks(@Param("projectId") Integer projectId, @Param("completedStatusCode") Integer completedStatusCode, @Param("now") LocalDate now);
+
+    /**
+     * Lấy tất cả các task chưa bị xóa của một dự án.
+     * Sử dụng để phân loại trạng thái trong logic nghiệp vụ.
+     */
+    List<TaskEntity> findByProjects_IdAndIsDeletedFalse(Integer projectId);
+
+    /**
+     * Đếm số lượng task của một dự án theo một trạng thái cụ thể.
+     */
+    long countByProjects_IdAndIsDeletedFalseAndStatus(Integer projectId, Integer status);
+
 }

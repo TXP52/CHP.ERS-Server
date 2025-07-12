@@ -179,5 +179,12 @@ public class ProjectDTO {
             long overdueTasks
     ) {}
 
-
+    /*---------- Project Overview DTO ----------*/
+    public record ProjectOverviewDTO(
+            Integer projectId,
+            String projectName,
+            String projectCode,
+            TaskStatusSummaryDTO taskSummary,
+            List<UserContributionDTO> userContributions
+    ) {}
 }
