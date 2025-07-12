@@ -66,7 +66,7 @@ public class TaskController {
     }
 
     /*----------  Lấy danh sách công việc theo user ----------*/
-    @Operation(summary = "Lấy danh sách công việc theo user (có tìm kiếm, phân trang, sắp xếp)")
+    @Operation(summary = "Lấy danh sách công việc theo user (có tìm kiếm theo title, tên dự án, phân trang, sắp xếp)")
     @GetMapping("/userTasks")
     public ResponseEntity<APIResponse<PaginatedResponse<TaskDTO.TaskListByUserDTO>>> listTasksByUser(
             @Valid TaskDTO.TaskListByUserSearchRequest request
@@ -119,9 +119,8 @@ public class TaskController {
     @DeleteMapping("/removeUserTask")
     @Operation(summary = "Gỡ một người dùng khỏi công việc")
     public ResponseEntity<APIResponse<Void>> removeUserFromTask(
-            @PathVariable Integer taskId,
-            @PathVariable Integer userId) {
-        taskService.removeUserFromTask(taskId, userId);
+            @Valid @RequestBody TaskDTO.AssignUserToTaskRequest request) {
+        taskService.removeUserFromTask(request);
         APIResponse<Void> resp = new APIResponse<>();
         resp.setSuccess(true);
         resp.setMessage("Gỡ người dùng khỏi công việc thành công.");
