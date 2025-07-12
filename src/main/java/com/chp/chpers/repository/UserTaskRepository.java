@@ -44,4 +44,21 @@ public interface UserTaskRepository extends JpaRepository<UserTaskEntity, Intege
 
     @Modifying
     long deleteByTasks_IdAndUsers_IdAndRole(Integer taskId, Integer userId, Integer role);
+
+    /**
+     * Đếm số lượng task mỗi người dùng nắm giữ trong một dự án.
+     * Chỉ đếm các task chưa bị xóa.
+     * @param projectId ID của dự án.
+     * @param userIds Danh sách ID các thành viên trong dự án.
+     * @return Danh sách các mảng Object, mỗi mảng chứa [userId, taskCount].
+     */
+    @Query("""
+        SELECT ut.users.id, COUNT(ut.tasks.id)
+        FROM UserTaskEntity ut
+        WHERE ut.tasks.projects.id = :projectId
+          AND ut.users.id IN :userIds
+          AND ut.tasks.isDeleted = false
+        GROUP BY ut.users.id
+    """)
+    List<Object[]> countTasksPerUserInProject(@Param("projectId") Integer projectId, @Param("userIds") List<Integer> userIds);
 }

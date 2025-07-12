@@ -158,4 +158,26 @@ public class ProjectDTO {
             Integer projectId,
             String role
     ) {}
+
+    /*---------- User Contribution DTO ----------*/
+    public record UserContributionDTO(
+            Integer userId,
+            String username,
+            String fullName,
+            String avatarUrl,
+            long taskCount
+    ) {}
+
+    /*---------- Task Status Summary DTO ----------*/
+    public record TaskStatusSummaryDTO(
+            long totalTasks,
+            long assignedTasks,
+            long inProgressTasks,
+            long completedTasks,
+            long onHoldTasks,
+            long behindScheduleTasks,
+            long overdueTasks
+    ) {}
+
+
 }
