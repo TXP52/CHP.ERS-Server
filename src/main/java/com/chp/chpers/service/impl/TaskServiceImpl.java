@@ -295,9 +295,9 @@ public class TaskServiceImpl implements TaskService {
         // Save TaskEntity
         TaskEntity savedTask = taskRepository.save(task);
         // Thêm các UserTask liên quan
-        addUserTaskIfPresent(request.assignerId(), savedTask, UserTaskEnum.ASSIGNER);
-        addUserTaskIfPresent(request.assigneeId(), savedTask, UserTaskEnum.ASSIGNEE);
-        addUserTaskIfPresent(request.approverId(), savedTask, UserTaskEnum.APPROVER);
+        addUserTasks(request.assignerId(), savedTask, UserTaskEnum.ASSIGNER);
+        addUserTasks(request.assigneeId(), savedTask, UserTaskEnum.ASSIGNEE);
+        addUserTasks(request.approverId(), savedTask, UserTaskEnum.APPROVER);
         addUserTasks(request.observerIds(), savedTask, UserTaskEnum.OBSERVER);
         return getTaskDetail(savedTask.getId());
     }
