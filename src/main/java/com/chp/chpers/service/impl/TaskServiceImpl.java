@@ -563,8 +563,8 @@ public class TaskServiceImpl implements TaskService {
         Specification<TaskEntity> spec = Specification.where(TaskSpecifications.isNotDeleted());
 
         // Lắp ghép các điều kiện khác nếu chúng tồn tại trong request
-        if (!CollectionUtils.isEmpty(filter.getAssigneeIds())) {
-            spec = spec.and(TaskSpecifications.hasAssigneeIn(filter.getAssigneeIds()));
+        if (!CollectionUtils.isEmpty(filter.getInvolvedUserIds()) && !CollectionUtils.isEmpty(filter.getTaskRoleCodes())) {
+            spec = spec.and(TaskSpecifications.hasUsersInRoles(filter.getInvolvedUserIds(), filter.getTaskRoleCodes()));
         }
         if (filter.getDeadlineFrom() != null || filter.getDeadlineTo() != null) {
             spec = spec.and(TaskSpecifications.deadlineBetween(filter.getDeadlineFrom(), filter.getDeadlineTo()));

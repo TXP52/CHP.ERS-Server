@@ -220,7 +220,9 @@ public class TaskDTO {
     @Builder
     public static class TaskFilterRequest {
         private Integer projectId;
-        private List<Integer> assigneeIds;
+
+        private List<Integer> taskRoleCodes;
+        private List<Integer> involvedUserIds;
         private LocalDate deadlineFrom;
         private LocalDate deadlineTo;
         private List<Integer> statuses;
