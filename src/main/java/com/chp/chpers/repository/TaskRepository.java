@@ -76,14 +76,17 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer>, JpaS
     long countOverdueTasks(@Param("projectId") Integer projectId, @Param("completedStatusCode") Integer completedStatusCode, @Param("now") LocalDate now);
 
     /**
-     * Lấy tất cả các task chưa bị xóa của một dự án.
-     * Sử dụng để phân loại trạng thái trong logic nghiệp vụ.
+     * Tìm tất cả các task đã quá hạn và có trạng thái có thể cập nhật
+     * (không phải là COMPLETED hoặc ON_HOLD).
      */
-    List<TaskEntity> findByProjects_IdAndIsDeletedFalse(Integer projectId);
-
-    /**
-     * Đếm số lượng task của một dự án theo một trạng thái cụ thể.
-     */
-    long countByProjects_IdAndIsDeletedFalseAndStatus(Integer projectId, Integer status);
-
+    @Query("""
+        SELECT t FROM TaskEntity t
+        WHERE t.isDeleted = false
+          AND t.deadline < :today
+          AND t.status NOT IN :excludedStatuses
+    """)
+    List<TaskEntity> findUpdatableOverdueTasks(
+            @Param("today") LocalDate today,
+            @Param("excludedStatuses") List<Integer> excludedStatuses
+    );
 }

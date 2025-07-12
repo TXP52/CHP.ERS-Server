@@ -9,7 +9,6 @@ import com.chp.chpers.config.approval.ApprovalContext;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.ProjectDTO;
 import com.chp.chpers.dto.UsersDTO;
-import com.chp.chpers.dto.TaskDTO;
 import com.chp.chpers.entity.*;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.*;
@@ -1113,62 +1112,31 @@ public class ProjectServiceImpl implements ProjectService {
 
     // ========== Private helper methods for project overview ==========
     private ProjectDTO.TaskStatusSummaryDTO getTaskStatusSummary(Integer projectId) {
-        long assigned = 0;
-        long inProgress = 0;
-        long onHold = 0;
-        long behindSchedule = 0;
-        long overdue = 0;
+        // Query 1: Lấy số lượng theo từng status
+        List<Object[]> statusCountsRaw = taskRepo.countTasksByStatusForProject(projectId);
+        Map<Integer, Long> statusCounts = statusCountsRaw.stream()
+                .collect(Collectors.toMap(
+                        row -> (Integer) row[0],
+                        row -> (Long) row[1]
+                ));
 
-        final LocalDate today = LocalDate.now();
-        final Integer completedStatusCode = TaskEnum.Status.COMPLETED.getCode();
-        final Integer onHoldStatusCode = TaskEnum.Status.ON_HOLD.getCode();
+        // Query 2: Lấy số lượng task quá hạn
+        long overdueTasks = taskRepo.countOverdueTasks(
+                projectId,
+                TaskEnum.Status.COMPLETED.getCode(),
+                LocalDate.now()
+        );
 
-        // Lấy số task đã hoàn thành (query riêng cho hiệu quả)
-        long completed = taskRepo.countByProjects_IdAndIsDeletedFalseAndStatus(projectId, completedStatusCode);
-
-        // Lấy tất cả các task CHƯA hoàn thành để xử lý logic nghiệp vụ
-        List<TaskEntity> activeTasks = taskRepo.findByProjects_IdAndIsDeletedFalse(projectId)
-                .stream()
-                .filter(task -> !completedStatusCode.equals(task.getStatus()))
-                .collect(Collectors.toList());
-
-        // Lặp qua các task đang hoạt động để phân loại
-        for (TaskEntity task : activeTasks) {
-            boolean isOverdue = task.getDeadline() != null && task.getDeadline().isBefore(today);
-
-            // 5. Kiểm tra điều kiện ưu tiên: TRỄ HẠN
-            // Bất kỳ task nào trễ hạn (trừ task "On Hold") sẽ được tính là "Chậm tiến độ"
-            if (isOverdue && !onHoldStatusCode.equals(task.getStatus())) {
-                behindSchedule++;
-                overdue++; // Vẫn đếm cho chỉ số `overdueTasks`
-                continue; // Chuyển sang task tiếp theo, không đếm vào các mục khác
-            }
-
-            // 6. Nếu không trễ hạn, phân loại theo status gốc
-            switch (TaskEnum.Status.values()[task.getStatus()]) {
-                case ASSIGNED:
-                    assigned++;
-                    break;
-                case IN_PROGRESS:
-                    inProgress++;
-                    break;
-                case ON_HOLD:
-                    onHold++;
-                    break;
-                 case BEHIND_SCHEDULE:
-                    behindSchedule++;
-                    break;
-                default:
-                    // Bỏ qua các trường hợp khác như COMPLETED (đã lọc)
-                    break;
-            }
-        }
-
-        // 7. Tính tổng cuối cùng và tạo DTO trả về
-        long totalTasks = completed + assigned + inProgress + onHold + behindSchedule;
+        // Map kết quả vào DTO
+        long assigned = statusCounts.getOrDefault(TaskEnum.Status.ASSIGNED.getCode(), 0L);
+        long inProgress = statusCounts.getOrDefault(TaskEnum.Status.IN_PROGRESS.getCode(), 0L);
+        long completed = statusCounts.getOrDefault(TaskEnum.Status.COMPLETED.getCode(), 0L);
+        long onHold = statusCounts.getOrDefault(TaskEnum.Status.ON_HOLD.getCode(), 0L);
+        long behindSchedule = statusCounts.getOrDefault(TaskEnum.Status.BEHIND_SCHEDULE.getCode(), 0L);
+        long total = assigned + inProgress + completed + onHold + behindSchedule;
 
         return new ProjectDTO.TaskStatusSummaryDTO(
-                totalTasks, assigned, inProgress, completed, onHold, behindSchedule, overdue
+                total, assigned, inProgress, completed, onHold, behindSchedule, overdueTasks
         );
     }
 
