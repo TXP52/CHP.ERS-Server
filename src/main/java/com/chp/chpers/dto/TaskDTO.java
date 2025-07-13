@@ -182,9 +182,9 @@ public class TaskDTO {
             LocalDate startDate,
             @FutureOrPresent(message = "Hạn hoàn thành phải là ngày hiện tại hoặc tương lai")
             LocalDate deadline,
-            List<Integer> assigneeId,
-            List<Integer> assignerId,
-            List<Integer> approverId,
+            List<Integer> assigneeIds,
+            List<Integer> assignerIds,
+            List<Integer> approverIds,
             List<Integer> observerIds,
             String description
     ) {}
