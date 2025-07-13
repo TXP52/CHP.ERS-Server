@@ -22,11 +22,13 @@ import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
@@ -37,6 +39,7 @@ import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class TaskServiceImpl implements TaskService {
@@ -336,9 +339,9 @@ public class TaskServiceImpl implements TaskService {
             task.setHistory(CommonUtils.appendHistory(task.getHistory(), historyEntry));
         }
         userTaskRepository.deleteAll(oldUserTasks);
-        addUserTaskIfPresent(request.assignerId(), task, UserTaskEnum.ASSIGNER);
-        addUserTaskIfPresent(request.assigneeId(), task, UserTaskEnum.ASSIGNEE);
-        addUserTaskIfPresent(request.approverId(), task, UserTaskEnum.APPROVER);
+        addUserTasks(request.assignerId(), task, UserTaskEnum.ASSIGNER);
+        addUserTasks(request.assigneeId(), task, UserTaskEnum.ASSIGNEE);
+        addUserTasks(request.approverId(), task, UserTaskEnum.APPROVER);
         addUserTasks(request.observerIds(), task, UserTaskEnum.OBSERVER);
         userTaskRepository.flush();
         List<UserTaskEntity> newUserTasks = userTaskRepository.findByTasks_Id(task.getId());
@@ -395,15 +398,13 @@ public class TaskServiceImpl implements TaskService {
         ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
 
         // Kiểm tra xem đã có cùng user và role chưa
-        boolean roleExists = oldUserTasks.stream()
-                .anyMatch(ut -> ut.getUsers().getId().equals(request.userId()) &&
-                        ut.getRole().equals(request.role()));
+        boolean roleExists = userTaskRepository.existsByTasks_IdAndUsers_IdAndRole(task.getId(), request.userId(), request.role());
 
-        if (!roleExists) {
-            // Nếu chưa có, tạo mới
-            UserTaskEntity newAssignment = new UserTaskEntity(null, user, task, request.role());
-            userTaskRepository.save(newAssignment);
+        if(roleExists){
+            throw new APIException(ErrorEnum.USER_ALREADY_ASSIGNED_ROLE, "Người dùng đã được phân công với vai trò này.");
         }
+        userTaskRepository.save(new UserTaskEntity(null, user, task, request.role()));
+
         userTaskRepository.flush(); // Đảm bảo thay đổi được ghi vào DB
         // Chụp snapshot trạng thái phân công MỚI và ghi log nếu có thay đổi
         logUserAssignmentChange(task, oldAssignmentsSnap);
@@ -602,6 +603,59 @@ public class TaskServiceImpl implements TaskService {
         );
     }
 
+    // ============= THREAD ISOLATED TO UPDATE OVERDUE TASKS =============
+    /**
+     * Tác vụ này sẽ tự động chạy vào lúc 0:00 AM mỗi ngày.
+     * Nó tìm các task đã quá hạn và cập nhật trạng thái của chúng thành "Chậm tiến độ".
+     */
+//    @Scheduled(cron = "0 0 0 * * *")
+//    @Transactional
+//    public void updateOverdueTaskStatus() {
+//        log.info("Bắt đầu tác vụ tự động cập nhật trạng thái task trễ hạn...");
+//
+//        // Các trạng thái không bị ảnh hưởng bởi việc trễ hạn
+//        final List<Integer> excludedStatuses = Arrays.asList(
+//                TaskEnum.Status.COMPLETED.getCode(),
+//                TaskEnum.Status.ON_HOLD.getCode(),
+//                TaskEnum.Status.BEHIND_SCHEDULE.getCode() // Tránh cập nhật lại những task đã bị chậm
+//        );
+//
+//        // Tìm tất cả các task thỏa mãn điều kiện
+//        List<TaskEntity> tasksToUpdate = taskRepository.findUpdatableOverdueTasks(LocalDate.now(), excludedStatuses);
+//
+//        if (tasksToUpdate.isEmpty()) {
+//            log.info("Không có task nào cần cập nhật. Kết thúc tác vụ.");
+//            return;
+//        }
+//
+//        log.info("Tìm thấy {} task cần cập nhật trạng thái thành 'Chậm tiến độ'.", tasksToUpdate.size());
+//
+//        final Integer behindScheduleCode = TaskEnum.Status.BEHIND_SCHEDULE.getCode();
+//        final LocalDateTime now = LocalDateTime.now();
+//
+//        for (TaskEntity task : tasksToUpdate) {
+//            String oldStatus = TaskEnum.Status.getDescriptionByCode(task.getStatus());
+//
+//            // Ghi lại lịch sử thay đổi
+//            ObjectNode historyEntry = CommonUtils.MAPPER.createObjectNode();
+//            historyEntry.put("action", "Tự động cập nhật trạng thái do quá hạn");
+//            historyEntry.put("actor", "SYSTEM_SCHEDULER");
+//            historyEntry.put("timestamp", now.toString());
+//            historyEntry.put("fromStatus", oldStatus);
+//            historyEntry.put("toStatus", TaskEnum.Status.getDescriptionByCode(behindScheduleCode));
+//            task.setHistory(CommonUtils.appendHistory(task.getHistory(), historyEntry));
+//
+//            // Cập nhật trạng thái và thông tin
+//            task.setStatus(behindScheduleCode);
+//            task.setUpdatedAt(now);
+//            task.setUpdatedBy("SYSTEM_SCHEDULER");
+//        }
+//
+//        // Lưu tất cả các thay đổi vào DB trong một lần
+//        taskRepository.saveAll(tasksToUpdate);
+//        log.info("Đã cập nhật thành công {} task. Tác vụ hoàn tất.", tasksToUpdate.size());
+//    }
+
     // ============= PRIVATE HELPER METHODS =============
     private List<TaskDTO.TaskListByProjectDTO> convertTasksToDtoList(List<TaskEntity> tasks) {
         if (tasks.isEmpty()) {
@@ -778,7 +832,8 @@ public class TaskServiceImpl implements TaskService {
         LinkedList<TaskDTO.TaskBreadcrumbItem> breadcrumbs = new LinkedList<>();
         TaskEntity currentTask = task;
         while (currentTask != null) {
-            breadcrumbs.addFirst(new TaskDTO.TaskBreadcrumbItem(currentTask.getId(), currentTask.getTitle()));
+            String taskKeyString = currentTask.getProjects().getCode() + "-" + currentTask.getTaskKey();
+            breadcrumbs.addFirst(new TaskDTO.TaskBreadcrumbItem(currentTask.getId(), taskKeyString, currentTask.getTitle()));
             currentTask = currentTask.getParent();
         }
         return new ArrayList<>(breadcrumbs);

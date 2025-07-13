@@ -1,6 +1,7 @@
 package com.chp.chpers.repository;
 
 import com.chp.chpers.entity.UserTaskEntity;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -61,4 +62,6 @@ public interface UserTaskRepository extends JpaRepository<UserTaskEntity, Intege
         GROUP BY ut.users.id
     """)
     List<Object[]> countTasksPerUserInProject(@Param("projectId") Integer projectId, @Param("userIds") List<Integer> userIds);
+
+    boolean existsByTasks_IdAndUsers_IdAndRole(Integer taskId, Integer userId,Integer roleId);
 }
