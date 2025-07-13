@@ -339,9 +339,9 @@ public class TaskServiceImpl implements TaskService {
             task.setHistory(CommonUtils.appendHistory(task.getHistory(), historyEntry));
         }
         userTaskRepository.deleteAll(oldUserTasks);
-        addUserTaskIfPresent(request.assignerId(), task, UserTaskEnum.ASSIGNER);
-        addUserTaskIfPresent(request.assigneeId(), task, UserTaskEnum.ASSIGNEE);
-        addUserTaskIfPresent(request.approverId(), task, UserTaskEnum.APPROVER);
+        addUserTasks(request.assignerId(), task, UserTaskEnum.ASSIGNER);
+        addUserTasks(request.assigneeId(), task, UserTaskEnum.ASSIGNEE);
+        addUserTasks(request.approverId(), task, UserTaskEnum.APPROVER);
         addUserTasks(request.observerIds(), task, UserTaskEnum.OBSERVER);
         userTaskRepository.flush();
         List<UserTaskEntity> newUserTasks = userTaskRepository.findByTasks_Id(task.getId());
