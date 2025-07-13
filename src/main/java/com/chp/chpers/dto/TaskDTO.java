@@ -95,6 +95,7 @@ public class TaskDTO {
     public static class TaskBreadcrumbItem {
         private Integer id;
         private String key;
+        private String title;
     }
 
     @Getter

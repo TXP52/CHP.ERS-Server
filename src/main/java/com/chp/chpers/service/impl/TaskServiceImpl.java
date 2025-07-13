@@ -398,15 +398,13 @@ public class TaskServiceImpl implements TaskService {
         ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
 
         // Kiểm tra xem đã có cùng user và role chưa
-        boolean roleExists = oldUserTasks.stream()
-                .anyMatch(ut -> ut.getUsers().getId().equals(request.userId()) &&
-                        ut.getRole().equals(request.role()));
+        boolean roleExists = userTaskRepository.existsByTasks_IdAndUsers_IdAndRole(task.getId(), request.userId(), request.role());
 
-        if (!roleExists) {
-            // Nếu chưa có, tạo mới
-            UserTaskEntity newAssignment = new UserTaskEntity(null, user, task, request.role());
-            userTaskRepository.save(newAssignment);
+        if(roleExists){
+            throw new APIException(ErrorEnum.USER_ALREADY_ASSIGNED_ROLE, "Người dùng đã được phân công với vai trò này.");
         }
+        userTaskRepository.save(new UserTaskEntity(null, user, task, request.role()));
+
         userTaskRepository.flush(); // Đảm bảo thay đổi được ghi vào DB
         // Chụp snapshot trạng thái phân công MỚI và ghi log nếu có thay đổi
         logUserAssignmentChange(task, oldAssignmentsSnap);
@@ -835,7 +833,7 @@ public class TaskServiceImpl implements TaskService {
         TaskEntity currentTask = task;
         while (currentTask != null) {
             String taskKeyString = currentTask.getProjects().getCode() + "-" + currentTask.getTaskKey();
-            breadcrumbs.addFirst(new TaskDTO.TaskBreadcrumbItem(currentTask.getId(), taskKeyString));
+            breadcrumbs.addFirst(new TaskDTO.TaskBreadcrumbItem(currentTask.getId(), taskKeyString, currentTask.getTitle()));
             currentTask = currentTask.getParent();
         }
         return new ArrayList<>(breadcrumbs);
