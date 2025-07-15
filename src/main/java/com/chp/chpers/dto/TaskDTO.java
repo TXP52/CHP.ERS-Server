@@ -174,10 +174,8 @@ public class TaskDTO {
 
     // =========== Update Task Request ===========
     public record UpdateTaskRequest(
-            @NotBlank(message = "Tiêu đề không được để trống")
             String title,
             String content,
-            @NotNull(message = "Trạng thái không được để trống")
             Integer status,
             String note,
             LocalDate startDate,
