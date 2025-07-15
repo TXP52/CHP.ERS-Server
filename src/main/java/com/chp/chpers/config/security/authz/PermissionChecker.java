@@ -8,6 +8,7 @@ import com.chp.chpers.config.cache.PermissionCacheService;
 import com.chp.chpers.config.cache.UserContextCacheService;
 import com.chp.chpers.config.security.user.UserDetailsImpl;
 import com.chp.chpers.dto.UserContextDTO;
+import com.chp.chpers.entity.ProjectEntity;
 import com.chp.chpers.entity.ProjectPermissionEntity;
 import com.chp.chpers.entity.TaskEntity;
 import com.chp.chpers.repository.ProjectPermissionRepository;
@@ -187,4 +188,45 @@ public class PermissionChecker {
         log.warn("Access denied for user ID {} on task ID {}. No general or contextual permission found.", currentUserId, taskId);
         throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền thực hiện hành động này trên công việc.");
     }
+
+    /**
+     * HÀM CHECK MỚI: Kiểm tra quyền trong dự án.
+     */
+    public boolean checkProjectUpdatePermission(Integer projectId) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof UserDetailsImpl)) {
+            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
+        }
+        Integer currentUserId = ((UserDetailsImpl) auth.getPrincipal()).getId();
+
+        // Tầng 1: Kiểm tra quyền chung (RBAC)
+        try {
+            String generalPermission = "PROJECT:UPDATE";
+            if (cacheService.loadPermissionsForUser(currentUserId).contains(generalPermission)) {
+                log.info("User ID {} has general permission '{}' for project ID {}. Access granted.", currentUserId, generalPermission, projectId);
+                return true;
+            }
+        } catch (Exception e) {
+            log.warn("General permission check failed for user {}. Proceeding to contextual check for project ID {}.", currentUserId, projectId, e);
+        }
+
+        // Tầng 2: Kiểm tra quyền theo ngữ cảnh (vai trò trong dự án)
+        // Nếu không có quyền chung, mới thực hiện các truy vấn DB để kiểm tra quyền riêng.
+        log.info("User ID {} lacks general permission. Checking contextual role for project ID {}.", currentUserId, projectId);
+        Optional<ProjectPermissionEntity> projectPermOpt = projectPermissionRepo
+                .findByProjects_IdAndUsers_IdAndIsDeletedFalse(projectId, currentUserId);
+
+        if (projectPermOpt.isPresent()) {
+            String role = projectPermOpt.get().getRole();
+            if ("Project Manager".equalsIgnoreCase(role) || "Phó dự án".equalsIgnoreCase(role)) {
+                log.info("User ID {} is a '{}' for project ID {}. Access granted.", currentUserId, role, projectId);
+                return true;
+            }
+        }
+
+        // Nếu không thỏa mãn điều kiện nào, từ chối truy cập
+        log.warn("Access denied for user ID {} on project ID {}. No sufficient permissions found.", currentUserId, projectId);
+        throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền cập nhật dự án này.");
+    }
+
 }
