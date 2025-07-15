@@ -278,6 +278,13 @@ public class TaskServiceImpl implements TaskService {
             lastTask = taskRepository.findTopByProjectsIdAndParentIsNullAndIsDeletedFalseOrderByPositionDesc(request.projectId());
         }
         double newPosition = lastTask.map(task -> task.getPosition() + 1.0).orElse(1.0);
+
+        Integer lastTaskKey = taskRepository.findTopByProjectsIdOrderByTaskKeyDesc(request.projectId())
+                .map(TaskEntity::getTaskKey)
+                .orElse(0);
+
+        int newTaskKey = lastTaskKey + 1;
+
         TaskEntity task = TaskEntity.builder()
                 .startDate(request.startDate())
                 .parent(parent)
@@ -295,6 +302,7 @@ public class TaskServiceImpl implements TaskService {
                 .version(1)
                 .description(request.description())
                 .position(newPosition)
+                .taskKey(newTaskKey)
                 .history(CommonUtils.MAPPER.createArrayNode())
                 .build();
 
