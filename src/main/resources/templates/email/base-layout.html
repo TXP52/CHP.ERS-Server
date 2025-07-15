@@ -24,9 +24,10 @@
             <img src="https://storage.googleapis.com/chp-ers-public/logo-chp.png" alt="CHP-ERS Logo" style="max-width: 150px;"/>
         </div>
         <div class="content">
-            <div th:replace="~{${contentTemplatePath} :: content}"></div>
 
-            <div th:replace="~{::content}"></div>
+            <div th:replace="~{${contentTemplatePath} :: content}">
+                <p>Default content if the template fragment is not found.</p>
+            </div>
         </div>
         <div class="footer">
             <p>Đây là email tự động, vui lòng không trả lời.</p>
