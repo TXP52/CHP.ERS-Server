@@ -85,4 +85,89 @@ public class ApprovalDTO {
         public String getSortBy() { return (sortBy == null || sortBy.isBlank()) ? "createdAt" : sortBy; }
         public String getSortDir() { return (sortDir == null || sortDir.isBlank()) ? "desc" : sortDir; }
     }
+
+    /**
+     * DTO để lọc danh sách "Yêu cầu chờ tôi duyệt".
+     */
+    public record MyPendingApprovalsFilter(
+            String requestType, // Lọc theo loại (DEPARTMENT, PROJECT,...)
+            String searchTerm,  // Tìm kiếm theo tên người gửi hoặc mô tả
+
+            // Phân trang & Sắp xếp
+            Integer page,
+            Integer size,
+            String sortBy,
+            String sortDir
+    ) {
+        /**
+         * Trả về trang yêu cầu, hoặc 0 (trang đầu tiên) nếu không được cung cấp.
+         */
+        public Integer page() {
+            return (page == null || page < 0) ? 0 : page;
+        }
+
+        /**
+         * Trả về kích thước trang, hoặc 10 nếu không được cung cấp.
+         */
+        public Integer size() {
+            return (size == null || size <= 0) ? 10 : size;
+        }
+
+        /**
+         * Trả về trường để sắp xếp, hoặc "createdAt" nếu không được cung cấp.
+         */
+        public String sortBy() {
+            return (sortBy == null || sortBy.isBlank()) ? "createdAt" : sortBy;
+        }
+
+        /**
+         * Trả về hướng sắp xếp, hoặc "desc" (mới nhất lên đầu) nếu không được cung cấp.
+         */
+        public String sortDir() {
+            return (sortDir == null || sortDir.isBlank()) ? "desc" : sortDir;
+        }
+    }
+
+    /**
+     * DTO để lọc danh sách "Yêu cầu do tôi gửi".
+     */
+    public record MySubmittedApprovalsFilter(
+            Integer status,     // Lọc theo trạng thái
+            String requestType, // Lọc theo loại
+            String searchTerm,  // Tìm kiếm theo mô tả
+
+            // Phân trang & Sắp xếp
+            Integer page,
+            Integer size,
+            String sortBy,
+            String sortDir
+    ) {
+        /**
+         * Trả về trang yêu cầu, hoặc 0 (trang đầu tiên) nếu không được cung cấp.
+         */
+        public Integer page() {
+            return (page == null || page < 0) ? 0 : page;
+        }
+
+        /**
+         * Trả về kích thước trang, hoặc 10 nếu không được cung cấp.
+         */
+        public Integer size() {
+            return (size == null || size <= 0) ? 10 : size;
+        }
+
+        /**
+         * Trả về trường để sắp xếp, hoặc "createdAt" nếu không được cung cấp.
+         */
+        public String sortBy() {
+            return (sortBy == null || sortBy.isBlank()) ? "createdAt" : sortBy;
+        }
+
+        /**
+         * Trả về hướng sắp xếp, hoặc "desc" (mới nhất lên đầu) nếu không được cung cấp.
+         */
+        public String sortDir() {
+            return (sortDir == null || sortDir.isBlank()) ? "desc" : sortDir;
+        }
+    }
 }
