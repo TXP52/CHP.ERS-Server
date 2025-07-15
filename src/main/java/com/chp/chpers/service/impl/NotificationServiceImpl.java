@@ -1,7 +1,8 @@
 package com.chp.chpers.service.impl;
 
+import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
+import com.chp.chpers.common.event.category.CompanyCreatedEvent;
 import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
-import com.chp.chpers.common.event.notification.CompanyCreatedEvent;
 import com.chp.chpers.common.event.cache.RoleAssignedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.constant.ErrorEnum;
@@ -40,6 +41,7 @@ import java.util.stream.StreamSupport;
 @Slf4j
 public class NotificationServiceImpl implements NotificationService {
 
+    // --- Dependencies ---
     private final NotificationRepository notificationRepo;
     private final NotificationUserStatusRepository userStatusRepo;
     private final UserReadBroadcastRepository userReadBroadcastRepo;
@@ -106,7 +108,11 @@ public class NotificationServiceImpl implements NotificationService {
             NotificationEntity notification = notificationRepo.save(builder.build());
             List<NotificationUserStatusEntity> statuses = recipients.stream().map(user ->
                     NotificationUserStatusEntity.builder()
-                            .user(user).notification(notification).isRead(false).createdAt(LocalDateTime.now()).build()
+                            .user(user)
+                            .notification(notification)
+                            .isRead(false)
+                            .createdAt(LocalDateTime.now())
+                            .build()
             ).collect(Collectors.toList());
             userStatusRepo.saveAll(statuses);
         }
@@ -179,6 +185,7 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     private void sendEmailNotification(String subject, String htmlContent, Set<UserEntity> recipients) {
+        // Sử dụng EmailTemplateService để render nội dung với layout chuẩn
         String finalHtml = emailTemplateService.generateNotificationHtml(subject, htmlContent, null, null);
         for (UserEntity user : recipients) {
             if (user.getEmail() != null && !user.getEmail().isBlank()) {
@@ -194,26 +201,25 @@ public class NotificationServiceImpl implements NotificationService {
             UserEntity targetUser = userRepo.findById(e.getTargetUserId()).orElse(null);
             UserEntity actor = userRepo.findOneByUsername(e.getActorUsername()).orElse(null);
             RoleEntity role = roleRepo.findById(e.getRoleId()).orElse(null);
-            if (targetUser == null || actor == null || role == null) {
-                log.error("Could not find all entities for RoleAssignedEvent. Target: {}, Actor: {}, Role: {}", e.getTargetUserId(), e.getActorUsername(), e.getRoleId());
-                return Optional.empty();
-            }
+            if (targetUser == null || actor == null || role == null) return Optional.empty();
             return Optional.of(NotificationContext.builder().actor(actor).targetUser(targetUser).additionalData(Map.of("role", role)).build());
         } else if (event instanceof CompanyCreatedEvent e) {
             UserEntity actor = userRepo.findOneByUsername(e.getActorUsername()).orElse(null);
             CompanyEntity company = companyRepo.findById(e.getCompanyId()).orElse(null);
-            if (actor == null || company == null) {
-                log.error("Could not find all entities for CompanyCreatedEvent. Actor: {}, CompanyId: {}", e.getActorUsername(), e.getCompanyId());
-                return Optional.empty();
-            }
+            if (actor == null || company == null) return Optional.empty();
             return Optional.of(NotificationContext.builder().actor(actor).additionalData(Map.of("company", company)).build());
         } else if (event instanceof ApprovalRequestCreatedEvent e) {
             ApprovalRequestEntity request = approvalRepo.findByIdWithAssigneeRoles(e.getRequestId()).orElse(null);
-            if (request == null) {
-                log.error("Could not find ApprovalRequest with ID {} for notification context.", e.getRequestId());
+            if (request == null) return Optional.empty();
+            UserEntity requester = userRepo.findById(request.getRequesterId()).orElse(null);
+            return Optional.of(NotificationContext.builder().actor(requester).targetUser(null).additionalData(Map.of("request", request)).build());
+        } else if (event instanceof ApprovalExecutedEvent e) {
+            ApprovalRequestEntity request = e.getRequest();
+            UserEntity requester = userRepo.findById(request.getRequesterId()).orElse(null);
+            if (requester == null) {
+                log.error("Could not find requester with ID {} for ApprovalExecutedEvent.", request.getRequesterId());
                 return Optional.empty();
             }
-            UserEntity requester = userRepo.findById(request.getRequesterId()).orElse(null);
             return Optional.of(NotificationContext.builder().actor(requester).targetUser(null).additionalData(Map.of("request", request)).build());
         }
         return Optional.empty();
@@ -262,12 +268,8 @@ public class NotificationServiceImpl implements NotificationService {
             String placeholder = matchResult.group(1);
             String[] parts = placeholder.split("\\.");
             try {
-                if ("actor".equals(parts[0]) && context.getActor() != null) {
-                    return getProperty(context.getActor(), parts[1]);
-                }
-                if ("targetUser".equals(parts[0]) && context.getTargetUser() != null) {
-                    return getProperty(context.getTargetUser(), parts[1]);
-                }
+                if ("actor".equals(parts[0]) && context.getActor() != null) return getProperty(context.getActor(), parts[1]);
+                if ("targetUser".equals(parts[0]) && context.getTargetUser() != null) return getProperty(context.getTargetUser(), parts[1]);
                 if (context.getAdditionalData().containsKey(parts[0])) {
                     return getProperty(context.getAdditionalData().get(parts[0]), parts[1]);
                 }
@@ -307,7 +309,7 @@ public class NotificationServiceImpl implements NotificationService {
             params.put("userId", context.getTargetUser().getId());
             payload.set("params", params);
             return payload;
-        } else if ("ApprovalRequestCreatedEvent".equals(eventType)) {
+        } else if ("ApprovalRequestCreatedEvent".equals(eventType) || "ApprovalExecutedEvent".equals(eventType)) {
             Object requestObj = context.getAdditionalData().get("request");
             if (requestObj instanceof ApprovalRequestEntity request) {
                 payload.put("action", "VIEW_APPROVAL_DETAIL");
