@@ -3,6 +3,8 @@ package com.chp.chpers.service.impl;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.TaskEnum;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
+import com.chp.chpers.common.event.category.ProjectCreatedEvent;
+import com.chp.chpers.common.event.category.ProjectUpdatedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.approval.ApprovalContext;
@@ -22,6 +24,7 @@ import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -52,6 +55,8 @@ public class ProjectServiceImpl implements ProjectService {
     private final ObjectMapper objectMapper;
     private final UserTaskRepository userTaskRepo;
     private final TaskRepository taskRepo;
+    private final ApplicationEventPublisher eventPublisher;
+
 
     @Transactional
     @Override
@@ -89,6 +94,14 @@ public class ProjectServiceImpl implements ProjectService {
         permission.setCreatedAt(java.time.Instant.now());
         permission.setCreatedBy(CommonUtils.getCurrentUserName());
         projectPermissionRepo.save(permission);
+        eventPublisher.publishEvent(new ProjectCreatedEvent(
+                this,
+                savedProject.getId(),
+                savedProject.getName(),
+                savedProject.getType(),
+                null
+        ));
+
 
         return savedProject.getId();
     }
@@ -128,6 +141,9 @@ public class ProjectServiceImpl implements ProjectService {
                         .filter(p -> p.getProjects().getId().equals(id) && p.getUsers().getId().equals(dto.projectManagerId()))
                         .findFirst();
 
+                String oldName = projectUpdate.getName();
+
+
                 if (newPMPermissionOpt.isPresent()) {
                     // Update existing permission
                     ProjectPermissionEntity newPermission = newPMPermissionOpt.get();
@@ -147,6 +163,14 @@ public class ProjectServiceImpl implements ProjectService {
                     permission.setCreatedBy(CommonUtils.getCurrentUserName());
                     projectPermissionRepo.save(permission);
                 }
+                eventPublisher.publishEvent(new ProjectUpdatedEvent(
+                        this,
+                        projectUpdate.getId(),
+                        oldName,
+                        projectUpdate.getName(),
+                        projectUpdate.getType(),
+                        null // ProjectEntity không có constructionLevel
+                ));
             }
         }
 
