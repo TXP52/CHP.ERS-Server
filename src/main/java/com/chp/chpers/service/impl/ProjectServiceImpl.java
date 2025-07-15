@@ -56,12 +56,12 @@ public class ProjectServiceImpl implements ProjectService {
     @Transactional
     @Override
     public Integer createProject(ProjectDTO.CreateProjectRequest dto) {
-        // Find the user designated as the project manager.
+        // Tìm người dùng được chỉ định làm quản lý dự án.
         UserEntity projectManager = userRepo.findById(dto.projectManagerId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy projectManagerId: " + dto.projectManagerId()));
 
-        // Create and populate the new project entity.
+        // Tạo và điền thông tin cho thực thể dự án mới.
         ProjectEntity project = new ProjectEntity();
         copyCreateFields(dto, project);
         project.setCode(generateProjectCode(dto.startDate()));
@@ -69,7 +69,7 @@ public class ProjectServiceImpl implements ProjectService {
         project.setCreatedBy(CommonUtils.getCurrentUserName());
         project.setIsDeleted(false);
 
-        // Handle parent project
+        // Xử lý dự án cha
         if (dto.parentId() != null) {
             ProjectEntity parentProject = projectRepo.findByIdAndIsDeletedFalse(dto.parentId());
             if (parentProject == null) {
@@ -80,7 +80,7 @@ public class ProjectServiceImpl implements ProjectService {
 
         ProjectEntity savedProject = projectRepo.save(project);
 
-        //Create default project permission for project manager
+        // Tạo quyền mặc định cho quản lý dự án.
         ProjectPermissionEntity permission = new ProjectPermissionEntity();
         permission.setProjects(savedProject);
         permission.setUsers(projectManager);
@@ -96,21 +96,21 @@ public class ProjectServiceImpl implements ProjectService {
     @Transactional
     @Override
     public void updateProject(Integer id, ProjectDTO.UpdateProjectRequest dto) {
-        // Find the project by ID, ensuring it's not deleted.
+        // Tìm dự án theo ID, đảm bảo dự án chưa bị xóa.
         ProjectEntity projectUpdate = projectRepo.findByIdAndIsDeletedFalse(id);
         if (projectUpdate == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id);
         }
 
-        // Handle project manager update only if projectManagerId is provided
+        // Chỉ xử lý cập nhật quản lý dự án nếu projectManagerId được cung cấp.
         if (dto.projectManagerId() != null) {
             var currentPMPermissionOpt = projectPermissionRepo.findAll().stream()
                     .filter(p -> p.getProjects().getId().equals(id) && "Project Manager".equalsIgnoreCase(p.getRole()) && !Boolean.TRUE.equals(p.getIsDeleted()))
                     .findFirst();
 
-            // If PM is being changed, or if there was no PM before.
+            // Nếu PM đang được thay đổi, hoặc nếu trước đó chưa có PM.
             if (currentPMPermissionOpt.isEmpty() || !currentPMPermissionOpt.get().getUsers().getId().equals(dto.projectManagerId())) {
-                // Disable old PM permission if it exists
+                // Vô hiệu hóa quyền PM cũ nếu có.
                 currentPMPermissionOpt.ifPresent(permission -> {
                     permission.setIsDeleted(true);
                     permission.setUpdatedAt(java.time.Instant.now());
@@ -118,18 +118,18 @@ public class ProjectServiceImpl implements ProjectService {
                     projectPermissionRepo.save(permission);
                 });
 
-                // Find new PM user
+                // Tìm người dùng PM mới.
                 UserEntity newProjectManager = userRepo.findById(dto.projectManagerId())
                         .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                                 "Không tìm thấy projectManagerId: " + dto.projectManagerId()));
 
-                // Check if new PM already has permission for this project
+                // Kiểm tra xem PM mới đã có quyền cho dự án này chưa.
                 var newPMPermissionOpt = projectPermissionRepo.findAll().stream()
                         .filter(p -> p.getProjects().getId().equals(id) && p.getUsers().getId().equals(dto.projectManagerId()))
                         .findFirst();
 
                 if (newPMPermissionOpt.isPresent()) {
-                    // Update existing permission
+                    // Cập nhật quyền hiện có.
                     ProjectPermissionEntity newPermission = newPMPermissionOpt.get();
                     newPermission.setRole("Project Manager");
                     newPermission.setIsDeleted(false);
@@ -137,7 +137,7 @@ public class ProjectServiceImpl implements ProjectService {
                     newPermission.setUpdatedBy(CommonUtils.getCurrentUserName());
                     projectPermissionRepo.save(newPermission);
                 } else {
-                    // Create new permission
+                    // Tạo quyền mới.
                     ProjectPermissionEntity permission = new ProjectPermissionEntity();
                     permission.setProjects(projectUpdate);
                     permission.setUsers(newProjectManager);
@@ -150,11 +150,12 @@ public class ProjectServiceImpl implements ProjectService {
             }
         }
 
-        // 1. Create a snapshot of the current state for history tracking.
+        // 1. Tạo một bản ghi (snapshot) của trạng thái hiện tại để theo dõi lịch sử.
         ObjectNode oldSnap = CommonUtils.toProjectSnapshot(projectUpdate);
         ArrayNode newHistory = CommonUtils.appendHistory(projectUpdate.getHistory(), oldSnap);
         projectUpdate.setHistory(newHistory);
 
+        // 2. Sao chép các trường được cập nhật từ DTO sang thực thể.
         copyUpdateFields(dto, projectUpdate);
         projectUpdate.setUpdatedAt(LocalDateTime.now());
         projectUpdate.setUpdatedBy(CommonUtils.getCurrentUserName());
@@ -164,19 +165,19 @@ public class ProjectServiceImpl implements ProjectService {
     @Transactional
     @Override
     public void disableProject(Integer id) {
-        // Find the project by ID, ensuring it's not already deleted.
+        // Tìm dự án theo ID, đảm bảo dự án chưa bị xóa.
         ProjectEntity project = projectRepo.findByIdAndIsDeletedFalse(id);
         if (project == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id);
         }
 
-        // Mark the project as deleted.
+        // Đánh dấu dự án là đã xóa.
         project.setIsDeleted(true);
         project.setUpdatedAt(LocalDateTime.now());
         project.setUpdatedBy(CommonUtils.getCurrentUserName());
         projectRepo.save(project);
 
-        // Find and disable all active project permissions for this project.
+        // Tìm và vô hiệu hóa tất cả các quyền truy cập đang hoạt động của dự án này.
         var permissions = projectPermissionRepo.findAll().stream()
                 .filter(p -> p.getProjects().getId().equals(id) && !Boolean.TRUE.equals(p.getIsDeleted()))
                 .toList();
@@ -192,22 +193,22 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public void restoreProject(Integer id) {
-        // Find the project by ID, even if it's marked as deleted.
+        // Tìm dự án theo ID, ngay cả khi nó đã được đánh dấu là đã xóa.
         ProjectEntity project = projectRepo.findById(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id));
 
-        // Check if the project is actually deleted.
+        // Kiểm tra xem dự án có thực sự bị xóa không.
         if (!Boolean.TRUE.equals(project.getIsDeleted())) {
             throw new APIException(ErrorEnum.BAD_REQUEST, "Dự án này không bị vô hiệu hoá.");
         }
 
-        // Mark the project as not deleted.
+        // Đánh dấu dự án là chưa bị xóa.
         project.setIsDeleted(false);
         project.setUpdatedAt(LocalDateTime.now());
         project.setUpdatedBy(CommonUtils.getCurrentUserName());
         projectRepo.save(project);
 
-        // Find and restore all disabled project permissions for this project.
+        // Tìm và khôi phục tất cả các quyền truy cập đã bị vô hiệu hóa của dự án này.
         var permissions = projectPermissionRepo.findAll().stream()
                 .filter(p -> p.getProjects().getId().equals(id) && Boolean.TRUE.equals(p.getIsDeleted()))
                 .toList();
@@ -223,13 +224,13 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public ProjectDTO.ProjectDetail getProjectDetail(Integer id) {
-        // Find the project by ID, ensuring it's not deleted.
+        // Tìm dự án theo ID, đảm bảo dự án chưa bị xóa.
         ProjectEntity project = projectRepo.findByIdAndIsDeletedFalse(id);
         if (project == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id);
         }
 
-        // Find the project manager for the current project.
+        // Tìm quản lý dự án cho dự án hiện tại.
         UsersDTO.UserSearchItemDTO projectManagerDTO = projectPermissionRepo.findAll().stream()
                 .filter(p -> p.getProjects().getId().equals(project.getId()) && "Project Manager".equalsIgnoreCase(p.getRole()) && !Boolean.TRUE.equals(p.getIsDeleted()))
                 .map(ProjectPermissionEntity::getUsers)
@@ -242,7 +243,7 @@ public class ProjectServiceImpl implements ProjectService {
                 ))
                 .orElse(null);
 
-        // Create a DTO for the project's department, if it exists.
+        // Tạo DTO cho phòng ban của dự án, nếu có.
         DepartmentDTO.DepartmentListItem departmentDTO = null;
         if (project.getDepartments() != null) {
             departmentDTO = new DepartmentDTO.DepartmentListItem(
@@ -260,13 +261,13 @@ public class ProjectServiceImpl implements ProjectService {
             );
         }
 
-        // Get the company name, if it exists.
+        // Lấy tên công ty, nếu có.
         String companyNameStr = project.getCompanies() != null ? project.getCompanies().getName() : null;
 
-        // Fetch and map child projects recursively
+        // Lấy và ánh xạ các dự án con một cách đệ quy.
         List<ProjectDTO.ProjectHierarchyItem> childProjectItems = getChildProjectsRecursive(id);
 
-        // Create and return the final detail DTO including child projects
+        // Tạo và trả về DTO chi tiết cuối cùng bao gồm các dự án con.
         return new ProjectDTO.ProjectDetail(
                 project.getId(),
                 project.getName(),
@@ -284,7 +285,7 @@ public class ProjectServiceImpl implements ProjectService {
                 project.getEstimatedStartDate(),
                 project.getEstimatedEndDate(),
                 project.getWarrantyEndDate(),
-                childProjectItems // Pass the list of child projects
+                childProjectItems
         );
     }
 
@@ -296,7 +297,7 @@ public class ProjectServiceImpl implements ProjectService {
 
         List<Integer> childProjectIds = childEntities.stream().map(ProjectEntity::getId).toList();
 
-        // Fetch managers for all child projects in one query
+        // Lấy thông tin quản lý cho tất cả các dự án con trong một truy vấn.
         Map<Integer, UserEntity> childProjectIdToManagerMap = projectPermissionRepo.findAll().stream()
                 .filter(p -> childProjectIds.contains(p.getProjects().getId())
                         && "Project Manager".equalsIgnoreCase(p.getRole())
@@ -323,7 +324,7 @@ public class ProjectServiceImpl implements ProjectService {
                         child.getDepartments().getId(),
                         child.getDepartments().getDepartmentCode(),
                         child.getDepartments().getName(),
-                        null // Avoid fetching department head for children for performance
+                        null
                 );
             }
 
@@ -354,14 +355,14 @@ public class ProjectServiceImpl implements ProjectService {
             int page,
             int size
     ) {
-        // 1. Define sorting and pagination
+        // 1. Xác định sắp xếp và phân trang
         Sort primarySort = Sort.by(Sort.Direction.ASC, "isDeleted");
         Sort secondarySort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
         secondarySort = "asc".equalsIgnoreCase(sortDir) ? secondarySort.ascending() : secondarySort.descending();
         Sort finalSort = primarySort.and(secondarySort);
         Pageable pageable = PageRequest.of(page, size, finalSort);
 
-        // 2. Create specification for dynamic filtering
+        // 2. Tạo Specification để lọc động
         Specification<ProjectEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
@@ -385,11 +386,11 @@ public class ProjectServiceImpl implements ProjectService {
             return cb.and(predicates.toArray(new Predicate[0]));
         };
 
-        // 3. Fetch paginated data from repository
+        // 3. Lấy dữ liệu đã phân trang từ repository
         Page<ProjectEntity> projectPage = projectRepo.findAll(spec, pageable);
         List<ProjectEntity> projects = projectPage.getContent();
 
-        // 4. Fetch project managers in a single query to avoid N+1
+        // 4. Lấy thông tin quản lý dự án trong một truy vấn duy nhất để tránh vấn đề N+1
         List<Integer> projectIds = projects.stream().map(ProjectEntity::getId).toList();
         Map<Integer, UserEntity> projectIdToManagerMap = projectPermissionRepo.findAll().stream()
                 .filter(p -> projectIds.contains(p.getProjects().getId())
@@ -397,7 +398,7 @@ public class ProjectServiceImpl implements ProjectService {
                         && !Boolean.TRUE.equals(p.getIsDeleted()))
                 .collect(Collectors.toMap(p -> p.getProjects().getId(), ProjectPermissionEntity::getUsers, (u1, u2) -> u1));
 
-        // 5. Map entities to DTOs
+        // 5. Ánh xạ từ thực thể sang DTO
         List<ProjectDTO.ProjectListItem> projectListItems = projects.stream()
                 .map(project -> {
                     DepartmentDTO.DepartmentListItem departmentDTO = null;
@@ -434,7 +435,7 @@ public class ProjectServiceImpl implements ProjectService {
                         );
                     }
 
-                    //Get parent project name and id if exists
+                    // Lấy ID và tên của dự án cha nếu có
                     Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
                     String parentName = project.getParent() != null ? project.getParent().getName() : null;
 
@@ -453,7 +454,7 @@ public class ProjectServiceImpl implements ProjectService {
                     );
                 }).collect(Collectors.toList());
 
-        // 6. Construct the final paginated response
+        // 6. Xây dựng đối tượng phản hồi đã phân trang cuối cùng
         ProjectDTO.ProjectListResponse listResponse = new ProjectDTO.ProjectListResponse(projectListItems);
 
         return new PaginatedResponse<>(
@@ -474,24 +475,24 @@ public class ProjectServiceImpl implements ProjectService {
             int page,
             int size
     ) {
-        // 1. Check if department exists
+        // 1. Kiểm tra xem phòng ban có tồn tại không
         if (!departmentRepo.existsById(departmentId)) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban với ID: " + departmentId);
         }
 
-        // 2. Define sorting and pagination
+        // 2. Xác định sắp xếp và phân trang
         Sort primarySort = Sort.by(Sort.Direction.ASC, "isDeleted");
         Sort secondarySort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
         secondarySort = "asc".equalsIgnoreCase(sortDir) ? secondarySort.ascending() : secondarySort.descending();
         Sort finalSort = primarySort.and(secondarySort);
         Pageable pageable = PageRequest.of(page, size, finalSort);
 
-        // 3. Create specification for filtering by department and searchName
+        // 3. Tạo Specification để lọc theo phòng ban và tên tìm kiếm
         Specification<ProjectEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("departments").get("id"), departmentId));
 
-            // Add searchName filter logic
+            // Thêm logic lọc theo tên tìm kiếm
             if (StringUtils.hasText(searchName)) {
                 String likePattern = "%" + searchName.toLowerCase() + "%";
                 Predicate namePredicate = cb.like(cb.lower(root.get("name")), likePattern);
@@ -503,11 +504,11 @@ public class ProjectServiceImpl implements ProjectService {
             return cb.and(predicates.toArray(new Predicate[0]));
         };
 
-        // 4. Fetch paginated data
+        // 4. Lấy dữ liệu đã phân trang
         Page<ProjectEntity> projectPage = projectRepo.findAll(spec, pageable);
         List<ProjectEntity> projects = projectPage.getContent();
 
-        // 5. Fetch project managers in a single query to avoid N+1
+        // 5. Lấy thông tin quản lý dự án trong một truy vấn duy nhất để tránh vấn đề N+1
         List<Integer> projectIds = projects.stream().map(ProjectEntity::getId).toList();
         Map<Integer, UserEntity> projectIdToManagerMap = projectPermissionRepo.findAll().stream()
                 .filter(p -> projectIds.contains(p.getProjects().getId())
@@ -515,7 +516,7 @@ public class ProjectServiceImpl implements ProjectService {
                         && !Boolean.TRUE.equals(p.getIsDeleted()))
                 .collect(Collectors.toMap(p -> p.getProjects().getId(), ProjectPermissionEntity::getUsers, (u1, u2) -> u1));
 
-        // 6. Map entities to DTOs
+        // 6. Ánh xạ từ thực thể sang DTO
         List<ProjectDTO.ProjectListItem> projectListItems = projects.stream()
                 .map(project -> {
                     DepartmentDTO.DepartmentListItem departmentDTO = null;
@@ -552,7 +553,7 @@ public class ProjectServiceImpl implements ProjectService {
                         );
                     }
 
-                    //Get parent project name and id if exists
+                    // Lấy ID và tên của dự án cha nếu có
                     Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
                     String parentName = project.getParent() != null ? project.getParent().getName() : null;
 
@@ -571,7 +572,7 @@ public class ProjectServiceImpl implements ProjectService {
                     );
                 }).collect(Collectors.toList());
 
-        // 7. Construct the final paginated response
+        // 7. Xây dựng đối tượng phản hồi đã phân trang cuối cùng
         ProjectDTO.ProjectListResponse listResponse = new ProjectDTO.ProjectListResponse(projectListItems);
 
         return new PaginatedResponse<>(
@@ -592,24 +593,24 @@ public class ProjectServiceImpl implements ProjectService {
             int page,
             int size
     ) {
-        // 1. Check if company exists
+        // 1. Kiểm tra xem công ty có tồn tại không
         if (!companyRepo.existsById(companyId)) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công ty với ID: " + companyId);
         }
 
-        // 2. Define sorting and pagination
+        // 2. Xác định sắp xếp và phân trang
         Sort primarySort = Sort.by(Sort.Direction.ASC, "isDeleted");
         Sort secondarySort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
         secondarySort = "asc".equalsIgnoreCase(sortDir) ? secondarySort.ascending() : secondarySort.descending();
         Sort finalSort = primarySort.and(secondarySort);
         Pageable pageable = PageRequest.of(page, size, finalSort);
 
-        // 3. Create specification for filtering by company and searchName
+        // 3. Tạo Specification để lọc theo công ty và tên tìm kiếm
         Specification<ProjectEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("companies").get("id"), companyId));
 
-            // Add searchName filter logic
+            // Thêm logic lọc theo tên tìm kiếm
             if (StringUtils.hasText(searchName)) {
                 String likePattern = "%" + searchName.toLowerCase() + "%";
                 Predicate namePredicate = cb.like(cb.lower(root.get("name")), likePattern);
@@ -621,11 +622,11 @@ public class ProjectServiceImpl implements ProjectService {
             return cb.and(predicates.toArray(new Predicate[0]));
         };
 
-        // 4. Fetch paginated data
+        // 4. Lấy dữ liệu đã phân trang
         Page<ProjectEntity> projectPage = projectRepo.findAll(spec, pageable);
         List<ProjectEntity> projects = projectPage.getContent();
 
-        // 5. Fetch project managers in a single query to avoid N+1
+        // 5. Lấy thông tin quản lý dự án trong một truy vấn duy nhất để tránh vấn đề N+1
         List<Integer> projectIds = projects.stream().map(ProjectEntity::getId).toList();
         Map<Integer, UserEntity> projectIdToManagerMap = projectPermissionRepo.findAll().stream()
                 .filter(p -> projectIds.contains(p.getProjects().getId())
@@ -633,7 +634,7 @@ public class ProjectServiceImpl implements ProjectService {
                         && !Boolean.TRUE.equals(p.getIsDeleted()))
                 .collect(Collectors.toMap(p -> p.getProjects().getId(), ProjectPermissionEntity::getUsers, (u1, u2) -> u1));
 
-        // 6. Map entities to DTOs
+        // 6. Ánh xạ từ thực thể sang DTO
         List<ProjectDTO.ProjectListItem> projectListItems = projects.stream()
                 .map(project -> {
                     DepartmentDTO.DepartmentListItem departmentDTO = null;
@@ -670,7 +671,7 @@ public class ProjectServiceImpl implements ProjectService {
                         );
                     }
 
-                    //Get parent project name and id if exists
+                    // Lấy ID và tên của dự án cha nếu có
                     Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
                     String parentName = project.getParent() != null ? project.getParent().getName() : null;
 
@@ -689,7 +690,7 @@ public class ProjectServiceImpl implements ProjectService {
                     );
                 }).collect(Collectors.toList());
 
-        // 7. Construct the final paginated response
+        // 7. Xây dựng đối tượng phản hồi đã phân trang cuối cùng
         ProjectDTO.ProjectListResponse listResponse = new ProjectDTO.ProjectListResponse(projectListItems);
 
         return new PaginatedResponse<>(
@@ -709,7 +710,7 @@ public class ProjectServiceImpl implements ProjectService {
             int page,
             int size
     ) {
-        // 1. Get current user's ID
+        // 1. Lấy ID của người dùng hiện tại
         String username = CommonUtils.getCurrentUserName();
         if (!StringUtils.hasText(username)) {
             throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
@@ -718,32 +719,32 @@ public class ProjectServiceImpl implements ProjectService {
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng: " + username));
         Integer currentUserId = currentUser.getId();
 
-        // 2. Get project IDs the user is a member of
+        // 2. Lấy danh sách ID các dự án mà người dùng là thành viên
         List<Integer> projectIds = projectPermissionRepo.findAll().stream()
                 .filter(p -> p.getUsers().getId().equals(currentUserId) && !Boolean.TRUE.equals(p.getIsDeleted()))
                 .map(p -> p.getProjects().getId())
                 .distinct()
                 .toList();
 
-        // If user is not in any project, return empty list
+        // Nếu người dùng không tham gia dự án nào, trả về danh sách rỗng
         if (projectIds.isEmpty()) {
             ProjectDTO.ProjectListResponse listResponse = new ProjectDTO.ProjectListResponse(new ArrayList<>());
             return new PaginatedResponse<>(List.of(listResponse), page, size, 0, 0);
         }
 
-        // 3. Define sorting and pagination
+        // 3. Xác định sắp xếp và phân trang
         Sort primarySort = Sort.by(Sort.Direction.ASC, "isDeleted");
         Sort secondarySort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
         secondarySort = "asc".equalsIgnoreCase(sortDir) ? secondarySort.ascending() : secondarySort.descending();
         Sort finalSort = primarySort.and(secondarySort);
         Pageable pageable = PageRequest.of(page, size, finalSort);
 
-        // 4. Create specification for filtering
+        // 4. Tạo Specification để lọc
         Specification<ProjectEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(root.get("id").in(projectIds));
 
-            // Add searchName filter logic
+            // Thêm logic lọc theo tên tìm kiếm
             if (StringUtils.hasText(searchName)) {
                 String likePattern = "%" + searchName.toLowerCase() + "%";
                 Predicate namePredicate = cb.like(cb.lower(root.get("name")), likePattern);
@@ -755,11 +756,11 @@ public class ProjectServiceImpl implements ProjectService {
             return cb.and(predicates.toArray(new Predicate[0]));
         };
 
-        // 5. Fetch paginated data
+        // 5. Lấy dữ liệu đã phân trang
         Page<ProjectEntity> projectPage = projectRepo.findAll(spec, pageable);
         List<ProjectEntity> projects = projectPage.getContent();
 
-        // 6. Fetch project managers in a single query to avoid N+1
+        // 6. Lấy thông tin quản lý dự án trong một truy vấn duy nhất để tránh vấn đề N+1
         List<Integer> pIdsForPM = projects.stream().map(ProjectEntity::getId).toList();
         Map<Integer, UserEntity> projectIdToManagerMap = projectPermissionRepo.findAll().stream()
                 .filter(p -> pIdsForPM.contains(p.getProjects().getId())
@@ -767,7 +768,7 @@ public class ProjectServiceImpl implements ProjectService {
                         && !Boolean.TRUE.equals(p.getIsDeleted()))
                 .collect(Collectors.toMap(p -> p.getProjects().getId(), ProjectPermissionEntity::getUsers, (u1, u2) -> u1));
 
-        // 7. Map entities to DTOs
+        // 7. Ánh xạ từ thực thể sang DTO
         List<ProjectDTO.ProjectListItem> projectListItems = projects.stream()
                 .map(project -> {
                     DepartmentDTO.DepartmentListItem departmentDTO = null;
@@ -804,7 +805,7 @@ public class ProjectServiceImpl implements ProjectService {
                         );
                     }
 
-                    //Get parent project name and id if exists
+                    // Lấy ID và tên của dự án cha nếu có
                     Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
                     String parentName = project.getParent() != null ? project.getParent().getName() : null;
 
@@ -823,7 +824,7 @@ public class ProjectServiceImpl implements ProjectService {
                     );
                 }).collect(Collectors.toList());
 
-        // 8. Construct the final paginated response
+        // 8. Xây dựng đối tượng phản hồi đã phân trang cuối cùng
         ProjectDTO.ProjectListResponse listResponse = new ProjectDTO.ProjectListResponse(projectListItems);
 
         return new PaginatedResponse<>(
@@ -835,7 +836,7 @@ public class ProjectServiceImpl implements ProjectService {
         );
     }
 
-    /*--------- Helper copy fields ----------*/
+    /*--------- Helper copy create fields ----------*/
     private void copyCreateFields(ProjectDTO.CreateProjectRequest src, ProjectEntity projectEntity) {
         projectEntity.setName(src.name());
         projectEntity.setDescription(src.description());
@@ -865,7 +866,7 @@ public class ProjectServiceImpl implements ProjectService {
             projectEntity.setCompanies(company);
         }
     }
-
+    /*--------- Helper copy update fields ----------*/
     private void copyUpdateFields(ProjectDTO.UpdateProjectRequest src, ProjectEntity projectEntity) {
         projectEntity.setCode(src.code());
         projectEntity.setName(src.name());
@@ -944,23 +945,23 @@ public class ProjectServiceImpl implements ProjectService {
     @Transactional
     @Override
     public void assignEmployeeToProject(Integer projectId, ProjectDTO.AssignEmployeeRequest req) {
-        // 1. Find the project, ensure it's not deleted
+        // 1. Tìm dự án, đảm bảo dự án chưa bị xóa
         ProjectEntity project = projectRepo.findByIdAndIsDeletedFalse(projectId);
         if (project == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + projectId);
         }
 
-        // 2. Find the user
+        // 2. Tìm người dùng
         UserEntity user = userRepo.findById(req.userId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID: " + req.userId()));
 
-        // 3. Check for existing permission. A dedicated repository method would be more efficient.
+        // 3. Kiểm tra quyền hiện có.
         var permissionOpt = projectPermissionRepo.findAll().stream()
                 .filter(p -> p.getProjects().getId().equals(projectId) && p.getUsers().getId().equals(req.userId()))
                 .findFirst();
 
         if (permissionOpt.isPresent()) {
-            // 4a. Update existing permission
+            // 4a. Cập nhật quyền hiện có
             ProjectPermissionEntity existingPermission = permissionOpt.get();
             existingPermission.setRole(req.role());
             existingPermission.setDescription(req.description());
@@ -969,7 +970,7 @@ public class ProjectServiceImpl implements ProjectService {
             existingPermission.setUpdatedBy(CommonUtils.getCurrentUserName());
             projectPermissionRepo.save(existingPermission);
         } else {
-            // 4b. Create new permission
+            // 4b. Tạo quyền mới
             ProjectPermissionEntity newPermission = new ProjectPermissionEntity();
             newPermission.setProjects(project);
             newPermission.setUsers(user);
@@ -991,18 +992,18 @@ public class ProjectServiceImpl implements ProjectService {
             int page,
             int size
     ) {
-        // 1. Check if project exists
+        // 1. Kiểm tra xem dự án có tồn tại không
         if (!projectRepo.existsById(projectId)) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án với ID: " + projectId);
         }
 
-        // 2. Define sorting and pagination
+        // 2. Xác định sắp xếp và phân trang
         String sortField = "userName".equals(sortBy) ? "users.username" : "role";
         Sort sort = Sort.by(sortField);
         sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        // 3. Create specification for dynamic filtering
+        // 3. Tạo Specification để lọc động
         Specification<ProjectPermissionEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("projects").get("id"), projectId));
@@ -1023,10 +1024,10 @@ public class ProjectServiceImpl implements ProjectService {
             return cb.and(predicates.toArray(new Predicate[0]));
         };
 
-        // 4. Fetch paginated data
+        // 4. Lấy dữ liệu đã phân trang
         Page<ProjectPermissionEntity> permissionPage = projectPermissionRepo.findAll(spec, pageable);
 
-        // 5. Map entities to DTOs
+        // 5. Ánh xạ từ thực thể sang DTO
         List<ProjectDTO.ProjectPermissionItem> permissionItems = permissionPage.getContent().stream()
                 .map(p -> new ProjectDTO.ProjectPermissionItem(
                         p.getId(),
@@ -1038,7 +1039,7 @@ public class ProjectServiceImpl implements ProjectService {
                 ))
                 .collect(Collectors.toList());
 
-        // 6. Construct the final paginated response
+        // 6. Xây dựng đối tượng phản hồi đã phân trang cuối cùng
         ProjectDTO.ProjectPermissionListResponse listResponse = new ProjectDTO.ProjectPermissionListResponse(permissionItems);
 
         return new PaginatedResponse<>(
@@ -1053,8 +1054,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Transactional
     @Override
     public void removeEmployeeFromProject(Integer projectId, Integer userId) {
-        // 1. Find the active permission for the given project and user.
-        // A dedicated repository method would be more efficient than streaming.
+        // 1. Tìm quyền đang hoạt động cho dự án và người dùng đã cho.
         ProjectPermissionEntity permission = projectPermissionRepo.findAll().stream()
                 .filter(p -> p.getProjects().getId().equals(projectId)
                         && p.getUsers().getId().equals(userId)
@@ -1063,13 +1063,13 @@ public class ProjectServiceImpl implements ProjectService {
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy nhân viên với ID " + userId + " trong dự án ID " + projectId));
 
-//        // 2. Prevent removal of the Project Manager.
+//        // 2. Ngăn chặn việc xóa Quản lý dự án.
 //        if ("Project Manager".equalsIgnoreCase(permission.getRole())) {
 //            throw new APIException(ErrorEnum.BAD_REQUEST,
 //                    "Không thể xoá Quản lý dự án. Vui lòng thay đổi Quản lý dự án trước.");
 //        }
 
-        // 3. Soft delete the permission.
+        // 3. Xóa mềm quyền.
         permission.setIsDeleted(true);
         permission.setUpdatedAt(java.time.Instant.now());
         permission.setUpdatedBy(CommonUtils.getCurrentUserName());
@@ -1117,8 +1117,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public void updateEmployeeRoleInProject(Integer projectId, Integer userId, String roleUpdate) {
-        // 1. Find the active permission for the given project and user.
-        // A dedicated repository method would be more efficient than streaming.
+        // 1. Tìm quyền đang hoạt động cho dự án và người dùng đã cho.
         ProjectPermissionEntity permission = projectPermissionRepo.findAll().stream()
                 .filter(p -> p.getProjects().getId().equals(projectId)
                         && p.getUsers().getId().equals(userId)
@@ -1126,7 +1125,7 @@ public class ProjectServiceImpl implements ProjectService {
                 .findFirst()
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy nhân viên với ID " + userId + " trong dự án ID " + projectId));
-        // 2. Update the role of employee
+        // 2. Cập nhật vai trò của nhân viên
         permission.setRole(roleUpdate);
         permission.setUpdatedAt(java.time.Instant.now());
         permission.setUpdatedBy(CommonUtils.getCurrentUserName());
