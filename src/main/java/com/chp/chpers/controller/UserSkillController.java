@@ -1,6 +1,7 @@
 package com.chp.chpers.controller;
 
 import com.chp.chpers.common.dto.APIResponse;
+import com.chp.chpers.config.security.authz.annotations.resources.ProfileManagementPermissions; // Import mới
 import com.chp.chpers.dto.UserSkillDTO;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.UserSkillService;
@@ -14,69 +15,59 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/users/{userId}/skills")
 @RequiredArgsConstructor
-@Tag(name = "Quản lý kỹ năng của nhân viên", description = "CRUD và danh sách phân trang UserSkill")
+@Tag(name = "Quản lý Kỹ năng của Nhân viên", description = "APIs CRUD và danh sách kỹ năng cho từng nhân viên")
 public class UserSkillController {
 
     private final UserSkillService userSkillService;
 
-    /*---------- 1. Thêm kỹ năng cho user ----------*/
     @PostMapping
-    @Operation(summary = "Thêm kỹ năng cho user")
+    @Operation(summary = "Thêm một kỹ năng cho nhân viên")
+    @ProfileManagementPermissions.CanCreateUserSkill
     public ResponseEntity<APIResponse<Integer>> addUserSkill(
             @PathVariable Integer userId,
             @Valid @RequestBody UserSkillDTO.CreateUSRequest req) {
 
-        Integer id = userSkillService.addUserSkill(userId, req);
-        APIResponse<Integer> resp = new APIResponse<>();
-        resp.setSuccess(true);
-        resp.setMessage("Thêm kỹ năng cho user thành công");
-        resp.setData(id);
-        return ResponseEntity.ok(resp);
+        Integer userSkillId = userSkillService.addUserSkill(userId, req);
+        return APIResponse.build(userSkillId);
     }
 
-    /*---------- 2. Cập nhật UserSkill ----------*/
-    @PutMapping("/{id}")
-    @Operation(summary = "Cập nhật UserSkill (isVerified, description)")
-    public ResponseEntity<APIResponse<String>> updateUserSkill(
-            @PathVariable Integer userId,
-            @PathVariable Integer id,
+    @PutMapping("/{userSkillId}")
+    @Operation(summary = "Cập nhật một kỹ năng của nhân viên (ví dụ: xác thực, mô tả)")
+    @ProfileManagementPermissions.CanUpdateUserSkill
+    public ResponseEntity<APIResponse<Void>> updateUserSkill(
+            @PathVariable Integer userId, // Giữ lại để URL được tường minh, dù có thể không dùng trực tiếp
+            @PathVariable("userSkillId") Integer id,
             @Valid @RequestBody UserSkillDTO.UpdateUSRequest req) {
 
         userSkillService.updateUserSkill(id, req);
-        APIResponse<String> resp = new APIResponse<>();
-        resp.setSuccess(true);
-        resp.setMessage("Cập nhật UserSkill thành công");
-        return ResponseEntity.ok(resp);
+        return APIResponse.build(null);
     }
 
-    /*---------- 3. Xóa (soft delete) UserSkill ----------*/
-    @DeleteMapping("/{id}")
-    @Operation(summary = "Xóa (soft delete) UserSkill")
-    public ResponseEntity<APIResponse<String>> removeUserSkill(
+    @DeleteMapping("/{userSkillId}")
+    @Operation(summary = "Xóa (soft delete) một kỹ năng khỏi nhân viên")
+    @ProfileManagementPermissions.CanDeleteUserSkill
+    public ResponseEntity<APIResponse<Void>> removeUserSkill(
             @PathVariable Integer userId,
-            @PathVariable Integer id) {
+            @PathVariable("userSkillId") Integer id) {
 
         userSkillService.removeUserSkill(id);
-        APIResponse<String> resp = new APIResponse<>();
-        resp.setSuccess(true);
-        resp.setMessage("Xóa UserSkill thành công");
-        return ResponseEntity.ok(resp);
+        return APIResponse.build(null);
     }
 
-    /*---------- 4. Chi tiết UserSkill ----------*/
-    @GetMapping("/{id}")
-    @Operation(summary = "Chi tiết UserSkill")
+    @GetMapping("/{userSkillId}")
+    @Operation(summary = "Lấy chi tiết một kỹ năng của nhân viên")
+    @ProfileManagementPermissions.CanReadUserSkill
     public ResponseEntity<APIResponse<UserSkillDTO.USDetail>> getUserSkillDetail(
             @PathVariable Integer userId,
-            @PathVariable Integer id) {
+            @PathVariable("userSkillId") Integer id) {
 
         UserSkillDTO.USDetail detail = userSkillService.getUserSkillDetail(id);
         return APIResponse.build(detail);
     }
 
-    /*---------- 5. Danh sách UserSkill của user (phân trang/sort/filter theo skillName) ----------*/
-    @GetMapping("/list")
-    @Operation(summary = "Danh sách UserSkill của user phân trang/sort/filter theo skillName")
+    @GetMapping
+    @Operation(summary = "Lấy danh sách kỹ năng của nhân viên (phân trang, sắp xếp, tìm kiếm)")
+    @ProfileManagementPermissions.CanReadUserSkill
     public ResponseEntity<APIResponse<PaginatedResponse<UserSkillDTO.USListItem>>> listUserSkills(
             @PathVariable Integer userId,
             @RequestParam(name = "search", required = false) String search,
@@ -85,8 +76,8 @@ public class UserSkillController {
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size
     ) {
-        PaginatedResponse<UserSkillDTO.USListItem> respPage =
+        PaginatedResponse<UserSkillDTO.USListItem> responsePage =
                 userSkillService.listUserSkillsByUser(userId, search, sortBy, sortDir, page, size);
-        return APIResponse.build(respPage);
+        return APIResponse.build(responsePage);
     }
 }
