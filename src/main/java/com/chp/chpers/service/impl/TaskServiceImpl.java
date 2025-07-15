@@ -702,10 +702,14 @@ public class TaskServiceImpl implements TaskService {
                     .getOrDefault(task.getId(), Collections.emptyList())
                     .stream()
                     .map(ut -> {
+
                         UserEntity user = ut.getUsers();
-                        UserInfoEntity userInfo = user.getUserInfo();
-                        String fullName = ((userInfo.getFirstName() != null ? userInfo.getFirstName() : "") + " " + (userInfo.getLastName() != null ? userInfo.getLastName() : "")).trim();
-                        String nameToUse = !fullName.isBlank() ? fullName : user.getUsername();
+                        if (user == null) {
+                            log.warn("UserTaskEntity có ID {} đang tham chiếu đến một user null. Bỏ qua.", ut.getId());
+                            return null;
+                        }
+                        String fullName = CommonUtil.generateFullName(user.getUserInfo());
+                        String nameToUse = (fullName != null && !fullName.isBlank()) ? fullName : "User này chưa điền thông tin cá nhân";
 
                         return TaskDTO.UserRelatedDTO.builder()
                                 .userId(user.getId())
