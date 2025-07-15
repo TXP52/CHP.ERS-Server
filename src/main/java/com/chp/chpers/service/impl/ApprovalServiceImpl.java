@@ -14,6 +14,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -25,6 +27,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import jakarta.persistence.criteria.Predicate;
+
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -276,26 +280,62 @@ public class ApprovalServiceImpl implements ApprovalService {
     }
 
     @Override
-    public PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getAllRequests(Map<String, String> filters, Pageable pageable) {
+    public PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> searchAllRequests(ApprovalDTO.ApprovalFilterRequest filter) {
+        // 1. Tạo đối tượng Pageable từ DTO, có giá trị mặc định an toàn
+        Sort sort = Sort.by(Sort.Direction.fromString(filter.getSortDir()), filter.getSortBy());
+        Pageable pageable = PageRequest.of(filter.getPage(), filter.getSize(), sort);
+
+        // 2. Xây dựng Specification động từ các tiêu chí lọc
         Specification<ApprovalRequestEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
-            filters.forEach((key, value) -> {
-                if (value == null || value.trim().isEmpty()) return;
-                switch (key) {
-                    case "status":
-                        predicates.add(cb.equal(root.get("status"), Integer.parseInt(value)));
-                        break;
-                    case "requestType":
-                        predicates.add(cb.like(cb.lower(root.get("requestType")), "%" + value.toLowerCase() + "%"));
-                        break;
-                    case "requesterId":
-                        predicates.add(cb.equal(root.get("requesterId"), Integer.parseInt(value)));
-                        break;
-                }
-            });
+
+            // Lọc theo trạng thái
+            if (filter.status() != null) {
+                predicates.add(cb.equal(root.get("status"), filter.status()));
+            }
+
+            // Lọc theo loại yêu cầu
+            if (filter.requestType() != null && !filter.requestType().isBlank()) {
+                predicates.add(cb.equal(root.get("requestType"), filter.requestType()));
+            }
+
+            // Lọc theo người tạo yêu cầu
+            if (filter.requesterId() != null) {
+                predicates.add(cb.equal(root.get("requesterId"), filter.requesterId()));
+            }
+
+            // Lọc theo người được gán duyệt trực tiếp
+            if (filter.assigneeId() != null) {
+                predicates.add(cb.equal(root.get("assigneeId"), filter.assigneeId()));
+            }
+
+            // Lọc theo vai trò được gán duyệt (cần JOIN)
+            if (filter.assigneeRoleId() != null) {
+                Join<ApprovalRequestEntity, RoleEntity> roleJoin = root.join("assigneeRoles", JoinType.INNER);
+                predicates.add(cb.equal(roleJoin.get("id"), filter.assigneeRoleId()));
+                query.distinct(true); // Cần distinct khi join với collection
+            }
+
+            // Tìm kiếm trong mô tả
+            if (filter.description() != null && !filter.description().isBlank()) {
+                predicates.add(cb.like(cb.lower(root.get("description")), "%" + filter.description().toLowerCase() + "%"));
+            }
+
+            // Lọc theo ngày tạo
+            if (filter.createdAtFrom() != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), filter.createdAtFrom().atStartOfDay()));
+            }
+            if (filter.createdAtTo() != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), filter.createdAtTo().atTime(LocalTime.MAX)));
+            }
+
             return cb.and(predicates.toArray(new Predicate[0]));
         };
+
+        // 3. Thực thi truy vấn
         Page<ApprovalRequestEntity> page = approvalRepo.findAll(spec, pageable);
+
+        // 4. Chuyển đổi kết quả sang DTO và trả về
         return new PaginatedResponse<>(
                 page.getContent().stream().map(this::toListItemDto).collect(Collectors.toList()),
                 page.getNumber(),
@@ -304,4 +344,5 @@ public class ApprovalServiceImpl implements ApprovalService {
                 page.getTotalPages()
         );
     }
+
 }

@@ -84,13 +84,12 @@ public class ApprovalController {
         return APIResponse.build("Yêu cầu đã được hủy thành công.");
     }
 
-    @GetMapping("/all")
-    @Operation(summary = "Lấy tất cả yêu cầu trong hệ thống (dành cho admin)")
-    public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalRequestListItem>>> getAllRequests(
-            @RequestParam Map<String, String> filters,
-            Pageable pageable) {
+    @PostMapping("/search")
+    @Operation(summary = "Lọc, tìm kiếm và phân trang danh sách yêu cầu (cho admin)")
+    public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalRequestListItem>>> searchAllRequests(
+            @RequestBody @Valid ApprovalDTO.ApprovalFilterRequest filter) {
         PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> response =
-                approvalService.getAllRequests(filters, pageable);
+                approvalService.searchAllRequests(filter);
         return APIResponse.build(response);
     }
 }
