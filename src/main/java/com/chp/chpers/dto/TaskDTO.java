@@ -2,6 +2,7 @@ package com.chp.chpers.dto;
 
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
@@ -194,8 +195,8 @@ public class TaskDTO {
             @NotNull(message = "Task ID không được để trống")
             Integer taskId,
 
-            @NotNull(message = "User ID không được để trống")
-            Integer userId,
+            @NotEmpty(message = "User ID không được để trống")
+            List<@NotNull Integer> userIds,
 
             @NotNull(message = "Role không được để trống (0: Approver, 1: Assignee, 2: Assigner, 3: Observer)")
             Integer role

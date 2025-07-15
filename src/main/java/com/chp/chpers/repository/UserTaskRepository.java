@@ -64,4 +64,7 @@ public interface UserTaskRepository extends JpaRepository<UserTaskEntity, Intege
     List<Object[]> countTasksPerUserInProject(@Param("projectId") Integer projectId, @Param("userIds") List<Integer> userIds);
 
     boolean existsByTasks_IdAndUsers_IdAndRole(Integer taskId, Integer userId,Integer roleId);
+
+    @Modifying
+    long deleteByTasks_IdAndUsers_IdInAndRole(Integer taskId, List<Integer> userIds, Integer role);
 }

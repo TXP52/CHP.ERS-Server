@@ -402,24 +402,33 @@ public class TaskServiceImpl implements TaskService {
         TaskEntity task = taskRepository.findById(request.taskId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + request.taskId()));
 
-        UserEntity user = userRepository.findById(request.userId())
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng: " + request.userId()));
+        List<UserEntity> users = userRepository.findAllById(request.userIds());
+        if (users.size() != request.userIds().size()) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Một hoặc nhiều người dùng không tồn tại.");
+        }
 
         // Chụp snapshot trạng thái phân công CŨ
         List<UserTaskEntity> oldUserTasks = userTaskRepository.findByTasks_Id(task.getId());
         ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
 
-        // Kiểm tra xem đã có cùng user và role chưa
-        boolean roleExists = userTaskRepository.existsByTasks_IdAndUsers_IdAndRole(task.getId(), request.userId(), request.role());
+        // Lấy danh sách user đã được gán vai trò này để tránh thêm trùng lặp
+        Set<Integer> usersWithRole = oldUserTasks.stream()
+                .filter(ut -> ut.getRole().equals(request.role()))
+                .map(ut -> ut.getUsers().getId())
+                .collect(Collectors.toSet());
 
-        if(roleExists){
-            throw new APIException(ErrorEnum.USER_ALREADY_ASSIGNED_ROLE, "Người dùng đã được phân công với vai trò này.");
+        List<UserTaskEntity> newAssignments = new ArrayList<>();
+        for (UserEntity user : users) {
+            if (!usersWithRole.contains(user.getId())) {
+                newAssignments.add(new UserTaskEntity(null, user, task, request.role()));
+            }
         }
-        userTaskRepository.save(new UserTaskEntity(null, user, task, request.role()));
-
-        userTaskRepository.flush(); // Đảm bảo thay đổi được ghi vào DB
-        // Chụp snapshot trạng thái phân công MỚI và ghi log nếu có thay đổi
-        logUserAssignmentChange(task, oldAssignmentsSnap);
+        if (!newAssignments.isEmpty()) {
+            userTaskRepository.saveAll(newAssignments);
+            userTaskRepository.flush(); // Đảm bảo thay đổi được ghi vào DB
+            // Chụp snapshot trạng thái phân công MỚI và ghi log nếu có thay đổi
+            logUserAssignmentChange(task, oldAssignmentsSnap);
+        }
     }
 
     // Ghi log xóa phân công người dùng
@@ -432,15 +441,14 @@ public class TaskServiceImpl implements TaskService {
         // Chụp snapshot trạng thái phân công CŨ
         List<UserTaskEntity> oldUserTasks = userTaskRepository.findByTasks_Id(task.getId());
         ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
-        long deletedCount = userTaskRepository.deleteByTasks_IdAndUsers_IdAndRole(request.taskId(), request.userId(), request.role());
-        if (deletedCount == 0) {
-            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Người dùng với vai trò đã cho không được gán cho công việc này.");
+        long deletedCount = userTaskRepository.deleteByTasks_IdAndUsers_IdInAndRole(request.taskId(), request.userIds(), request.role());
+        if (deletedCount > 0) {
+            userTaskRepository.flush();
+            // Chụp snapshot trạng thái phân công MỚI và ghi log nếu có thay đổi
+            logUserAssignmentChange(task, oldAssignmentsSnap);
+        } else {
+            log.warn("Không tìm thấy user nào với vai trò là {} để loại bỏ khỏi task {}", request.role(), request.taskId());
         }
-
-        userTaskRepository.flush();
-
-        // Chụp snapshot trạng thái phân công MỚI và ghi log nếu có thay đổi
-        logUserAssignmentChange(task, oldAssignmentsSnap);
     }
 
     // Phục hồi task đã xóa

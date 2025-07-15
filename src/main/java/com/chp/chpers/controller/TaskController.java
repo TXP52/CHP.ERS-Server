@@ -106,6 +106,7 @@ public class TaskController {
     /*----------  Gán người dùng vào công việc với một vai trò cụ thể ----------*/
     @PostMapping("/assignUserTask")
     @Operation(summary = "Gán một người dùng vào công việc với một vai trò cụ thể")
+    @PreAuthorize("@perm.checkTaskUpdatePermission(#taskId)")
     public ResponseEntity<APIResponse<Void>> assignUserToTask(
             @Valid @RequestBody TaskDTO.AssignUserToTaskRequest request) {
         taskService.assignUserToTask(request);
@@ -118,6 +119,7 @@ public class TaskController {
     /*----------  Gỡ một người dùng khỏi công việc ----------*/
     @DeleteMapping("/removeUserTask")
     @Operation(summary = "Gỡ một người dùng khỏi công việc")
+    @PreAuthorize("@perm.checkTaskUpdatePermission(#taskId)")
     public ResponseEntity<APIResponse<Void>> removeUserFromTask(
             @Valid @RequestBody TaskDTO.AssignUserToTaskRequest request) {
         taskService.removeUserFromTask(request);
