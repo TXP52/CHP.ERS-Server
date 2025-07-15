@@ -7,11 +7,13 @@ import java.util.Map; // Thêm import
 
 public interface ApprovalService {
 
-    /**
-     * Lấy danh sách các yêu cầu đang chờ xử lý mà người dùng hiện tại có quyền xem.
-     */
-    PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getPendingRequestsForCurrentUser(Pageable pageable);
+    PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getPendingRequestsForCurrentUser(
+            ApprovalDTO.MyPendingApprovalsFilter filter
+    );
 
+    PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getRequestsByRequester(
+            ApprovalDTO.MySubmittedApprovalsFilter filter
+    );
     /**
      * Lấy thông tin chi tiết của một yêu cầu phê duyệt.
      */
@@ -31,17 +33,6 @@ public interface ApprovalService {
      * Từ chối một yêu cầu.
      */
     void rejectRequest(Long requestId, ApprovalDTO.RejectionRequest rejectionDto);
-
-    // --- CÁC API MỚI ---
-
-    /**
-     * Lấy danh sách các yêu cầu do một người dùng cụ thể đã gửi, có thể lọc theo trạng thái.
-     * @param requesterId ID của người gửi yêu cầu.
-     * @param status Trạng thái cần lọc (có thể null để lấy tất cả).
-     * @param pageable Thông tin phân trang.
-     * @return Một trang các yêu cầu.
-     */
-    PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getRequestsByRequester(Integer requesterId, Integer status, Pageable pageable);
 
     /**
      * Người gửi hủy một yêu cầu đang chờ xử lý của chính họ.
