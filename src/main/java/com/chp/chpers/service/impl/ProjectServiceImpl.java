@@ -1115,6 +1115,24 @@ public class ProjectServiceImpl implements ProjectService {
         );
     }
 
+    @Override
+    public void updateEmployeeRoleInProject(Integer projectId, Integer userId, String roleUpdate) {
+        // 1. Find the active permission for the given project and user.
+        // A dedicated repository method would be more efficient than streaming.
+        ProjectPermissionEntity permission = projectPermissionRepo.findAll().stream()
+                .filter(p -> p.getProjects().getId().equals(projectId)
+                        && p.getUsers().getId().equals(userId)
+                        && !Boolean.TRUE.equals(p.getIsDeleted()))
+                .findFirst()
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy nhân viên với ID " + userId + " trong dự án ID " + projectId));
+        // 2. Update the role of employee
+        permission.setRole(roleUpdate);
+        permission.setUpdatedAt(java.time.Instant.now());
+        permission.setUpdatedBy(CommonUtils.getCurrentUserName());
+        projectPermissionRepo.save(permission);
+    }
+
     // ========== Private helper methods for project overview ==========
     private ProjectDTO.TaskStatusSummaryDTO getTaskStatusSummary(Integer projectId) {
         // Query 1: Lấy số lượng theo từng status

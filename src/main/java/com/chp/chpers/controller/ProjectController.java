@@ -204,4 +204,19 @@ public class ProjectController {
         ProjectDTO.ProjectOverviewDTO overview = projectService.getProjectOverview(projectId);
         return APIResponse.build(overview);
     }
+
+    /*---------- 15. Cập nhật role trong dự án ----------*/
+    @PutMapping("/{projectId}/roleUpdate/{userId}")
+    @Operation(summary = "Cập nhật vai trò của nhân viên trong dự án")
+    public ResponseEntity<APIResponse<Void>> updateEmployeeRoleInProject(
+            @PathVariable Integer projectId,
+            @PathVariable Integer userId,
+            @RequestParam String roleUpdate) {
+
+        projectService.updateEmployeeRoleInProject(projectId, userId, roleUpdate);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Cập nhật vai trò của nhân viên trong dự án thành công");
+        return ResponseEntity.ok(resp);
+    }
 }
