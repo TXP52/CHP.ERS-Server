@@ -313,6 +313,13 @@ public class TaskServiceImpl implements TaskService {
         addUserTasks(request.assigneeId(), savedTask, UserTaskEnum.ASSIGNEE);
         addUserTasks(request.approverId(), savedTask, UserTaskEnum.APPROVER);
         addUserTasks(request.observerIds(), savedTask, UserTaskEnum.OBSERVER);
+
+        ObjectNode initialHistoryEntry = createHistoryEntry(savedTask, "Tạo mới công việc", null);
+
+        ArrayNode history = CommonUtils.MAPPER.createArrayNode();
+        history.add(initialHistoryEntry);
+        savedTask.setHistory(history);
+
         taskRepository.save(savedTask);
         return getTaskDetail(savedTask.getId());
     }
@@ -870,5 +877,84 @@ public class TaskServiceImpl implements TaskService {
             currentTask = currentTask.getParent();
         }
         return new ArrayList<>(breadcrumbs);
+    }
+
+    /**
+     * Tạo một bản ghi lịch sử (History Entry) hoàn chỉnh.
+     * @param task Công việc đang được thay đổi.
+     * @param action Mô tả hành động (ví dụ: "Tạo mới công việc").
+     * @param deltaNode Một ArrayNode chứa các thay đổi chi tiết (delta). Có thể là null.
+     * @return Một ObjectNode đại diện cho một bản ghi lịch sử.
+     */
+    private ObjectNode createHistoryEntry(TaskEntity task, String action, ArrayNode deltaNode) {
+        UserEntity currentUser = null;
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+        if (currentUserId != null) {
+            currentUser = userRepository.findById(currentUserId).orElse(null);
+        }
+
+        String avatarUrl = (currentUser != null) ? currentUser.getAvatarUrl() : null;
+        String changedBy = (currentUser != null) ? currentUser.getUsername() : "NOT_FOUND";
+
+        ObjectNode historyEntry = CommonUtils.MAPPER.createObjectNode();
+
+        historyEntry.put("taskId", task.getId());
+        historyEntry.put("taskKey", task.getProjects().getCode() + "-" + task.getTaskKey());
+        historyEntry.put("avatarChanger", avatarUrl);
+        historyEntry.put("version", task.getVersion());
+        historyEntry.put("action", action);
+        historyEntry.put("changedBy", changedBy);
+        historyEntry.put("changedAt", LocalDateTime.now().toString());
+
+        // Thêm snapshot và delta
+        historyEntry.set("snapshot", buildTaskSnapshot(task));
+        historyEntry.set("delta", deltaNode != null ? deltaNode : CommonUtils.MAPPER.createArrayNode());
+
+        return historyEntry;
+    }
+
+    // Building a snapshot to save the current information of the task
+    private ObjectNode buildTaskSnapshot(TaskEntity task) {
+        ObjectNode snapshot = CommonUtils.MAPPER.createObjectNode();
+        if (task == null) return snapshot;
+
+        snapshot.put("id", task.getId());
+        snapshot.put("parentId", task.getParent() != null ? task.getParent().getId() : null);
+        snapshot.put("projectId", task.getProjects() != null ? task.getProjects().getId() : null);
+        snapshot.put("heading", task.getHeading());
+        snapshot.put("title", task.getTitle());
+        snapshot.put("content", task.getContent());
+        snapshot.put("status", task.getStatus());
+        snapshot.put("note", task.getNote());
+        if (task.getStartDate() != null) snapshot.put("startDate", task.getStartDate().toString());
+        if (task.getDeadline() != null) snapshot.put("deadline", task.getDeadline().toString());
+        snapshot.put("requestStatus", task.getRequestStatus());
+        snapshot.put("description", task.getDescription());
+        snapshot.put("isDeleted", task.getIsDeleted());
+        snapshot.put("position", task.getPosition());
+        snapshot.put("taskKey", task.getTaskKey());
+
+        // Lấy thông tin phân công người dùng chi tiết
+        List<UserTaskEntity> userTasks = userTaskRepository.findByTasks_Id(task.getId());
+
+        // Lấy ID cho từng vai trò
+        userTasks.stream()
+                .filter(ut -> ut.getRole().equals(UserTaskEnum.ASSIGNER.getCode()))
+                .findFirst().ifPresent(ut -> snapshot.put("assignerId", ut.getUsers().getId()));
+
+        userTasks.stream()
+                .filter(ut -> ut.getRole().equals(UserTaskEnum.ASSIGNEE.getCode()))
+                .findFirst().ifPresent(ut -> snapshot.put("assigneeId", ut.getUsers().getId()));
+
+        userTasks.stream()
+                .filter(ut -> ut.getRole().equals(UserTaskEnum.APPROVER.getCode()))
+                .findFirst().ifPresent(ut -> snapshot.put("approverId", ut.getUsers().getId()));
+
+        ArrayNode observerIds = snapshot.putArray("observerIds");
+        userTasks.stream()
+                .filter(ut -> ut.getRole().equals(UserTaskEnum.OBSERVER.getCode()))
+                .forEach(ut -> observerIds.add(ut.getUsers().getId()));
+
+        return snapshot;
     }
 }
