@@ -12,7 +12,7 @@ public class ApprovalRequestCreatedEvent extends ApplicationEvent {
 
     private final Long requestId;
 
-    public ApprovalRequestCreatedEvent(Object source, Long requestId) { // <<< THAY ĐỔI: Constructor
+    public ApprovalRequestCreatedEvent(Object source, Long requestId) {
         super(source);
         this.requestId = requestId;
     }

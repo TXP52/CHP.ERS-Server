@@ -28,20 +28,22 @@ public class ApprovalController {
     private final ApprovalService approvalService;
 
     @GetMapping("/pending")
-    @Operation(summary = "Lấy danh sách các yêu cầu đang chờ tôi duyệt")
+    @Operation(summary = "Lấy danh sách các yêu cầu đang chờ tôi duyệt (có lọc và sắp xếp)")
     public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalRequestListItem>>> getMyPendingRequests(
-            Pageable pageable) {
-        PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> response = approvalService.getPendingRequestsForCurrentUser(pageable);
+            @Valid ApprovalDTO.MyPendingApprovalsFilter filter) {
+
+        PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> response =
+                approvalService.getPendingRequestsForCurrentUser(filter);
         return APIResponse.build(response);
     }
 
     @GetMapping("/my-requests")
-    @Operation(summary = "Lấy danh sách các yêu cầu do tôi đã gửi")
+    @Operation(summary = "Lấy danh sách các yêu cầu do tôi đã gửi (có lọc và sắp xếp)")
     public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalRequestListItem>>> getMySubmittedRequests(
-            @RequestParam(required = false) Integer status,
-            Pageable pageable) {
+            @Valid ApprovalDTO.MySubmittedApprovalsFilter filter) {
+
         PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> response =
-                approvalService.getRequestsByRequester(CommonUtils.getCurrentUserId(), status, pageable);
+                approvalService.getRequestsByRequester(filter);
         return APIResponse.build(response);
     }
 
@@ -84,13 +86,12 @@ public class ApprovalController {
         return APIResponse.build("Yêu cầu đã được hủy thành công.");
     }
 
-    @GetMapping("/all")
-    @Operation(summary = "Lấy tất cả yêu cầu trong hệ thống (dành cho admin)")
-    public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalRequestListItem>>> getAllRequests(
-            @RequestParam Map<String, String> filters,
-            Pageable pageable) {
+    @PostMapping("/search")
+    @Operation(summary = "Lọc, tìm kiếm và phân trang danh sách yêu cầu (cho admin)")
+    public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalRequestListItem>>> searchAllRequests(
+            @RequestBody @Valid ApprovalDTO.ApprovalFilterRequest filter) {
         PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> response =
-                approvalService.getAllRequests(filters, pageable);
+                approvalService.searchAllRequests(filter);
         return APIResponse.build(response);
     }
 }

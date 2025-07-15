@@ -49,7 +49,10 @@ public enum ErrorEnum {
     // ✅ Permission/Role errors
     PERMISSION_EXIST(400, "permission_exist", "Quyền đã tồn tại"),
     ROLE_EXIST(400, "role_exist", "Vai trò đã tồn tại"),
-    DUPLICATE_ENTRY(400, "duplicate_entry", "Bản ghi trùng lặp");
+    DUPLICATE_ENTRY(400, "duplicate_entry", "Bản ghi trùng lặp"),
+
+    // ✅ Task-specific errors
+    USER_ALREADY_ASSIGNED_ROLE(400, "user_already_assigned_role", "Người dùng đã được phân công với vai trò này");
 
     private final Integer httpStatus;
     private final String code;

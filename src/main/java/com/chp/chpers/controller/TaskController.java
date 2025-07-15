@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -65,7 +66,7 @@ public class TaskController {
     }
 
     /*----------  Lấy danh sách công việc theo user ----------*/
-    @Operation(summary = "Lấy danh sách công việc theo user (có tìm kiếm, phân trang, sắp xếp)")
+    @Operation(summary = "Lấy danh sách công việc theo user (có tìm kiếm theo title, tên dự án, phân trang, sắp xếp)")
     @GetMapping("/userTasks")
     public ResponseEntity<APIResponse<PaginatedResponse<TaskDTO.TaskListByUserDTO>>> listTasksByUser(
             @Valid TaskDTO.TaskListByUserSearchRequest request
@@ -105,6 +106,7 @@ public class TaskController {
     /*----------  Gán người dùng vào công việc với một vai trò cụ thể ----------*/
     @PostMapping("/assignUserTask")
     @Operation(summary = "Gán một người dùng vào công việc với một vai trò cụ thể")
+    @PreAuthorize("@perm.checkTaskUpdatePermission(#taskId)")
     public ResponseEntity<APIResponse<Void>> assignUserToTask(
             @Valid @RequestBody TaskDTO.AssignUserToTaskRequest request) {
         taskService.assignUserToTask(request);
@@ -117,10 +119,10 @@ public class TaskController {
     /*----------  Gỡ một người dùng khỏi công việc ----------*/
     @DeleteMapping("/removeUserTask")
     @Operation(summary = "Gỡ một người dùng khỏi công việc")
+    @PreAuthorize("@perm.checkTaskUpdatePermission(#taskId)")
     public ResponseEntity<APIResponse<Void>> removeUserFromTask(
-            @PathVariable Integer taskId,
-            @PathVariable Integer userId) {
-        taskService.removeUserFromTask(taskId, userId);
+            @Valid @RequestBody TaskDTO.AssignUserToTaskRequest request) {
+        taskService.removeUserFromTask(request);
         APIResponse<Void> resp = new APIResponse<>();
         resp.setSuccess(true);
         resp.setMessage("Gỡ người dùng khỏi công việc thành công.");
@@ -179,6 +181,7 @@ public class TaskController {
     /*----------  Cập nhật 1 phần thông tin của một công việc ----------*/
     @PatchMapping("/{taskId}/part-information")
     @Operation(summary = "Cập nhật một phần thông tin của một công việc")
+    @PreAuthorize("@perm.checkTaskUpdatePermission(#taskId)")
     public ResponseEntity<APIResponse<Void>> updateTaskPartInformation(
             @PathVariable Integer taskId,
             @Valid @RequestBody TaskDTO.UpdateTaskPartInformationRequest request) {
@@ -190,7 +193,7 @@ public class TaskController {
     }
 
     /*----------  Lọc danh sách công việc theo nhiều tiêu chí ----------*/
-    @PostMapping("/filter")
+    @PostMapping("/filterTask")
     @Operation(summary = "Lọc danh sách công việc theo nhiều tiêu chí")
     public ResponseEntity<APIResponse<PaginatedResponse<TaskDTO.TaskListByProjectDTO>>> filterTasks(
             @RequestBody TaskDTO.TaskFilterRequest filterRequest) {

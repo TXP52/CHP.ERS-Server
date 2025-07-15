@@ -1,6 +1,7 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.constant.TaskEnum;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
@@ -34,6 +35,7 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -48,7 +50,8 @@ public class ProjectServiceImpl implements ProjectService {
     private final DepartmentRepository departmentRepo;
     private final CompanyRepository companyRepo;
     private final ObjectMapper objectMapper;
-
+    private final UserTaskRepository userTaskRepo;
+    private final TaskRepository taskRepo;
 
     @Transactional
     @Override
@@ -1084,5 +1087,91 @@ public class ProjectServiceImpl implements ProjectService {
                 projectId,
                 permission.getRole()
         );
+    }
+
+    // ========== Project Overview ==========
+    @Override
+    @Transactional
+    public ProjectDTO.ProjectOverviewDTO getProjectOverview(Integer projectId) {
+        // 1. Kiểm tra dự án tồn tại
+        ProjectEntity project = projectRepo.findByIdAndIsDeletedFalse(projectId);
+        if (project == null) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + projectId);
+        }
+
+        // 2. Lấy thống kê trạng thái task
+        ProjectDTO.TaskStatusSummaryDTO taskSummary = getTaskStatusSummary(projectId);
+
+        // 3. Lấy thống kê đóng góp của thành viên
+        List<ProjectDTO.UserContributionDTO> userContributions = getUserContributions(projectId);
+
+        // 4. Tổng hợp và trả về DTO cuối cùng
+        return new ProjectDTO.ProjectOverviewDTO(
+                project.getId(),
+                project.getName(),
+                project.getCode(),
+                taskSummary,
+                userContributions
+        );
+    }
+
+    // ========== Private helper methods for project overview ==========
+    private ProjectDTO.TaskStatusSummaryDTO getTaskStatusSummary(Integer projectId) {
+        // Query 1: Lấy số lượng theo từng status
+        List<Object[]> statusCountsRaw = taskRepo.countTasksByStatusForProject(projectId);
+        Map<Integer, Long> statusCounts = statusCountsRaw.stream()
+                .collect(Collectors.toMap(
+                        row -> (Integer) row[0],
+                        row -> (Long) row[1]
+                ));
+
+        // Query 2: Lấy số lượng task quá hạn
+        long overdueTasks = taskRepo.countOverdueTasks(
+                projectId,
+                TaskEnum.Status.COMPLETED.getCode(),
+                LocalDate.now()
+        );
+
+        // Map kết quả vào DTO
+        long assigned = statusCounts.getOrDefault(TaskEnum.Status.ASSIGNED.getCode(), 0L);
+        long inProgress = statusCounts.getOrDefault(TaskEnum.Status.IN_PROGRESS.getCode(), 0L);
+        long completed = statusCounts.getOrDefault(TaskEnum.Status.COMPLETED.getCode(), 0L);
+        long onHold = statusCounts.getOrDefault(TaskEnum.Status.ON_HOLD.getCode(), 0L);
+        long behindSchedule = statusCounts.getOrDefault(TaskEnum.Status.BEHIND_SCHEDULE.getCode(), 0L);
+        long total = assigned + inProgress + completed + onHold + behindSchedule;
+
+        return new ProjectDTO.TaskStatusSummaryDTO(
+                total, assigned, inProgress, completed, onHold, behindSchedule, overdueTasks
+        );
+    }
+
+    private List<ProjectDTO.UserContributionDTO> getUserContributions(Integer projectId) {
+        // Query 1: Lấy danh sách thành viên của dự án
+        List<ProjectPermissionEntity> members = projectPermissionRepo.findAllMembersByProjectId(projectId);
+        if (members.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<Integer> memberIds = members.stream().map(p -> p.getUsers().getId()).collect(Collectors.toList());
+
+        // Query 2: Lấy số lượng task mỗi người dùng phụ trách
+        List<Object[]> userTaskCountsRaw = userTaskRepo.countTasksPerUserInProject(projectId, memberIds);
+        Map<Integer, Long> userTaskCounts = userTaskCountsRaw.stream()
+                .collect(Collectors.toMap(
+                        row -> (Integer) row[0],
+                        row -> (Long) row[1]
+                ));
+
+        // Map kết quả vào DTO
+        return members.stream().map(permission -> {
+            UserEntity user = permission.getUsers();
+            return new ProjectDTO.UserContributionDTO(
+                    user.getId(),
+                    user.getUsername(),
+                    CommonUtil.generateFullName(user.getUserInfo()),
+                    user.getAvatarUrl(),
+                    userTaskCounts.getOrDefault(user.getId(), 0L)
+            );
+        }).collect(Collectors.toList());
     }
 }

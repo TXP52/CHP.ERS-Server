@@ -183,6 +183,7 @@ public class ProjectController {
         return ResponseEntity.ok(resp);
     }
 
+    /*---------- 13. Lấy vai trò của người dùng trong dự án ----------*/
     @GetMapping("/{projectId}/my-role")
     @Operation(summary = "Lấy vai trò của người dùng qua token và quyền trong một dự án cụ thể")
     public ResponseEntity<APIResponse<ProjectDTO.ProjectRoleDTO>> getMyRoleInProject(@PathVariable Integer projectId) {
@@ -193,5 +194,14 @@ public class ProjectController {
         }
         ProjectDTO.ProjectRoleDTO roleDto = projectService.getUserRoleInProject(projectId, currentUserId);
         return APIResponse.build(roleDto);
+    }
+
+    /*---------- 14. Lấy tổng quan dự án ----------*/
+    @GetMapping("/{projectId}/projectOverview")
+    @Operation(summary = "Lấy dữ liệu tổng quan của một dự án")
+    public ResponseEntity<APIResponse<ProjectDTO.ProjectOverviewDTO>> getProjectOverview(
+            @PathVariable Integer projectId) {
+        ProjectDTO.ProjectOverviewDTO overview = projectService.getProjectOverview(projectId);
+        return APIResponse.build(overview);
     }
 }

@@ -2,6 +2,7 @@ package com.chp.chpers.dto;
 
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
@@ -94,6 +95,7 @@ public class TaskDTO {
     @Builder
     public static class TaskBreadcrumbItem {
         private Integer id;
+        private String key;
         private String title;
     }
 
@@ -107,15 +109,11 @@ public class TaskDTO {
         private String title;
         private String key;
         private String status;
-        private String note;
         private Integer heading;
         private LocalDate deadline;
         private String requestStatus;
         private LocalDateTime createdAt;
         private String createdBy;
-        private LocalDateTime updatedAt;
-        private String updatedBy;
-        private Integer version;
         private String projectName;
         private List<UserRelatedDTO> relatedUsers;
     }
@@ -142,25 +140,23 @@ public class TaskDTO {
     @AllArgsConstructor
     @Builder
     public static class TaskListByUserSearchRequest {
-        @NotNull(message = "ID người dùng không được để trống")
-        private Integer userId;
-
+        @Builder.Default
+        private Integer taskRole = 1;
         private String keyword;
-        private Integer status;
-        private Integer requestStatus;
 
         @Builder.Default
         private int page = 0;
         @Builder.Default
         private int size = 20;
         @Builder.Default
-        private String sortBy = "t.heading";
+        private String sortBy = "deadline";
         @Builder.Default
         private String sortDirection = "ASC";
     }
 
     // =========== Create Task Request ===========
     public record CreateTaskRequest(
+            LocalDate startDate,
             Integer parentId,
             Integer projectId,
             String title,
@@ -169,9 +165,9 @@ public class TaskDTO {
             String note,
             @FutureOrPresent(message = "Hạn hoàn thành phải là ngày hiện tại hoặc tương lai")
             LocalDate deadline,
-            Integer assigneeId,
-            Integer assignerId,
-            Integer approverId,
+            List<Integer> assigneeId,
+            List<Integer> assignerId,
+            List<Integer> approverId,
             List<Integer> observerIds,
             String description
     ) {}
@@ -187,9 +183,9 @@ public class TaskDTO {
             LocalDate startDate,
             @FutureOrPresent(message = "Hạn hoàn thành phải là ngày hiện tại hoặc tương lai")
             LocalDate deadline,
-            Integer assigneeId,
-            Integer assignerId,
-            Integer approverId,
+            List<Integer> assigneeIds,
+            List<Integer> assignerIds,
+            List<Integer> approverIds,
             List<Integer> observerIds,
             String description
     ) {}
@@ -199,8 +195,8 @@ public class TaskDTO {
             @NotNull(message = "Task ID không được để trống")
             Integer taskId,
 
-            @NotNull(message = "User ID không được để trống")
-            Integer userId,
+            @NotEmpty(message = "User ID không được để trống")
+            List<@NotNull Integer> userIds,
 
             @NotNull(message = "Role không được để trống (0: Approver, 1: Assignee, 2: Assigner, 3: Observer)")
             Integer role
@@ -226,7 +222,9 @@ public class TaskDTO {
     @Builder
     public static class TaskFilterRequest {
         private Integer projectId;
-        private List<Integer> assigneeIds;
+
+        private List<Integer> taskRoleCodes;
+        private List<Integer> involvedUserIds;
         private LocalDate deadlineFrom;
         private LocalDate deadlineTo;
         private List<Integer> statuses;
