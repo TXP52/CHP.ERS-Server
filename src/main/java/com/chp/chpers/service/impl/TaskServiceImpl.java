@@ -721,7 +721,16 @@ public class TaskServiceImpl implements TaskService {
             boolean hasChildren = parentIdsWithChildren.contains(task.getId());
 
             ProgressData data = progressMap.getOrDefault(task.getId(), new ProgressData());
-            String taskKeyString = task.getProjects().getCode() + "-" + task.getTaskKey();
+            String projectCode = "N/A";
+            String projectName = "Không có dự án";
+
+            if (task.getProjects() != null) {
+                // Nếu có, kiểm tra và gán giá trị, nếu trường con là null thì dùng giá trị mặc định
+                projectName = (task.getProjects().getName() != null) ? task.getProjects().getName() : "NO_NAME";
+                projectCode = (task.getProjects().getCode() != null) ? task.getProjects().getCode() : "NO_CODE";
+            }
+
+            String taskKeyString = projectCode + "-" + (task.getTaskKey() != null ? task.getTaskKey() : "NO_KEY");
 
             return TaskDTO.TaskListByProjectDTO.builder()
                     .id(task.getId())
@@ -741,7 +750,7 @@ public class TaskServiceImpl implements TaskService {
                     .updatedAt(task.getUpdatedAt())
                     .updatedBy(task.getUpdatedBy())
                     .version(task.getVersion())
-                    .projectName(task.getProjects().getName())
+                    .projectName(projectName)
                     .isDeleted(task.getIsDeleted())
                     .relatedUsers(relatedUsers)
                     .hasChildren(hasChildren)
