@@ -88,4 +88,12 @@ public interface UserRepository extends JpaRepository<UserEntity, Integer>, JpaS
     @Query("SELECT u FROM UserEntity u WHERE u.department.id IN :departmentIds AND u.isDeleted = false")
     Set<UserEntity> findAllByDepartment_IdInAndIsDeletedFalse(@Param("departmentIds") Set<Integer> departmentIds);
 
+    /**
+     * Tìm tất cả UserEntity (chưa bị xóa) thuộc về một hoặc nhiều vai trò, dựa trên danh sách Role ID.
+     * @param roleIds Set các ID của vai trò.
+     * @return Một Set các UserEntity duy nhất.
+     */
+    @Query("SELECT DISTINCT u FROM UserEntity u JOIN u.roles r WHERE r.id IN :roleIds AND u.isDeleted = false")
+    Set<UserEntity> findByRoles_IdInAndIsDeletedFalse(@Param("roleIds") Set<Integer> roleIds);
+
 }

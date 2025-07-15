@@ -18,12 +18,18 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
     @Override
     public String generateNotificationHtml(String title, String message, String ctaLink, String ctaText) {
         final Context context = new Context();
+        // --- Dữ liệu cho fragment (notification-template) ---
         context.setVariable("title", title);
         context.setVariable("message", message);
         context.setVariable("ctaLink", ctaLink);
         context.setVariable("ctaText", ctaText);
 
-        return templateEngine.process("email/notification-template", context);
+        // --- Dữ liệu cho layout (base-layout) ---
+        context.setVariable("subject", title); // Tiêu đề của email
+        context.setVariable("contentTemplatePath", "email/notification-template");
+
+        // Luôn render từ base-layout để đảm bảo có header/footer
+        return templateEngine.process("email/base-layout", context);
     }
 
     @Override

@@ -3,6 +3,8 @@ package com.chp.chpers.service.impl;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.event.notification.CompanyCreatedEvent;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.exception.ApprovalPendingException;
+import com.chp.chpers.config.approval.RequiresApproval;
 import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.entity.CompanyEntity;
@@ -15,7 +17,8 @@ import com.chp.chpers.util.CommonUtils;
 import com.chp.chpers.util.FileLocationHelper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -31,7 +34,7 @@ public class CompanyServiceImpl implements CompanyService {
     private final CompanyRepository companyRepo;
     private final UserRepository userRepo;
     private final AsyncFileService asyncFileService;
-    private final FileLocationHelper fileLocationHelper; // <-- INJECT HELPER
+    private final FileLocationHelper fileLocationHelper;
     private final BiConsumer<Integer, String> companyLogoUpdater;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -51,8 +54,12 @@ public class CompanyServiceImpl implements CompanyService {
         };
     }
 
-    @Transactional
     @Override
+    @Transactional(noRollbackFor = ApprovalPendingException.class)
+    @RequiresApproval(
+            resourceCode = "COMPANY",
+            descriptionTemplate = "Yêu cầu tạo công ty mới: {{name}}"
+    )
     public Integer createCompany(CompanyDTO.CreateCompanyRequest dto, MultipartFile logoFile) {
         UserEntity director = userRepo.findById(dto.directorId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
@@ -232,7 +239,6 @@ public class CompanyServiceImpl implements CompanyService {
         dst.setEstablishedDate(src.establishedDate());
         dst.setIndustry(src.industry());
         dst.setWebsite(src.website());
-        // Không copy logo ở đây, logo sẽ được cập nhật bất đồng bộ
     }
 
     private static void copyUpdateFields(CompanyDTO.UpdateCompanyRequest src, CompanyEntity dst) {
@@ -245,6 +251,5 @@ public class CompanyServiceImpl implements CompanyService {
         dst.setEstablishedDate(src.establishedDate());
         dst.setIndustry(src.industry());
         dst.setWebsite(src.website());
-        // Không copy logo ở đây
     }
 }
