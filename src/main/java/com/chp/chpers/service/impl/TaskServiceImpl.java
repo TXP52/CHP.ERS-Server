@@ -15,6 +15,7 @@ import com.chp.chpers.repository.UserTaskRepository;
 import com.chp.chpers.repository.specification.TaskSpecifications;
 import com.chp.chpers.service.TaskService;
 import com.chp.chpers.util.CommonUtils;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.criteria.Join;
@@ -38,6 +39,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 
 @Slf4j
 @Service
@@ -913,7 +915,7 @@ public class TaskServiceImpl implements TaskService {
         return historyEntry;
     }
 
-    // Building a snapshot to save the current information of the task
+    // Xây dựng một snapshot của task để lưu vào lịch sử
     private ObjectNode buildTaskSnapshot(TaskEntity task) {
         ObjectNode snapshot = CommonUtils.MAPPER.createObjectNode();
         if (task == null) return snapshot;
@@ -956,5 +958,74 @@ public class TaskServiceImpl implements TaskService {
                 .forEach(ut -> observerIds.add(ut.getUsers().getId()));
 
         return snapshot;
+    }
+
+    /**
+     * Tự động so sánh tất cả các trường giữa hai snapshot và tạo ra mảng delta.
+     * @param before Snapshot trước khi thay đổi.
+     * @param after Snapshot sau khi thay đổi.
+     * @return Một ArrayNode chứa các đối tượng mô tả sự thay đổi.
+     */
+    private ArrayNode generateDelta(ObjectNode before, ObjectNode after) {
+        ArrayNode delta = CommonUtils.MAPPER.createArrayNode();
+
+        // Các trường hệ thống không cần ghi nhận vào delta (vì chúng không thay đổi hoặc không có ý nghĩa với người dùng)
+        Set<String> fieldsToIgnore = Set.of("id", "parentId", "projectId", "taskKey", "heading", "position");
+
+        // Lấy tất cả tên trường có trong cả hai snapshot để đảm bảo không bỏ sót
+        Set<String> allFieldNames = new HashSet<>();
+        before.fieldNames().forEachRemaining(allFieldNames::add);
+        after.fieldNames().forEachRemaining(allFieldNames::add);
+
+        // Sắp xếp để delta luôn có thứ tự nhất quán
+        allFieldNames.stream()
+                .sorted()
+                .filter(fieldName -> !fieldsToIgnore.contains(fieldName)) // Lọc bỏ các trường không cần thiết
+                .forEach(fieldName -> {
+                    JsonNode beforeValueNode = before.get(fieldName);
+                    JsonNode afterValueNode = after.get(fieldName);
+
+                    // Sử dụng lại helper để định dạng giá trị cho tường minh
+                    String beforeValue = formatValueForDelta(fieldName, beforeValueNode);
+                    String afterValue = formatValueForDelta(fieldName, afterValueNode);
+
+                    // Nếu giá trị khác nhau thì mới tạo bản ghi delta
+                    if (!Objects.equals(beforeValue, afterValue)) {
+                        ObjectNode change = CommonUtils.MAPPER.createObjectNode();
+                        change.put("field", fieldName); // Giữ nguyên tên trường gốc
+                        change.put("from", beforeValue);
+                        change.put("to", afterValue);
+                        delta.add(change);
+                    }
+                });
+
+        return delta;
+    }
+
+    private String formatValueForDelta(String fieldName, JsonNode valueNode) {
+        if (valueNode == null || valueNode.isNull()) {
+            return "";
+        }
+
+        switch (fieldName) {
+            case "status":
+                return TaskEnum.Status.getDescriptionByCode(valueNode.asInt());
+            case "assigneeId":
+            case "assignerId":
+            case "approverId":
+                return userRepository.findById(valueNode.asInt())
+                        .map(UserEntity::getUsername)
+                        .orElse("");
+            case "observerIds":
+                if (!valueNode.isArray()) return "";
+                List<Integer> ids = StreamSupport.stream(valueNode.spliterator(), false)
+                        .map(JsonNode::asInt)
+                        .collect(Collectors.toList());
+                return userRepository.findAllById(ids).stream()
+                        .map(UserEntity::getUsername)
+                        .collect(Collectors.joining(", "));
+            default:
+                return valueNode.asText();
+        }
     }
 }
