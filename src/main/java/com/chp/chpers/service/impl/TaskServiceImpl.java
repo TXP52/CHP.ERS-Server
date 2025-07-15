@@ -413,32 +413,54 @@ public class TaskServiceImpl implements TaskService {
         TaskEntity task = taskRepository.findById(request.taskId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + request.taskId()));
 
-        List<UserEntity> users = userRepository.findAllById(request.userIds());
-        if (users.size() != request.userIds().size()) {
-            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Một hoặc nhiều người dùng không tồn tại.");
-        }
+        // Lấy tất cả user ID liên quan
+        Set<Integer> allUserIds = new HashSet<>(request.userIds());
+        task.getUserTasks().forEach(ut -> allUserIds.add(ut.getUsers().getId()));
+        Map<Integer, UserEntity> userMap = userRepository.findAllById(allUserIds).stream()
+                .collect(Collectors.toMap(UserEntity::getId, user -> user));
 
         // Chụp snapshot trạng thái phân công CŨ
-        List<UserTaskEntity> oldUserTasks = userTaskRepository.findByTasks_Id(task.getId());
-        ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, userMap);
+        int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
 
         // Lấy danh sách user đã được gán vai trò này để tránh thêm trùng lặp
-        Set<Integer> usersWithRole = oldUserTasks.stream()
+        Set<Integer> existingUserIdsForRole = task.getUserTasks().stream()
                 .filter(ut -> ut.getRole().equals(request.role()))
                 .map(ut -> ut.getUsers().getId())
                 .collect(Collectors.toSet());
 
-        List<UserTaskEntity> newAssignments = new ArrayList<>();
-        for (UserEntity user : users) {
-            if (!usersWithRole.contains(user.getId())) {
-                newAssignments.add(new UserTaskEntity(null, user, task, request.role()));
+        boolean wasChanged = false;
+        for (Integer userIdToAdd : request.userIds()) {
+            if (!existingUserIdsForRole.contains(userIdToAdd)) {
+                UserEntity user = userMap.get(userIdToAdd);
+                if (user != null) {
+                    task.getUserTasks().add(new UserTaskEntity(null, user, task, request.role()));
+                    wasChanged = true; // Đánh dấu là đã có sự thay đổi
+                }
             }
         }
-        if (!newAssignments.isEmpty()) {
-            userTaskRepository.saveAll(newAssignments);
-            userTaskRepository.flush(); // Đảm bảo thay đổi được ghi vào DB
-            // Chụp snapshot trạng thái phân công MỚI và ghi log nếu có thay đổi
-            logUserAssignmentChange(task, oldAssignmentsSnap);
+
+        if (wasChanged) {
+            // Chụp snapshot SAU khi thay đổi
+            ObjectNode afterSnapshot = buildTaskSnapshot(task, userMap);
+
+            // Tạo delta
+            ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+            // Tạo và lưu bản ghi lịch sử
+            String actionMessage = String.format("Gán vai trò '%s' cho người dùng", getRoleName(request.role()));
+            ObjectNode historyEntry = createHistoryEntry(task, actionMessage, delta, currentVersion + 1);
+
+            ArrayNode history = (task.getHistory() != null && task.getHistory().isArray())
+                    ? (ArrayNode) task.getHistory()
+                    : CommonUtils.MAPPER.createArrayNode();
+            history.add(historyEntry);
+            task.setHistory(history);
+
+            task.setUpdatedAt(LocalDateTime.now());
+            task.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+            taskRepository.save(task);
         }
     }
 
@@ -945,17 +967,20 @@ public class TaskServiceImpl implements TaskService {
         Set<UserTaskEntity> userTasks = task.getUserTasks();
 
         // Lấy ID cho từng vai trò
+        ArrayNode assignerIds = snapshot.putArray("assignerIds");
         userTasks.stream()
                 .filter(ut -> ut.getRole().equals(UserTaskEnum.ASSIGNER.getCode()))
-                .findFirst().ifPresent(ut -> snapshot.put("assignerId", ut.getUsers().getId()));
+                .forEach(ut -> assignerIds.add(ut.getUsers().getId()));
 
+        ArrayNode assigneeIds = snapshot.putArray("assigneeIds");
         userTasks.stream()
                 .filter(ut -> ut.getRole().equals(UserTaskEnum.ASSIGNEE.getCode()))
-                .findFirst().ifPresent(ut -> snapshot.put("assigneeId", ut.getUsers().getId()));
+                .forEach(ut -> assigneeIds.add(ut.getUsers().getId()));
 
+        ArrayNode approverIds = snapshot.putArray("approverIds");
         userTasks.stream()
                 .filter(ut -> ut.getRole().equals(UserTaskEnum.APPROVER.getCode()))
-                .findFirst().ifPresent(ut -> snapshot.put("approverId", ut.getUsers().getId()));
+                .forEach(ut -> approverIds.add(ut.getUsers().getId()));
 
         ArrayNode observerIds = snapshot.putArray("observerIds");
         userTasks.stream()
@@ -1012,25 +1037,18 @@ public class TaskServiceImpl implements TaskService {
             return "";
         }
 
-        switch (fieldName) {
-            case "status":
-                return TaskEnum.Status.getDescriptionByCode(valueNode.asInt());
-            case "assigneeId":
-            case "assignerId":
-            case "approverId":
-                return Optional.ofNullable(userMap.get(valueNode.asInt()))
-                        .map(UserEntity::getUsername)
-                        .orElse("");
-            case "observerIds":
-                if (!valueNode.isArray()) return "";
-                List<Integer> ids = StreamSupport.stream(valueNode.spliterator(), false)
+        return switch (fieldName) {
+            case "status" -> TaskEnum.Status.getDescriptionByCode(valueNode.asInt());
+            case "assigneeIds", "assignerIds", "approverIds", "observerIds" -> {
+                if (!valueNode.isArray()) yield "";
+                yield StreamSupport.stream(valueNode.spliterator(), false)
                         .map(JsonNode::asInt)
-                        .collect(Collectors.toList());
-                return userRepository.findAllById(ids).stream()
-                        .map(UserEntity::getUsername)
+                        .map(id -> Optional.ofNullable(userMap.get(id)).map(UserEntity::getUsername).orElse(""))
+                        .filter(s -> !s.isEmpty())
+                        .sorted() // Sắp xếp để đảm bảo chuỗi nhất quán
                         .collect(Collectors.joining(", "));
-            default:
-                return valueNode.asText();
-        }
+            }
+            default -> valueNode.asText();
+        };
     }
 }
