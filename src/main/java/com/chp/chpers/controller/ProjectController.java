@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -42,11 +43,11 @@ public class ProjectController {
     /*---------- 2. Cập nhật dự án ----------*/
     @PutMapping("/{id}")
     @Operation(summary = "Cập nhật dự án")
+    @PreAuthorize("@perm.checkProjectUpdatePermission(#id)")
     public ResponseEntity<APIResponse<Void>> updateProject(
             @PathVariable Integer id,
-            @Valid @RequestBody ProjectDTO.UpdateProjectRequest req) {
-
-        projectService.updateProject(id, req);
+            @Valid @RequestBody ProjectDTO.UpdateProjectRequest request) {
+        projectService.updateProject(id, request);
         APIResponse<Void> resp = new APIResponse<>();
         resp.setSuccess(true);
         resp.setMessage("Cập nhật dự án thành công");
