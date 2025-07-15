@@ -11,6 +11,7 @@ import com.chp.chpers.dto.UserContextDTO;
 import com.chp.chpers.entity.ProjectPermissionEntity;
 import com.chp.chpers.entity.TaskEntity;
 import com.chp.chpers.repository.ProjectPermissionRepository;
+import com.chp.chpers.repository.ProjectRepository;
 import com.chp.chpers.repository.TaskRepository;
 import com.chp.chpers.repository.UserTaskRepository;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,7 @@ public class PermissionChecker {
     private final ProjectPermissionRepository projectPermissionRepo;
     private final TaskRepository taskRepo;
     private final UserTaskRepository userTaskRepo;
+    private final ProjectRepository projectRepo;
 
 
     public boolean check(String resource, OpEnum op) {
@@ -127,6 +129,9 @@ public class PermissionChecker {
         return userContextCache.getUserContext(userDetails.getId());
     }
 
+    /**
+     * HÀM CHECK MỚI: Kiểm tra quyền trong đầu mục công việc.
+     */
     public boolean checkTaskUpdatePermission(Integer taskId) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof UserDetailsImpl)) {
