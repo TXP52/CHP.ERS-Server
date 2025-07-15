@@ -53,6 +53,7 @@ public class TaskServiceImpl implements TaskService {
     @Override
     public List<TaskDTO.TaskListByProjectDTO> getParentTasksByProject(Integer projectId, String search) {
         Specification<TaskEntity> spec = (root, query, cb) -> {
+            root.fetch("projects", JoinType.LEFT);
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.isNull(root.get("parent")));
             predicates.add(cb.isFalse(root.get("isDeleted")));
@@ -77,6 +78,7 @@ public class TaskServiceImpl implements TaskService {
     @Override
     public List<TaskDTO.TaskListByProjectDTO> getChildTasks(Integer parentId, String search) {
         Specification<TaskEntity> spec = (root, query, cb) -> {
+            root.fetch("projects", JoinType.LEFT);
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("parent").get("id"), parentId));
             predicates.add(cb.isFalse(root.get("isDeleted")));
@@ -276,6 +278,13 @@ public class TaskServiceImpl implements TaskService {
             lastTask = taskRepository.findTopByProjectsIdAndParentIsNullAndIsDeletedFalseOrderByPositionDesc(request.projectId());
         }
         double newPosition = lastTask.map(task -> task.getPosition() + 1.0).orElse(1.0);
+
+        Integer lastTaskKey = taskRepository.findTopByProjectsIdOrderByTaskKeyDesc(request.projectId())
+                .map(TaskEntity::getTaskKey)
+                .orElse(0);
+
+        int newTaskKey = lastTaskKey + 1;
+
         TaskEntity task = TaskEntity.builder()
                 .startDate(request.startDate())
                 .parent(parent)
@@ -293,6 +302,8 @@ public class TaskServiceImpl implements TaskService {
                 .version(1)
                 .description(request.description())
                 .position(newPosition)
+                .taskKey(newTaskKey)
+                .history(CommonUtils.MAPPER.createArrayNode())
                 .build();
 
         // Save TaskEntity
@@ -302,6 +313,7 @@ public class TaskServiceImpl implements TaskService {
         addUserTasks(request.assigneeId(), savedTask, UserTaskEnum.ASSIGNEE);
         addUserTasks(request.approverId(), savedTask, UserTaskEnum.APPROVER);
         addUserTasks(request.observerIds(), savedTask, UserTaskEnum.OBSERVER);
+        taskRepository.save(savedTask);
         return getTaskDetail(savedTask.getId());
     }
 

@@ -89,4 +89,7 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer>, JpaS
             @Param("today") LocalDate today,
             @Param("excludedStatuses") List<Integer> excludedStatuses
     );
+
+    Optional<TaskEntity> findTopByProjectsIdOrderByTaskKeyDesc(Integer projectId);
+
 }
