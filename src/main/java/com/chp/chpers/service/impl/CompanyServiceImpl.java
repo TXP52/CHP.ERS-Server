@@ -31,7 +31,7 @@ public class CompanyServiceImpl implements CompanyService {
     private final CompanyRepository companyRepo;
     private final UserRepository userRepo;
     private final AsyncFileService asyncFileService;
-    private final FileLocationHelper fileLocationHelper; // <-- INJECT HELPER
+    private final FileLocationHelper fileLocationHelper;
     private final BiConsumer<Integer, String> companyLogoUpdater;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -232,7 +232,6 @@ public class CompanyServiceImpl implements CompanyService {
         dst.setEstablishedDate(src.establishedDate());
         dst.setIndustry(src.industry());
         dst.setWebsite(src.website());
-        // Không copy logo ở đây, logo sẽ được cập nhật bất đồng bộ
     }
 
     private static void copyUpdateFields(CompanyDTO.UpdateCompanyRequest src, CompanyEntity dst) {
@@ -245,6 +244,5 @@ public class CompanyServiceImpl implements CompanyService {
         dst.setEstablishedDate(src.establishedDate());
         dst.setIndustry(src.industry());
         dst.setWebsite(src.website());
-        // Không copy logo ở đây
     }
 }

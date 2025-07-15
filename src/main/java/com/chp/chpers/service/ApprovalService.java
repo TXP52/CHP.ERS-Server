@@ -52,9 +52,8 @@ public interface ApprovalService {
 
     /**
      * (Admin) Lấy tất cả các yêu cầu trong hệ thống với bộ lọc động.
-     * @param filters Map chứa các bộ lọc (vd: "status", "requestType").
-     * @param pageable Thông tin phân trang.
+     * @param filter DTO chứa các tiêu chí lọc.
      * @return Một trang các yêu cầu.
      */
-    PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getAllRequests(Map<String, String> filters, Pageable pageable);
+    PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> searchAllRequests(ApprovalDTO.ApprovalFilterRequest filter);
 }

@@ -3,6 +3,8 @@ package com.chp.chpers.dto;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Set; // Thêm import
 
@@ -58,4 +60,29 @@ public class ApprovalDTO {
             JsonNode payload,
             String notes
     ) {}
+
+    public record ApprovalFilterRequest(
+            // --- Tiêu chí lọc chính ---
+            Integer status,
+            String requestType,
+            Integer requesterId,
+            Integer assigneeId,      // Lọc theo người duyệt được gán
+            Integer assigneeRoleId,  // Lọc theo vai trò được gán
+            String description,      // Tìm kiếm tự do trong mô tả
+
+            // --- Lọc theo khoảng thời gian ---
+            LocalDate createdAtFrom, // Yêu cầu tạo từ ngày
+            LocalDate createdAtTo,   // Yêu cầu tạo đến ngày
+
+            // --- Thông tin phân trang & sắp xếp ---
+            Integer page,
+            Integer size,
+            String sortBy,
+            String sortDir
+    ) {
+        public int getPage() { return (page == null || page < 0) ? 0 : page; }
+        public int getSize() { return (size == null || size <= 0) ? 10 : size; }
+        public String getSortBy() { return (sortBy == null || sortBy.isBlank()) ? "createdAt" : sortBy; }
+        public String getSortDir() { return (sortDir == null || sortDir.isBlank()) ? "desc" : sortDir; }
+    }
 }
