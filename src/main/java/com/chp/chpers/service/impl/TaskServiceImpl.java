@@ -321,17 +321,14 @@ public class TaskServiceImpl implements TaskService {
     @Transactional
     @Override
     public void updateTask(Integer id, TaskDTO.UpdateTaskRequest request) {
-        TaskEntity task = taskRepository.findById(id)
+        TaskEntity task = taskRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + id));
 
-        Set<UserTaskEntity> oldUserTasks = new HashSet<>(userTaskRepository.findByTasks_Id(id));
-        task.setUserTasks(oldUserTasks);
-
-        ObjectNode beforeSnapshot = buildTaskSnapshot(task, oldUserTasks);
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
         int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
 
         Set<Integer> allUserIds = new HashSet<>();
-        oldUserTasks.forEach(ut -> allUserIds.add(ut.getUsers().getId()));
+        task.getUserTasks().forEach(ut -> allUserIds.add(ut.getUsers().getId()));
         if (request.assignerIds() != null) allUserIds.addAll(request.assignerIds());
         if (request.assigneeIds() != null) allUserIds.addAll(request.assigneeIds());
         if (request.approverIds() != null) allUserIds.addAll(request.approverIds());
