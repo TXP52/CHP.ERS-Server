@@ -474,20 +474,50 @@ public class TaskServiceImpl implements TaskService {
     @Override
     @Transactional
     public void removeUserFromTask(TaskDTO.AssignUserToTaskRequest request) {
-        TaskEntity task = taskRepository.findById(request.taskId())
+        TaskEntity task = taskRepository.findByIdWithDetails(request.taskId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + request.taskId()));
 
+        // Lấy danh sách user ID hiện có để tạo userMap cho delta log
+        Set<Integer> allUserIdsInvolved = task.getUserTasks().stream()
+                .map(ut -> ut.getUsers().getId())
+                .collect(Collectors.toSet());
+        Map<Integer, UserEntity> userMap = userRepository.findAllById(allUserIdsInvolved).stream()
+                .collect(Collectors.toMap(UserEntity::getId, user -> user));
+
         // Chụp snapshot trạng thái phân công CŨ
-        List<UserTaskEntity> oldUserTasks = userTaskRepository.findByTasks_Id(task.getId());
-        ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
-        long deletedCount = userTaskRepository.deleteByTasks_IdAndUsers_IdInAndRole(request.taskId(), request.userIds(), request.role());
-        if (deletedCount > 0) {
-            userTaskRepository.flush();
-            // Chụp snapshot trạng thái phân công MỚI và ghi log nếu có thay đổi
-            logUserAssignmentChange(task, oldAssignmentsSnap);
-        } else {
-            log.warn("Không tìm thấy user nào với vai trò là {} để loại bỏ khỏi task {}", request.role(), request.taskId());
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+        int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
+
+        // Tìm các bản ghi UserTaskEntity cần xóa trong bộ nhớ
+        List<UserTaskEntity> assignmentsToRemove = task.getUserTasks().stream()
+                .filter(ut -> ut.getRole().equals(request.role()) && request.userIds().contains(ut.getUsers().getId()))
+                .toList();
+
+        if (assignmentsToRemove.isEmpty()) {
+            log.warn("Không tìm thấy user nào với vai trò '{}' để loại bỏ khỏi task {}", getRoleName(request.role()), request.taskId());
+            return; // Không có gì thay đổi, kết thúc sớm
         }
+
+        // Xóa các bản ghi khỏi collection. Hibernate sẽ tự xử lý việc xóa khỏi DB nhờ orphanRemoval=true.
+        assignmentsToRemove.forEach(task.getUserTasks()::remove);
+
+        // Chụp snapshot SAU khi thay đổi
+        ObjectNode afterSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+        ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+        String actionMessage = String.format("Gỡ vai trò '%s' khỏi người dùng", getRoleName(request.role()));
+        ObjectNode historyEntry = createHistoryEntry(task, actionMessage, delta, currentVersion + 1);
+
+        ArrayNode history = (task.getHistory() != null && task.getHistory().isArray())
+                ? (ArrayNode) task.getHistory()
+                : CommonUtils.MAPPER.createArrayNode();
+        history.add(historyEntry);
+        task.setHistory(history);
+
+        task.setUpdatedAt(LocalDateTime.now());
+        task.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+        taskRepository.save(task);
     }
 
     // Phục hồi task đã xóa
