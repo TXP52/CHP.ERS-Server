@@ -631,18 +631,44 @@ public class TaskServiceImpl implements TaskService {
     @Transactional
     @Override
     public void updateTaskPartInformation(Integer taskId, TaskDTO.UpdateTaskPartInformationRequest request) {
-        TaskEntity task = taskRepository.findById(taskId)
+        TaskEntity task = taskRepository.findByIdWithDetails(taskId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
+
+        // Chụp snapshot trạng thái CŨ (trước khi thay đổi)
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+        int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
 
         if (request.getStartDate() != null) task.setStartDate(request.getStartDate());
         if (request.getDeadline() != null) task.setDeadline(request.getDeadline());
         if (request.getNote() != null) task.setNote(request.getNote());
         if (request.getStatus() != null) task.setStatus(request.getStatus());
 
-        task.setUpdatedAt(LocalDateTime.now());
-        task.setUpdatedBy(CommonUtils.getCurrentUserName());
+        // Chụp snapshot trạng thái MỚI và tạo delta so sánh
+        ObjectNode afterSnapshot = buildTaskSnapshot(task, task.getUserTasks());
 
-        taskRepository.save(task);
+        // Lấy userMap cần thiết để tạo delta log
+        Map<Integer, UserEntity> userMap = task.getUserTasks().stream()
+                .map(UserTaskEntity::getUsers)
+                .distinct()
+                .collect(Collectors.toMap(UserEntity::getId, u -> u));
+        ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+        if (!delta.isEmpty()) {
+            task.setUpdatedAt(LocalDateTime.now());
+            task.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+            // Tạo bản ghi lịch sử mới
+            ObjectNode historyEntry = createHistoryEntry(task, "Cập nhật một phần thông tin", delta, currentVersion + 1);
+            ArrayNode history = (task.getHistory() != null && task.getHistory().isArray())
+                    ? (ArrayNode) task.getHistory()
+                    : CommonUtils.MAPPER.createArrayNode();
+            history.add(historyEntry);
+            task.setHistory(history);
+
+            taskRepository.save(task);
+        } else {
+            log.info("Không có thay đổi nào được phát hiện cho Task ID: {}. Không tạo bản ghi lịch sử.", taskId);
+        }
     }
 
     // Lọc danh sách công việc theo các tiêu chí trong DTO
