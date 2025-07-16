@@ -576,8 +576,12 @@ public class TaskServiceImpl implements TaskService {
     @Transactional
     @Override
     public void updateTaskStructure(Integer taskId, TaskDTO.UpdateTaskStructureRequest request) {
-        TaskEntity taskToMove = taskRepository.findById(taskId)
+        TaskEntity taskToMove = taskRepository.findByIdWithDetails(taskId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
+
+        // Chụp snapshot trạng thái CŨ
+        ObjectNode beforeSnapshot = buildTaskSnapshot(taskToMove, taskToMove.getUserTasks());
+        int currentVersion = taskToMove.getVersion() != null ? taskToMove.getVersion() : 1;
 
         TaskEntity newParent = taskRepository.findById(request.newParentId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Parent Task ID mới: " + request.newParentId()));
@@ -598,6 +602,23 @@ public class TaskServiceImpl implements TaskService {
         } else {
             taskToMove.setUpdatedAt(LocalDateTime.now());
             taskToMove.setUpdatedBy(CommonUtils.getCurrentUserName());
+        }
+
+        // Chụp snapshot trạng thái MỚI và tạo delta
+        ObjectNode afterSnapshot = buildTaskSnapshot(taskToMove, taskToMove.getUserTasks());
+        Map<Integer, UserEntity> userMap = taskToMove.getUserTasks().stream()
+                .map(UserTaskEntity::getUsers)
+                .distinct()
+                .collect(Collectors.toMap(UserEntity::getId, u -> u));
+        ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+        if (!delta.isEmpty()) {
+            ObjectNode historyEntry = createHistoryEntry(taskToMove, "Thay đổi cấu trúc công việc (di chuyển)", delta, currentVersion + 1);
+            ArrayNode history = (taskToMove.getHistory() != null && taskToMove.getHistory().isArray())
+                    ? (ArrayNode) taskToMove.getHistory()
+                    : CommonUtils.MAPPER.createArrayNode();
+            history.add(historyEntry);
+            taskToMove.setHistory(history);
         }
 
         taskRepository.save(taskToMove);
@@ -1059,7 +1080,7 @@ public class TaskServiceImpl implements TaskService {
         ArrayNode delta = CommonUtils.MAPPER.createArrayNode();
 
         // Các trường hệ thống không cần ghi nhận vào delta (vì chúng không thay đổi hoặc không có ý nghĩa với người dùng)
-        Set<String> fieldsToIgnore = Set.of("id", "parentId", "projectId", "taskKey", "heading", "position");
+        Set<String> fieldsToIgnore = Set.of("id", "projectId", "taskKey");
 
         // Lấy tất cả tên trường có trong cả hai snapshot để đảm bảo không bỏ sót
         Set<String> allFieldNames = new HashSet<>();
