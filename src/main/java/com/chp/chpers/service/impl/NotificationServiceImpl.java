@@ -70,13 +70,24 @@ public class NotificationServiceImpl implements NotificationService {
 
         String title = resolvePlaceholders(template.getTitleTemplate(), context);
         String content = resolvePlaceholders(template.getContentTemplate(), context);
+        JsonNode navigationPayload = createNavigationPayload(event.getClass().getSimpleName(), context);
 
-        String channel = template.getChannel();
-        if ("EMAIL".equalsIgnoreCase(channel)) {
-            sendEmailNotification(title, content, recipients);
-        } else {
-            JsonNode navigationPayload = createNavigationPayload(event.getClass().getSimpleName(), context);
-            createInAppNotification(template, title, content, navigationPayload, recipients);
+        String[] channels = template.getChannel().split(",");
+
+        for (String channel : channels) {
+            String trimmedChannel = channel.trim().toUpperCase();
+            log.info("Processing notification for channel: {}", trimmedChannel);
+
+            switch (trimmedChannel) {
+                case "EMAIL":
+                    sendEmailNotification(title, content, recipients);
+                    break;
+                case "IN_APP":
+                    createInAppNotification(template, title, content, navigationPayload, recipients);
+                    break;
+                default:
+                    log.warn("Unsupported notification channel '{}' in template ID {}.", trimmedChannel, template.getId());
+            }
         }
     }
 

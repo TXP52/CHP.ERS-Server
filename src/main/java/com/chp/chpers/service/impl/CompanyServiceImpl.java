@@ -58,7 +58,7 @@ public class CompanyServiceImpl implements CompanyService {
     @Transactional(noRollbackFor = ApprovalPendingException.class)
     @RequiresApproval(
             resourceCode = "COMPANY",
-            descriptionTemplate = "Yêu cầu tạo công ty mới: {{name}}"
+            descriptionTemplate = "Tạo công ty mới '{{name}}'"
     )
     public Integer createCompany(CompanyDTO.CreateCompanyRequest dto, MultipartFile logoFile) {
         UserEntity director = userRepo.findById(dto.directorId())
