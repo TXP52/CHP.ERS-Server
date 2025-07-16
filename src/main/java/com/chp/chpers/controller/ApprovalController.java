@@ -1,7 +1,7 @@
 package com.chp.chpers.controller;
 
 import com.chp.chpers.common.dto.APIResponse;
-import com.chp.chpers.config.security.authz.annotations.resources.ApprovalPermissions;
+import com.chp.chpers.config.security.authz.annotations.resources.ApprovalPermissions; // Import mới
 import com.chp.chpers.dto.ApprovalDTO;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.ApprovalService;
@@ -10,14 +10,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/approvals")
@@ -28,7 +22,8 @@ public class ApprovalController {
     private final ApprovalService approvalService;
 
     @GetMapping("/pending")
-    @Operation(summary = "Lấy danh sách các yêu cầu đang chờ tôi duyệt (có lọc và sắp xếp)")
+    @Operation(summary = "Lấy danh sách các yêu cầu đang chờ tôi duyệt")
+    @ApprovalPermissions.CanRead // Người dùng cần quyền đọc danh sách phê duyệt
     public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalRequestListItem>>> getMyPendingRequests(
             @Valid ApprovalDTO.MyPendingApprovalsFilter filter) {
 
@@ -38,7 +33,7 @@ public class ApprovalController {
     }
 
     @GetMapping("/my-requests")
-    @Operation(summary = "Lấy danh sách các yêu cầu do tôi đã gửi (có lọc và sắp xếp)")
+    @Operation(summary = "Lấy danh sách các yêu cầu do tôi đã gửi")
     public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalRequestListItem>>> getMySubmittedRequests(
             @Valid ApprovalDTO.MySubmittedApprovalsFilter filter) {
 
@@ -49,6 +44,7 @@ public class ApprovalController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Lấy chi tiết một yêu cầu phê duyệt")
+    @ApprovalPermissions.CanRead
     public ResponseEntity<APIResponse<ApprovalDTO.ApprovalRequestDetail>> getRequestDetail(@PathVariable Long id) {
         ApprovalDTO.ApprovalRequestDetail detail = approvalService.getRequestDetail(id);
         return APIResponse.build(detail);
@@ -59,12 +55,14 @@ public class ApprovalController {
     public ResponseEntity<APIResponse<String>> updateRequest(
             @PathVariable Long id,
             @Valid @RequestBody ApprovalDTO.UpdateRequest updateDto) {
+        // Logic kiểm tra người gửi đã có trong service, không cần gán quyền ở đây
         approvalService.updateRequest(id, updateDto);
         return APIResponse.build("Yêu cầu đã được cập nhật thành công.");
     }
 
     @PostMapping("/{id}/approve")
     @Operation(summary = "Phê duyệt một yêu cầu")
+    @ApprovalPermissions.CanApprove
     public ResponseEntity<APIResponse<String>> approveRequest(@PathVariable Long id) {
         approvalService.approveRequest(id);
         return APIResponse.build("Yêu cầu đã được phê duyệt và thực thi thành công.");
@@ -72,6 +70,7 @@ public class ApprovalController {
 
     @PostMapping("/{id}/reject")
     @Operation(summary = "Từ chối một yêu cầu")
+    @ApprovalPermissions.CanApprove
     public ResponseEntity<APIResponse<String>> rejectRequest(
             @PathVariable Long id,
             @Valid @RequestBody ApprovalDTO.RejectionRequest rejectionDto) {
@@ -82,12 +81,14 @@ public class ApprovalController {
     @PostMapping("/{id}/cancel")
     @Operation(summary = "Người gửi hủy một yêu cầu đang chờ của chính mình")
     public ResponseEntity<APIResponse<String>> cancelRequest(@PathVariable Long id) {
+        // Logic kiểm tra người gửi đã có trong service
         approvalService.cancelRequest(id, CommonUtils.getCurrentUserId());
         return APIResponse.build("Yêu cầu đã được hủy thành công.");
     }
 
     @PostMapping("/search")
     @Operation(summary = "Lọc, tìm kiếm và phân trang danh sách yêu cầu (cho admin)")
+    @ApprovalPermissions.CanRead // Chỉ admin hoặc người có quyền đọc toàn bộ mới thấy
     public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalRequestListItem>>> searchAllRequests(
             @RequestBody @Valid ApprovalDTO.ApprovalFilterRequest filter) {
         PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> response =

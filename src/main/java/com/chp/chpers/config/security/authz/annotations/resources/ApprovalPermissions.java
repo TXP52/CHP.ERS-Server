@@ -1,18 +1,14 @@
 package com.chp.chpers.config.security.authz.annotations.resources;
 
 import org.springframework.security.access.prepost.PreAuthorize;
-
 import java.lang.annotation.*;
 
+/**
+ * Permission annotations cho APPROVAL resource
+ */
 public class ApprovalPermissions {
 
     private static final String RESOURCE = "APPROVAL";
-
-    @Target(ElementType.METHOD)
-    @Retention(RetentionPolicy.RUNTIME)
-    @Documented
-    @PreAuthorize("@perm.check('" + RESOURCE + "', T(com.chp.chpers.common.constant.OpEnum).CREATE)")
-    public @interface CanCreate {}
 
     @Target(ElementType.METHOD)
     @Retention(RetentionPolicy.RUNTIME)
@@ -30,5 +26,5 @@ public class ApprovalPermissions {
     @Retention(RetentionPolicy.RUNTIME)
     @Documented
     @PreAuthorize("@perm.check('" + RESOURCE + "', T(com.chp.chpers.common.constant.OpEnum).APPROVE)")
-    public @interface APPROVE {}
+    public @interface CanApprove {}
 }

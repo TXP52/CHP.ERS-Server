@@ -35,4 +35,12 @@ public class APIResponse<T> {
 
         return ResponseEntity.ok(response);
     }
+
+    public static <V> ResponseEntity<APIResponse<V>> build(V model, String message) {
+        APIResponse<V> response = new APIResponse<>();
+        response.setSuccess(true);
+        response.setMessage(message);
+        response.setData(model);
+        return ResponseEntity.ok(response);
+    }
 }
