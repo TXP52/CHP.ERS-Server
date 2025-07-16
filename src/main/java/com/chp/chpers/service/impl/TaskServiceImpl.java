@@ -413,15 +413,13 @@ public class TaskServiceImpl implements TaskService {
         TaskEntity task = taskRepository.findByIdWithDetails(request.taskId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + request.taskId()));
 
-        Set<UserTaskEntity> oldUserTasks = new HashSet<>(task.getUserTasks());
-
         Set<Integer> allUserIds = new HashSet<>(request.userIds());
-        oldUserTasks.forEach(ut -> allUserIds.add(ut.getUsers().getId()));
+        task.getUserTasks().forEach(ut -> allUserIds.add(ut.getUsers().getId()));
         // Tạo một bản đồ (map) để tra cứu User, tránh query DB nhiều lần
         Map<Integer, UserEntity> userMap = userRepository.findAllById(allUserIds).stream()
                 .collect(Collectors.toMap(UserEntity::getId, user -> user));
         // Chụp snapshot trạng thái phân công CŨ
-        ObjectNode beforeSnapshot = buildTaskSnapshot(task, oldUserTasks);
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
         int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
 
         // Lấy danh sách user đã được gán vai trò này để tránh thêm trùng lặp
@@ -429,6 +427,13 @@ public class TaskServiceImpl implements TaskService {
                 .filter(ut -> ut.getRole().equals(request.role()))
                 .map(ut -> ut.getUsers().getId())
                 .collect(Collectors.toSet());
+        List<Integer> usersToActuallyAdd = request.userIds().stream()
+                .filter(id -> !existingUserIdsForRole.contains(id))
+                .toList();
+        if (usersToActuallyAdd.isEmpty()) {
+            log.info("Không có user mới nào để gán cho vai trò '{}' trong task {}", getRoleName(request.role()), request.taskId());
+            return; // Không có gì thay đổi, kết thúc sớm
+        }
 
         boolean wasChanged = false;
         for (Integer userIdToAdd : request.userIds()) {
