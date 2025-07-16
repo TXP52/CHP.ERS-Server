@@ -52,7 +52,9 @@ public enum ErrorEnum {
     DUPLICATE_ENTRY(400, "duplicate_entry", "Bản ghi trùng lặp"),
 
     // ✅ Task-specific errors
-    USER_ALREADY_ASSIGNED_ROLE(400, "user_already_assigned_role", "Người dùng đã được phân công với vai trò này");
+    USER_ALREADY_ASSIGNED_ROLE(400, "user_already_assigned_role", "Người dùng đã được phân công với vai trò này"),
+    TASK_ALREADY_DELETED(400, "task_already_deleted", "Công việc này đã được xóa trước đó."),
+    TASK_NOT_BEEN_DELETED(400, "task_not_been_deleted", "Công việc này không ở trạng thái đã xóa.");
 
     private final Integer httpStatus;
     private final String code;
