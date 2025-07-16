@@ -385,22 +385,48 @@ public class TaskServiceImpl implements TaskService {
     @Override
     @Transactional
     public void deleteTask(Integer id) {
-        TaskEntity task = taskRepository.findById(id)
+        TaskEntity task = taskRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy kỹ năng ID " + id
                 ));
 
+        if (Boolean.TRUE.equals(task.getIsDeleted())) {
+            throw new APIException(ErrorEnum.INVALID_REQUEST, "Công việc này đã được xóa trước đó.");
+        }
+
+        // Chụp snapshot trạng thái CŨ của công việc gốc
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+        int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
+
+        // Thu thập tất cả công việc cần xóa
         List<TaskEntity> tasksToDelete = new ArrayList<>();
         collectTasksToDeleteRecursively(task, tasksToDelete);
 
         LocalDateTime now = LocalDateTime.now();
         String currentUser = CommonUtils.getCurrentUserName();
+
         for (TaskEntity taskToDelete : tasksToDelete) {
             taskToDelete.setIsDeleted(true);
             taskToDelete.setUpdatedAt(now);
             taskToDelete.setUpdatedBy(currentUser);
         }
+
+        // Tạo snapshot MỚI và delta cho công việc gốc
+        ObjectNode afterSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+        Map<Integer, UserEntity> userMap = task.getUserTasks().stream()
+                .map(UserTaskEntity::getUsers)
+                .distinct()
+                .collect(Collectors.toMap(UserEntity::getId, u -> u));
+        ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+        // Tạo và thêm bản ghi lịch sử cho công việc gốc
+        ObjectNode historyEntry = createHistoryEntry(task, "Xóa công việc (và các công việc con)", delta, currentVersion + 1);
+        ArrayNode history = (task.getHistory() != null && task.getHistory().isArray())
+                ? (ArrayNode) task.getHistory()
+                : CommonUtils.MAPPER.createArrayNode();
+        history.add(historyEntry);
+        task.setHistory(history);
 
         taskRepository.saveAll(tasksToDelete);
 
@@ -524,16 +550,33 @@ public class TaskServiceImpl implements TaskService {
     @Transactional
     @Override
     public void restoreTask(Integer id) {
-        TaskEntity taskToRestore = taskRepository.findById(id)
+        TaskEntity taskToRestore = taskRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy task ID " + id));
 
         if (!Boolean.TRUE.equals(taskToRestore.getIsDeleted())) {
             throw new APIException(ErrorEnum.INVALID_REQUEST, "Task này không ở trạng thái đã xóa.");
         }
 
-        taskToRestore.setIsDeleted(false);
+        // Chụp snapshot trạng thái CŨ của công việc gốc
+        ObjectNode beforeSnapshot = buildTaskSnapshot(taskToRestore, taskToRestore.getUserTasks());
+        int currentVersion = taskToRestore.getVersion() != null ? taskToRestore.getVersion() : 1;
+
+        // Thu thập tất cả công việc cần khôi phục (gốc và các con đã bị xóa)
+        List<TaskEntity> tasksToProcess = new ArrayList<>();
+        collectTasksToRestoreRecursively(taskToRestore, tasksToProcess);
+
+        LocalDateTime now = LocalDateTime.now();
+        String currentUser = CommonUtils.getCurrentUserName();
+
         taskToRestore.setUpdatedAt(LocalDateTime.now());
         taskToRestore.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+        // Đánh dấu tất cả là chưa xóa
+        for (TaskEntity task : tasksToProcess) {
+            task.setIsDeleted(false);
+            task.setUpdatedAt(now);
+            task.setUpdatedBy(currentUser);
+        }
 
         // Coi như một task mới được thêm vào cuối danh sách
         Optional<TaskEntity> lastTask;
@@ -548,6 +591,23 @@ public class TaskServiceImpl implements TaskService {
 
         double newPosition = lastTask.map(task -> task.getPosition() + 1.0).orElse(1.0);
         taskToRestore.setPosition(newPosition);
+
+        // Tạo snapshot MỚI và delta cho công việc gốc
+        ObjectNode afterSnapshot = buildTaskSnapshot(taskToRestore, taskToRestore.getUserTasks());
+        Map<Integer, UserEntity> userMap = taskToRestore.getUserTasks().stream()
+                .map(UserTaskEntity::getUsers)
+                .distinct()
+                .collect(Collectors.toMap(UserEntity::getId, u -> u));
+        ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+        // Tạo và ghi lịch sử cho công việc gốc
+        ObjectNode historyEntry = createHistoryEntry(taskToRestore, "Khôi phục công việc (và các công việc con)", delta, currentVersion + 1);
+        ArrayNode history = (taskToRestore.getHistory() != null && taskToRestore.getHistory().isArray())
+                ? (ArrayNode) taskToRestore.getHistory()
+                : CommonUtils.MAPPER.createArrayNode();
+        history.add(historyEntry);
+        taskToRestore.setHistory(history);
+
         taskRepository.save(taskToRestore);
     }
 
@@ -1144,5 +1204,15 @@ public class TaskServiceImpl implements TaskService {
                 .filter(Objects::nonNull)
                 .sorted()
                 .collect(Collectors.joining(", "));
+    }
+
+    // Thu thập tất cả các task đã bị xóa để phục hồi
+    private void collectTasksToRestoreRecursively(TaskEntity task, List<TaskEntity> tasksToRestore) {
+        tasksToRestore.add(task);
+        // Sử dụng phương thức repository mới để tìm các con đã bị xóa
+        List<TaskEntity> children = taskRepository.findByParentIdAndIsDeletedTrueOrderByPositionAsc(task.getId());
+        for (TaskEntity child : children) {
+            collectTasksToRestoreRecursively(child, tasksToRestore);
+        }
     }
 }
