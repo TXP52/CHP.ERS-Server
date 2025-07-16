@@ -13,7 +13,8 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface UserTaskRepository extends JpaRepository<UserTaskEntity, Integer>, JpaSpecificationExecutor<UserTaskEntity> {
-    List<UserTaskEntity> findByTasks_Id(Integer taskId);
+    @Query("SELECT ut FROM UserTaskEntity ut JOIN FETCH ut.users WHERE ut.tasks.id = :taskId")
+    List<UserTaskEntity> findByTasks_Id(@Param("taskId") Integer taskId);
 
     @Query("""
         SELECT ut FROM UserTaskEntity ut

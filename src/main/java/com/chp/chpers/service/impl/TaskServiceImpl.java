@@ -321,12 +321,15 @@ public class TaskServiceImpl implements TaskService {
     @Transactional
     @Override
     public void updateTask(Integer id, TaskDTO.UpdateTaskRequest request) {
-        TaskEntity task = taskRepository.findByIdWithDetails(id)
+        TaskEntity task = taskRepository.findById(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + id));
 
-        Set<UserTaskEntity> oldUserTasks = new HashSet<>(task.getUserTasks());
+        Set<UserTaskEntity> oldUserTasks = new HashSet<>(userTaskRepository.findByTasks_Id(id));
+        task.setUserTasks(oldUserTasks);
 
-        // Lấy tất cả user ID liên quan từ trạng thái CŨ và MỚI để query một lần duy nhất
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, oldUserTasks);
+        int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
+
         Set<Integer> allUserIds = new HashSet<>();
         oldUserTasks.forEach(ut -> allUserIds.add(ut.getUsers().getId()));
         if (request.assignerIds() != null) allUserIds.addAll(request.assignerIds());
@@ -337,10 +340,6 @@ public class TaskServiceImpl implements TaskService {
         // Tạo một bản đồ (map) để tra cứu User, tránh query DB nhiều lần
         Map<Integer, UserEntity> userMap = userRepository.findAllById(allUserIds).stream()
                 .collect(Collectors.toMap(UserEntity::getId, user -> user));
-
-        // 1. Chụp snapshot TRƯỚC khi thay đổi
-        ObjectNode beforeSnapshot = buildTaskSnapshot(task, oldUserTasks);
-        int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
 
         // 2. Xóa các UserTask cũ khỏi collection trong bộ nhớ
         task.getUserTasks().clear();
@@ -381,6 +380,8 @@ public class TaskServiceImpl implements TaskService {
             task.setHistory(history);
 
             taskRepository.save(task);
+        } else {
+            log.info("Không có thay đổi nào được phát hiện cho Task ID: {}. Không tạo bản ghi lịch sử.", id);
         }
     }
 
