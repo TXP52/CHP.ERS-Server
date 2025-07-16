@@ -109,4 +109,17 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer>, JpaS
      * Dùng cho việc khôi phục cây công việc đệ quy.
      */
     List<TaskEntity> findByParentIdAndIsDeletedTrueOrderByPositionAsc(Integer parentId);
+
+    /**
+     * Tải đầy đủ thông tin chi tiết cho một danh sách các Task ID.
+     * @param taskIds Danh sách ID của các task cần tải.
+     * @return List các TaskEntity với các collection đã được fetch.
+     */
+    @Query("SELECT DISTINCT t FROM TaskEntity t " +
+            "LEFT JOIN FETCH t.userTasks ut " +
+            "LEFT JOIN FETCH ut.users u " +
+            "LEFT JOIN FETCH u.userInfo " +
+            "WHERE t.id IN :taskIds")
+    List<TaskEntity> findAllByIdWithDetails(@Param("taskIds") List<Integer> taskIds);
+
 }
