@@ -1,9 +1,9 @@
 package com.chp.chpers.controller;
 
 import com.chp.chpers.common.dto.APIResponse;
+import com.chp.chpers.config.security.authz.annotations.resources.DepartmentPermissions; // Import mới
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.service.DepartmentService;
-import com.fasterxml.jackson.databind.JsonNode;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -14,79 +14,63 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/departments")
 @RequiredArgsConstructor
-@Tag(name = "Quản lý phòng ban", description = "API CRUD phòng ban")
+@Tag(name = "Quản lý Phòng ban", description = "APIs CRUD cho phòng ban")
 public class DepartmentController {
 
     private final DepartmentService departmentService;
 
-    /*---------- 1. Tạo phòng ban ----------*/
     @PostMapping
-    @Operation(summary = "Tạo mới phòng ban")
+    @Operation(summary = "Tạo mới phòng ban (Yêu cầu chờ phê duyệt)")
+    @DepartmentPermissions.CanCreate
     public ResponseEntity<APIResponse<Integer>> createDepartment(
             @Valid @RequestBody DepartmentDTO.CreateDepartmentRequest req) {
-
         Integer id = departmentService.createDepartment(req);
-        APIResponse<Integer> resp = new APIResponse<>();
-        resp.setSuccess(true);
-        resp.setMessage("Tạo phòng ban thành công");
-        resp.setData(id);
-        return ResponseEntity.ok(resp);
+        return APIResponse.build(id, "Tạo phòng ban thành công (đã bỏ qua phê duyệt).");
     }
 
-    /*---------- 2. Cập nhật phòng ban ----------*/
     @PutMapping("/{id}")
-    @Operation(summary = "Cập nhật phòng ban")
+    @Operation(summary = "Cập nhật thông tin phòng ban")
+    @DepartmentPermissions.CanUpdate
     public ResponseEntity<APIResponse<Void>> updateDepartment(
             @PathVariable Integer id,
             @Valid @RequestBody DepartmentDTO.UpdateDepartmentRequest req) {
 
         departmentService.updateDepartment(id, req);
-        APIResponse<Void> resp = new APIResponse<>();
-        resp.setSuccess(true);
-        resp.setMessage("Cập nhật phòng ban thành công");
-        return ResponseEntity.ok(resp);
+        return APIResponse.build(null, "Cập nhật phòng ban thành công.");
     }
 
-    /*---------- 3. Vô hiệu hoá phòng ban ----------*/
     @DeleteMapping("/{id}")
     @Operation(summary = "Vô hiệu hoá phòng ban (soft delete)")
+    @DepartmentPermissions.CanDelete
     public ResponseEntity<APIResponse<Void>> disableDepartment(@PathVariable Integer id) {
         departmentService.disableDepartment(id);
-        APIResponse<Void> resp = new APIResponse<>();
-        resp.setSuccess(true);
-        resp.setMessage("Vô hiệu hoá phòng ban thành công");
-        return ResponseEntity.ok(resp);
+        return APIResponse.build(null, "Vô hiệu hoá phòng ban thành công.");
     }
 
-    /*---------- 4. Chi tiết phòng ban ----------*/
     @GetMapping("/{id}")
-    @Operation(summary = "Chi tiết phòng ban")
+    @Operation(summary = "Lấy chi tiết một phòng ban")
+    @DepartmentPermissions.CanRead
     public ResponseEntity<APIResponse<DepartmentDTO.DepartmentDetail>> getDepartmentDetail(@PathVariable Integer id) {
         DepartmentDTO.DepartmentDetail detail = departmentService.getDepartmentDetail(id);
         return APIResponse.build(detail);
     }
 
-    /*---------- 5. Danh sách phòng ban ----------*/
     @GetMapping
-    @Operation(summary = "Danh sách phòng ban chưa xóa")
+    @Operation(summary = "Lấy danh sách tất cả phòng ban chưa bị xóa")
+    @DepartmentPermissions.CanRead
     public ResponseEntity<APIResponse<DepartmentDTO.DepartmentListResponse>> listDepartments() {
         DepartmentDTO.DepartmentListResponse list = departmentService.listDepartments();
         return APIResponse.build(list);
     }
 
     @PostMapping("/{departmentId}/users")
-    @Operation(summary = "Gán danh sách người dùng vào phòng ban")
-    // Example permission, adjust as necessary:
-    // @PreAuthorize("@perm.check('DEPARTMENT', T(com.chp.chpers.common.constant.OpEnum).UPDATE)")
+    @Operation(summary = "Gán danh sách người dùng vào một phòng ban")
+    @DepartmentPermissions.CanUpdate // Gán user được xem là hành động "update" phòng ban
     public ResponseEntity<APIResponse<Void>> assignUsersToDepartment(
             @PathVariable Integer departmentId,
             @Valid @RequestBody DepartmentDTO.AssignUserIdsToDepartmentRequest request) {
         departmentService.assignUsersToDepartment(departmentId, request.userIds());
-        APIResponse<Void> resp = new APIResponse<>();
-        resp.setSuccess(true);
-        resp.setMessage("Đã gán " + request.userIds().size() + " người dùng vào phòng ban ID " + departmentId + " thành công.");
-        return ResponseEntity.ok(resp);
+        String message = String.format("Đã gán %d người dùng vào phòng ban ID %d thành công.", request.userIds().size(), departmentId);
+        return APIResponse.build(null, message);
     }
-
-
 }
