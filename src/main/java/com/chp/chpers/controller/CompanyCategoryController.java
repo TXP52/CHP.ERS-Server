@@ -1,6 +1,7 @@
 package com.chp.chpers.controller;
 
 import com.chp.chpers.common.dto.APIResponse;
+import com.chp.chpers.config.security.authz.annotations.resources.CompanyPermissions; // Import mới
 import com.chp.chpers.dto.CompanyCategoryDTO;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.CompanyCategoryService;
@@ -16,13 +17,14 @@ import java.util.List;
 @RestController
 @RequestMapping("/company-categories")
 @RequiredArgsConstructor
-@Tag(name = "Danh mục - Loại công ty", description = "API quản lý các loại công ty (để tham chiếu trong kinh nghiệm làm việc)")
+@Tag(name = "Danh mục - Công ty", description = "API quản lý danh mục các công ty (đối tác, khách hàng...)")
 public class CompanyCategoryController {
 
     private final CompanyCategoryService companyCategoryService;
 
     @PostMapping
-    @Operation(summary = "Tạo mới một loại công ty")
+    @Operation(summary = "Tạo mới một công ty trong danh mục")
+    @CompanyPermissions.CanCreateCategory
     public ResponseEntity<APIResponse<Integer>> createCompanyCategory(
             @Valid @RequestBody CompanyCategoryDTO.CreateCompanyCategoryRequest request) {
         Integer id = companyCategoryService.createCompanyCategory(request);
@@ -30,29 +32,26 @@ public class CompanyCategoryController {
     }
 
     @PutMapping("/{categoryId}")
-    @Operation(summary = "Cập nhật thông tin loại công ty")
+    @Operation(summary = "Cập nhật thông tin một công ty trong danh mục")
+    @CompanyPermissions.CanUpdateCategory
     public ResponseEntity<APIResponse<Void>> updateCompanyCategory(
             @PathVariable Integer categoryId,
             @Valid @RequestBody CompanyCategoryDTO.UpdateCompanyCategoryRequest request) {
         companyCategoryService.updateCompanyCategory(categoryId, request);
-        APIResponse<Void> response = new APIResponse<>();
-        response.setSuccess(true);
-        response.setMessage("Cập nhật loại công ty thành công.");
-        return ResponseEntity.ok(response);
+        return APIResponse.build(null, "Cập nhật loại công ty thành công.");
     }
 
     @DeleteMapping("/{categoryId}")
-    @Operation(summary = "Xóa (soft delete) loại công ty")
+    @Operation(summary = "Xóa (soft delete) một công ty khỏi danh mục")
+    @CompanyPermissions.CanDeleteCategory
     public ResponseEntity<APIResponse<Void>> deleteCompanyCategory(@PathVariable Integer categoryId) {
         companyCategoryService.deleteCompanyCategory(categoryId);
-        APIResponse<Void> response = new APIResponse<>();
-        response.setSuccess(true);
-        response.setMessage("Xóa loại công ty thành công.");
-        return ResponseEntity.ok(response);
+        return APIResponse.build(null, "Xóa loại công ty thành công.");
     }
 
     @GetMapping("/{categoryId}")
-    @Operation(summary = "Lấy chi tiết loại công ty")
+    @Operation(summary = "Lấy chi tiết một công ty trong danh mục")
+    @CompanyPermissions.CanReadCategory
     public ResponseEntity<APIResponse<CompanyCategoryDTO.CompanyCategoryDetail>> getCompanyCategoryDetail(
             @PathVariable Integer categoryId) {
         CompanyCategoryDTO.CompanyCategoryDetail detail = companyCategoryService.getCompanyCategoryDetail(categoryId);
@@ -60,14 +59,16 @@ public class CompanyCategoryController {
     }
 
     @GetMapping("/all")
-    @Operation(summary = "Lấy danh sách tất cả các loại công ty (không phân trang)")
+    @Operation(summary = "Lấy danh sách tất cả công ty trong danh mục (không phân trang)")
+    @CompanyPermissions.CanReadCategory
     public ResponseEntity<APIResponse<List<CompanyCategoryDTO.CompanyCategoryListItem>>> listAllCompanyCategories() {
         List<CompanyCategoryDTO.CompanyCategoryListItem> list = companyCategoryService.listAllCompanyCategories();
         return APIResponse.build(list);
     }
 
     @GetMapping
-    @Operation(summary = "Lấy danh sách loại công ty (phân trang, tìm kiếm)")
+    @Operation(summary = "Lấy danh sách công ty trong danh mục (phân trang, tìm kiếm)")
+    @CompanyPermissions.CanReadCategory
     public ResponseEntity<APIResponse<PaginatedResponse<CompanyCategoryDTO.CompanyCategoryListItem>>> listCompanyCategories(
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
