@@ -59,4 +59,5 @@ public interface ProjectService {
 
     ProjectDTO.ProjectOverviewDTO getProjectOverview(Integer projectId);
 
+    void updateEmployeeRoleInProject(Integer projectId, Integer userId, String roleUpdate);
 }

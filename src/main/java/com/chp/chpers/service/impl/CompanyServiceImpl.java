@@ -1,7 +1,8 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
-import com.chp.chpers.common.event.notification.CompanyCreatedEvent;
+import com.chp.chpers.common.event.category.CompanyCreatedEvent;
+import com.chp.chpers.common.event.category.CompanyUpdatedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.config.approval.RequiresApproval;
@@ -18,7 +19,6 @@ import com.chp.chpers.util.FileLocationHelper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.transaction.annotation.Transactional;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -131,6 +131,13 @@ public class CompanyServiceImpl implements CompanyService {
         company.setUpdatedAt(LocalDateTime.now());
         company.setUpdatedBy(CommonUtils.getCurrentUserName());
         companyRepo.save(company);
+        String oldName = company.getName();
+        eventPublisher.publishEvent(new CompanyUpdatedEvent(
+                this,
+                company.getId(),
+                oldName,
+                company.getName()
+        ));
 
         if (logoFile != null && !logoFile.isEmpty()) {
             try {
@@ -161,6 +168,7 @@ public class CompanyServiceImpl implements CompanyService {
             } catch (IOException e) {
                 throw new APIException(ErrorEnum.STORAGE_ERROR, "Lỗi khi đọc file logo: " + e.getMessage());
             }
+
         }
     }
 
