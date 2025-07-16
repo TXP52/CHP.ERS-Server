@@ -30,9 +30,12 @@ public class TaskEnum {
     @Getter
     @AllArgsConstructor
     public enum RequestStatus {
-        PENDING(0, "Đang chờ phê duyệt"),
+
+        PENDING(0, "Đang chờ duyệt"),
         APPROVED(1, "Đã phê duyệt"),
-        REJECTED(2, "Đã từ chối"),;
+        REJECTED(2, "Đã từ chối"),
+        CANCELED(3, "Đã hủy"),
+        NEEDS_REVISION(4, "Cần chỉnh sửa");
 
         private final Integer code;
         private final String description;
