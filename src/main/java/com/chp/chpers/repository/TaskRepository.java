@@ -103,4 +103,10 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer>, JpaS
             "LEFT JOIN FETCH u.userInfo " +
             "WHERE t.id = :taskId")
     Optional<TaskEntity> findByIdWithDetails(@Param("taskId") Integer taskId);
+
+    /**
+     * Lấy danh sách các task con đã bị xóa của một parent, sắp xếp theo position.
+     * Dùng cho việc khôi phục cây công việc đệ quy.
+     */
+    List<TaskEntity> findByParentIdAndIsDeletedTrueOrderByPositionAsc(Integer parentId);
 }
