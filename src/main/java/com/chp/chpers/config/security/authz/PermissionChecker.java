@@ -229,4 +229,46 @@ public class PermissionChecker {
         throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền cập nhật dự án này.");
     }
 
+    /**
+     * HÀM CHECK MỚI: Kiểm tra quyền quản lý phân quyền trong dự án (gán, cập nhật, xoá nhân viên).
+     * Cho phép nếu user có quyền chung PROJECT_PERMISSION:CREATE/UPDATE hoặc là Trưởng/Phó dự án.
+     */
+    public boolean checkProjectPermissionManagementPermission(Integer projectId) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof UserDetailsImpl)) {
+            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
+        }
+        Integer currentUserId = ((UserDetailsImpl) auth.getPrincipal()).getId();
+
+        // Tầng 1: Kiểm tra quyền chung (RBAC)
+        try {
+            String createPermission = "PROJECT_PERMISSION:CREATE";
+            String updatePermission = "PROJECT_PERMISSION:UPDATE";
+            var userPermissions = cacheService.loadPermissionsForUser(currentUserId);
+            if (userPermissions.contains(createPermission) || userPermissions.contains(updatePermission)) {
+                log.info("User ID {} has general permission for project permission management. Access granted.", currentUserId);
+                return true;
+            }
+        } catch (Exception e) {
+            log.warn("General permission check failed for user {}. Proceeding to contextual check for project ID {}.", currentUserId, projectId, e);
+        }
+
+        // Tầng 2: Kiểm tra quyền theo ngữ cảnh (vai trò trong dự án)
+        log.info("User ID {} lacks general permission. Checking contextual role for project ID {}.", currentUserId, projectId);
+        Optional<ProjectPermissionEntity> projectPermOpt = projectPermissionRepo
+                .findByProjects_IdAndUsers_IdAndIsDeletedFalse(projectId, currentUserId);
+
+        if (projectPermOpt.isPresent()) {
+            String role = projectPermOpt.get().getRole();
+            if ("Project Manager".equalsIgnoreCase(role) || "Phó dự án".equalsIgnoreCase(role)) {
+                log.info("User ID {} is a '{}' for project ID {}. Access granted for permission management.", currentUserId, role, projectId);
+                return true;
+            }
+        }
+
+        // Nếu không thỏa mãn điều kiện nào, từ chối truy cập
+        log.warn("Access denied for user ID {} on project ID {}. No sufficient permissions to manage project members.", currentUserId, projectId);
+        throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền quản lý phân quyền trong dự án này.");
+    }
+
 }

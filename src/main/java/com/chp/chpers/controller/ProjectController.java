@@ -57,6 +57,7 @@ public class ProjectController {
     /*---------- 3. Vô hiệu hoá dự án ----------*/
     @DeleteMapping("/{id}")
     @Operation(summary = "Vô hiệu hoá dự án (soft delete)")
+    @PreAuthorize("@perm.checkProjectUpdatePermission(#id)")
     public ResponseEntity<APIResponse<Void>> disableProject(@PathVariable Integer id) {
         projectService.disableProject(id);
         APIResponse<Void> resp = new APIResponse<>();
@@ -147,6 +148,7 @@ public class ProjectController {
     /*---------- 10. Gán nhân viên vào dự án ----------*/
     @PostMapping("/{projectId}/assign-employee")
     @Operation(summary = "Gán nhân viên vào dự án")
+    @PreAuthorize("@perm.checkProjectPermissionManagementPermission(#projectId)")
     public ResponseEntity<APIResponse<Void>> assignEmployeeToProject(
             @PathVariable Integer projectId,
             @Valid @RequestBody ProjectDTO.AssignEmployeeRequest req) {
