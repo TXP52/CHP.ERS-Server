@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -199,5 +200,28 @@ public class TaskController {
             @RequestBody TaskDTO.TaskFilterRequest filterRequest) {
         PaginatedResponse<TaskDTO.TaskListByProjectDTO> response = taskService.filterTasks(filterRequest);
         return APIResponse.build(response);
+    }
+
+    @PostMapping("/{taskId}/request-completion")
+    @Operation(summary = "Gửi yêu cầu hoàn thành một công việc để chờ duyệt")
+    @ResponseStatus(HttpStatus.ACCEPTED) // Trả về 202 Accepted khi yêu cầu được nhận
+    public ResponseEntity<APIResponse<Object>> requestTaskCompletion(@PathVariable Integer taskId) {
+        taskService.requestTaskCompletion(taskId);
+        return ResponseEntity.accepted().build();
+    }
+
+
+    @PutMapping("/{taskId}/status")
+    @Operation(summary = "Cập nhật trạng thái của công việc (chỉ Assignee được phép)")
+    @PreAuthorize("@permTask.checkIsTaskAssignee(#taskId)")
+    public ResponseEntity<APIResponse<Void>> updateTaskStatus(
+            @PathVariable Integer taskId,
+            @Valid @RequestBody TaskDTO.UpdateTaskStatusRequest request) {
+
+        taskService.updateTaskStatus(taskId, request);
+
+        // CustomExceptionHandler sẽ xử lý ApprovalPendingException nếu cần
+        // Nếu không có exception, trả về thành công
+        return APIResponse.build(null, "Cập nhật trạng thái công việc thành công.");
     }
 }
