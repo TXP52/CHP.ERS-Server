@@ -356,7 +356,6 @@ public class TaskServiceImpl implements TaskService {
         // 3. Cập nhật các trường thông tin của task
         if (request.title() != null) task.setTitle(request.title());
         if (request.content() != null) task.setContent(request.content());
-//        if (request.status() != null) task.setStatus(request.status());
         if (request.note() != null) task.setNote(request.note());
         if (request.deadline() != null) task.setDeadline(request.deadline());
         if (request.startDate() != null) task.setStartDate(request.startDate());
@@ -751,10 +750,9 @@ public class TaskServiceImpl implements TaskService {
         ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
         int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
 
-        if (request.getStartDate() != null) task.setStartDate(request.getStartDate());
-        if (request.getDeadline() != null) task.setDeadline(request.getDeadline());
+//        if (request.getStartDate() != null) task.setStartDate(request.getStartDate());
+//        if (request.getDeadline() != null) task.setDeadline(request.getDeadline());
         if (request.getNote() != null) task.setNote(request.getNote());
-        if (request.getStatus() != null) task.setStatus(request.getStatus());
 
         // Chụp snapshot trạng thái MỚI và tạo delta so sánh
         ObjectNode afterSnapshot = buildTaskSnapshot(task, task.getUserTasks());
@@ -869,6 +867,39 @@ public class TaskServiceImpl implements TaskService {
             // Tạo và lưu lịch sử
             saveHistory(task, "Cập nhật trạng thái", beforeSnapshot);
         }
+    }
+
+    // Cập nhật ghi chú cho task
+    @Transactional
+    @Override
+    public void updateTaskNote(Integer taskId, TaskDTO.UpdateTaskNoteRequest request) {
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+        UserEntity currentUser = userRepository.findById(currentUserId)
+                .orElseThrow(() -> new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng."));
+
+        TaskEntity task = taskRepository.findByIdWithDetails(taskId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
+
+        // Chụp snapshot trạng thái CŨ để ghi lịch sử
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+        int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
+
+        // Lấy họ tên đầy đủ, nếu không có thì dùng username
+        String fullName = CommonUtil.generateFullName(currentUser.getUserInfo());
+        String prefix = (fullName != null && !fullName.isBlank())
+                ? fullName + ": "
+                : currentUser.getUsername() + ": ";
+
+        // Tạo nội dung ghi chú mới
+        String newNote = prefix + request.note();
+
+        // Cập nhật ghi chú cho task
+        task.setNote(newNote);
+
+        // Cập nhật thông tin và lưu lịch sử
+        saveHistory(task, "Cập nhật ghi chú", beforeSnapshot);
+
+        log.info("User '{}' updated note for task ID {}.", currentUser.getUsername(), taskId);
     }
 
     // ============= THREAD ISOLATED TO UPDATE OVERDUE TASKS =============

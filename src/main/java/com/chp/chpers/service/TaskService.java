@@ -40,4 +40,6 @@ public interface TaskService {
 
     void updateTaskStatus(Integer taskId, TaskDTO.UpdateTaskStatusRequest request);
 
+    void updateTaskNote(Integer taskId, TaskDTO.UpdateTaskNoteRequest request);
+
 }
