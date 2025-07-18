@@ -4,6 +4,8 @@ import com.chp.chpers.common.constant.ApprovalStatusEnum;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.TaskEnum;
 import com.chp.chpers.common.constant.UserTaskEnum;
+import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
+import com.chp.chpers.common.event.approval.ApprovalRejectedEvent;
 import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
@@ -22,7 +24,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
-import jakarta.transaction.Transactional;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -33,9 +37,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
-
+import org.springframework.context.event.EventListener;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -882,7 +888,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = ApprovalPendingException.class)
     public void updateTaskStatus(Integer taskId, TaskDTO.UpdateTaskStatusRequest request) {
         TaskEntity task = taskRepository.findByIdWithDetails(taskId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
@@ -900,11 +906,14 @@ public class TaskServiceImpl implements TaskService {
                     .filter(ut -> ut.getRole().equals(UserTaskEnum.APPROVER.getCode())).findFirst()
                     .orElseThrow(() -> new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Công việc này chưa có người duyệt (Approver)."));
 
-            // ... (toàn bộ logic tạo ApprovalRequest và ném ApprovalPendingException)
             ApprovalRequestEntity approvalRequest = createCompletionApprovalRequest(task, approverAssignment.getUsers());
             ApprovalRequestEntity savedRequest = approvalRequestRepository.save(approvalRequest);
+
+            ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
             task.setRequestStatus(TaskEnum.RequestStatus.PENDING.getCode());
-            taskRepository.save(task);
+
+            saveHistory(task, "Gửi yêu cầu hoàn thành công việc", beforeSnapshot);
+
             applicationEventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
             throw new ApprovalPendingException(savedRequest.getId());
 
@@ -1365,6 +1374,7 @@ public class TaskServiceImpl implements TaskService {
                 .status(ApprovalStatusEnum.PENDING.getCode())
                 .payload(payload)
                 .payloadClassName(TaskDTO.UpdateTaskStatusRequest.class.getName())
+                .targetMethodName("updateTaskStatus")
                 .requesterId(CommonUtils.getCurrentUserId())
                 .requesterUsername(CommonUtils.getCurrentUserName())
                 .assigneeId(approver.getId())
@@ -1372,5 +1382,112 @@ public class TaskServiceImpl implements TaskService {
                 .updatedAt(LocalDateTime.now())
                 .history(CommonUtils.MAPPER.createArrayNode())
                 .build();
+    }
+
+    /**
+     * Lắng nghe sự kiện sau khi một yêu cầu được CHẤP THUẬN.
+     * Cập nhật trạng thái của Task thành COMPLETED.
+     */
+    @Async
+    @EventListener(ApprovalExecutedEvent.class)
+    public void handleTaskCompletionApproval(ApprovalExecutedEvent event) {
+        ApprovalRequestEntity request = event.getRequest();
+        if (!"TASK".equals(request.getRequestType())) {
+            return;
+        }
+
+        JsonNode payload = request.getPayload();
+        if (payload == null || !payload.has("taskId")) {
+            log.error("Approval request {} for TASK is missing 'taskId' in payload.", request.getId());
+            return;
+        }
+
+        Integer taskId = payload.get("taskId").asInt();
+        TaskEntity task = taskRepository.findByIdWithDetails(taskId).orElse(null);
+
+        if (task == null) {
+            log.error("Task with ID {} from approved request {} not found.", taskId, request.getId());
+            return;
+        }
+
+        // Chụp snapshot TRƯỚC khi thay đổi
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+
+        // 1. Thực hiện thay đổi nghiệp vụ chính
+        task.setStatus(payload.get("finalStatus").asInt());
+        task.setRequestStatus(TaskEnum.RequestStatus.APPROVED.getCode());
+        task.setUpdatedAt(LocalDateTime.now());
+        task.setUpdatedBy(request.getProcessedByUsername());
+
+        // 2. Lưu lại thay đổi nghiệp vụ ngay lập tức (quan trọng!)
+        TaskEntity updatedTask = taskRepository.save(task);
+
+        // 3. Tạo và lưu lịch sử (dựa trên trạng thái trước và sau khi save)
+        ObjectNode afterSnapshot = buildTaskSnapshot(updatedTask, updatedTask.getUserTasks());
+        Map<Integer, UserEntity> userMap = updatedTask.getUserTasks().stream().map(UserTaskEntity::getUsers).distinct().collect(Collectors.toMap(UserEntity::getId, u -> u));
+        ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+        if (!delta.isEmpty()) {
+            ObjectNode historyEntry = createHistoryEntry(updatedTask, "Công việc được xác nhận hoàn thành", delta, updatedTask.getVersion());
+            ArrayNode history = (updatedTask.getHistory() != null && updatedTask.getHistory().isArray()) ? (ArrayNode) updatedTask.getHistory() : CommonUtils.MAPPER.createArrayNode();
+            history.add(historyEntry);
+            updatedTask.setHistory(history);
+            taskRepository.save(updatedTask); // Lưu lại lần nữa để cập nhật history
+        }
+
+        log.info("Successfully updated status for Task ID {} to COMPLETED after approval.", taskId);
+    }
+
+    /**
+     * Lắng nghe sự kiện sau khi một yêu cầu bị TỪ CHỐI.
+     * Cập nhật requestStatus của Task thành REJECTED.
+     */
+    @Async
+    @EventListener(ApprovalRejectedEvent.class)
+    public void handleTaskCompletionRejection(ApprovalRejectedEvent event) {
+        ApprovalRequestEntity request = event.getRequest();
+        if (!"TASK".equals(request.getRequestType())) {
+            return;
+        }
+
+        JsonNode payload = request.getPayload();
+        if (payload == null || !payload.has("taskId")) {
+            log.error("Approval request {} for TASK is missing 'taskId' in payload.", request.getId());
+            return;
+        }
+
+        Integer taskId = payload.get("taskId").asInt();
+        TaskEntity task = taskRepository.findByIdWithDetails(taskId).orElse(null);
+
+        if (task == null) {
+            log.error("Task with ID {} from rejected request {} not found.", taskId, request.getId());
+            return;
+        }
+
+        // Chụp snapshot TRƯỚC khi thay đổi
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+
+        // 1. Thực hiện thay đổi nghiệp vụ chính
+        task.setRequestStatus(TaskEnum.RequestStatus.REJECTED.getCode());
+        task.setUpdatedAt(LocalDateTime.now());
+        task.setUpdatedBy(request.getProcessedByUsername());
+
+        // 2. Lưu lại thay đổi nghiệp vụ ngay lập tức (quan trọng!)
+        TaskEntity updatedTask = taskRepository.save(task);
+
+        // 3. Tạo và lưu lịch sử
+        ObjectNode afterSnapshot = buildTaskSnapshot(updatedTask, updatedTask.getUserTasks());
+        Map<Integer, UserEntity> userMap = updatedTask.getUserTasks().stream().map(UserTaskEntity::getUsers).distinct().collect(Collectors.toMap(UserEntity::getId, u -> u));
+        ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+        if (!delta.isEmpty()) {
+            ObjectNode historyEntry = createHistoryEntry(updatedTask, "Yêu cầu hoàn thành công việc bị từ chối", delta, updatedTask.getVersion());
+            ArrayNode history = (updatedTask.getHistory() != null && updatedTask.getHistory().isArray()) ? (ArrayNode) updatedTask.getHistory() : CommonUtils.MAPPER.createArrayNode();
+            history.add(historyEntry);
+            updatedTask.setHistory(history);
+            taskRepository.save(updatedTask);
+        }
+
+        log.info("Successfully updated requestStatus for Task ID {} to REJECTED.", taskId);
     }
 }
