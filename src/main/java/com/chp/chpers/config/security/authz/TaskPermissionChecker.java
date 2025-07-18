@@ -61,4 +61,26 @@ public class TaskPermissionChecker {
             throw new APIException(ErrorEnum.ACCESS_DENIED, "Chỉ người được giao (Assignee) mới có quyền cập nhật công việc này.");
         }
     }
+
+    /**
+     * Kiểm tra xem người dùng hiện tại có phải là người liên quan đến công việc không.
+     * @param taskId ID của công việc cần kiểm tra.
+     * @return true nếu là người liên quan.
+     * @throws APIException nếu không phải.
+     */
+    public boolean checkIsUserRelatedToTask(Integer taskId) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof UserDetailsImpl)) {
+            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
+        }
+        Integer currentUserId = ((UserDetailsImpl) auth.getPrincipal()).getId();
+
+        boolean isRelated = userTaskRepo.existsByTasks_IdAndUsers_Id(taskId, currentUserId);
+
+        if (isRelated) {
+            return true;
+        } else {
+            throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không phải là người liên quan đến công việc này.");
+        }
+    }
 }
