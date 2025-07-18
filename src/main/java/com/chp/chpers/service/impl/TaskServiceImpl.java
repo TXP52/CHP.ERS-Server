@@ -1389,7 +1389,8 @@ public class TaskServiceImpl implements TaskService {
      * Cập nhật trạng thái của Task thành COMPLETED.
      */
     @Async
-    @EventListener(ApprovalExecutedEvent.class)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void handleTaskCompletionApproval(ApprovalExecutedEvent event) {
         ApprovalRequestEntity request = event.getRequest();
         if (!"TASK".equals(request.getRequestType())) {
@@ -1443,7 +1444,8 @@ public class TaskServiceImpl implements TaskService {
      * Cập nhật requestStatus của Task thành REJECTED.
      */
     @Async
-    @EventListener(ApprovalRejectedEvent.class)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void handleTaskCompletionRejection(ApprovalRejectedEvent event) {
         ApprovalRequestEntity request = event.getRequest();
         if (!"TASK".equals(request.getRequestType())) {
