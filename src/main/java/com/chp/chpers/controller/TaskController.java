@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -199,5 +200,17 @@ public class TaskController {
             @RequestBody TaskDTO.TaskFilterRequest filterRequest) {
         PaginatedResponse<TaskDTO.TaskListByProjectDTO> response = taskService.filterTasks(filterRequest);
         return APIResponse.build(response);
+    }
+
+    @PutMapping("/{taskId}/updateTaskStatus")
+    @Operation(summary = "Cập nhật trạng thái của công việc (chỉ Assignee được phép)")
+    @PreAuthorize("@permTask.checkIsTaskAssignee(#taskId)")
+    public ResponseEntity<APIResponse<Void>> updateTaskStatus(
+            @PathVariable Integer taskId,
+            @Valid @RequestBody TaskDTO.UpdateTaskStatusRequest request) {
+
+        taskService.updateTaskStatus(taskId, request);
+
+        return APIResponse.build(null, "Cập nhật trạng thái công việc thành công.");
     }
 }

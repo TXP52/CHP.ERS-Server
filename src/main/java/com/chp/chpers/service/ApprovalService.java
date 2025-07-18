@@ -47,4 +47,12 @@ public interface ApprovalService {
      * @return Một trang các yêu cầu.
      */
     PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> searchAllRequests(ApprovalDTO.ApprovalFilterRequest filter);
+
+    /**
+     * Người đăng nhập lấy danh sách các yêu cầu phê duyệt của họ theo dự án.
+     * @param filter DTO chứa các tiêu chí lọc theo dự án, bao gồm ID dự án, trạng thái yêu cầu, v.v.
+     * @return Danh sách các yêu cầu phê duyệt của người dùng theo dự án.
+     */
+    ApprovalDTO.MyProjectApprovalsResponse getMyRequestsByProject(ApprovalDTO.MyProjectApprovalsFilter filter);
+
 }
