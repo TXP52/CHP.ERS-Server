@@ -832,62 +832,6 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
-    @Transactional
-    public void requestTaskCompletion(Integer taskId) {
-        TaskEntity task = taskRepository.findById(taskId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
-
-        // Kiểm tra các điều kiện không hợp lệ
-        if (Integer.valueOf(TaskEnum.Status.COMPLETED.getCode()).equals(task.getStatus())) {
-            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Công việc này đã được hoàn thành trước đó.");
-        }
-        if (Integer.valueOf(TaskEnum.RequestStatus.PENDING.getCode()).equals(task.getRequestStatus())) {
-            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Yêu cầu hoàn thành công việc này đang chờ duyệt.");
-        }
-
-        // Tìm người duyệt (Approver)
-        UserTaskEntity approverAssignment = task.getUserTasks().stream()
-                .filter(ut -> ut.getRole().equals(UserTaskEnum.APPROVER.getCode()))
-                .findFirst()
-                .orElseThrow(() -> new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Công việc này chưa có người duyệt (Approver). Không thể yêu cầu hoàn thành."));
-
-        UserEntity approver = approverAssignment.getUsers();
-
-        // Tạo payload
-        ObjectNode payload = CommonUtils.MAPPER.createObjectNode();
-        payload.put("taskId", taskId);
-        payload.put("finalStatus", TaskEnum.Status.COMPLETED.getCode());
-
-        // Tạo và lưu ApprovalRequest
-        ApprovalRequestEntity approvalRequest = ApprovalRequestEntity.builder()
-                .requestType("TASK")
-                .description("Yêu cầu xác nhận hoàn thành công việc: " + task.getProjects().getCode() + "-" + task.getTaskKey() + " - " + task.getTitle())
-                .status(ApprovalStatusEnum.PENDING.getCode())
-                .payload(payload)
-                .payloadClassName(this.getClass().getName()) // Sử dụng tên class của service làm định danh
-                .requesterId(CommonUtils.getCurrentUserId())
-                .requesterUsername(CommonUtils.getCurrentUserName())
-                .assigneeId(approver.getId())
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .history(CommonUtils.MAPPER.createArrayNode())
-                .build();
-        ApprovalRequestEntity savedRequest = approvalRequestRepository.save(approvalRequest);
-
-        // Cập nhật trạng thái của Task
-        task.setRequestStatus(TaskEnum.RequestStatus.PENDING.getCode());
-        task.setUpdatedAt(LocalDateTime.now());
-        task.setUpdatedBy(CommonUtils.getCurrentUserName());
-        taskRepository.save(task);
-
-        // Bắn sự kiện notification
-        applicationEventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
-
-        // Ném exception để controller/handler biết và trả về 202 Accepted
-        throw new ApprovalPendingException(savedRequest.getId());
-    }
-
-    @Override
     @Transactional(noRollbackFor = ApprovalPendingException.class)
     public void updateTaskStatus(Integer taskId, TaskDTO.UpdateTaskStatusRequest request) {
         TaskEntity task = taskRepository.findByIdWithDetails(taskId)
@@ -1309,8 +1253,8 @@ public class TaskServiceImpl implements TaskService {
                         if (!beforeIds.equals(afterIds)) {
                             ObjectNode change = CommonUtils.MAPPER.createObjectNode();
                             change.put("field", fieldName);
-                            change.put("from", idSetToUsernameString(beforeIds, userMap));
-                            change.put("to", idSetToUsernameString(afterIds, userMap));
+                            change.put("from", idSetToUserString(beforeIds, userMap));
+                            change.put("to", idSetToUserString(afterIds, userMap));
                             delta.add(change);
                         }
                     } else {
@@ -1341,14 +1285,29 @@ public class TaskServiceImpl implements TaskService {
         return set;
     }
 
-    private String idSetToUsernameString(Set<Integer> ids, Map<Integer, UserEntity> userMap) {
+    private String idSetToUserString(Set<Integer> ids, Map<Integer, UserEntity> userMap) {
         if (ids == null || ids.isEmpty()) {
             return "";
         }
         return ids.stream()
-                .map(id -> userMap.getOrDefault(id, new UserEntity()).getUsername())
-                .filter(Objects::nonNull)
-                .sorted()
+                .map(id -> {
+                    UserEntity user = userMap.get(id);
+                    // Xử lý trường hợp không tìm thấy user trong map
+                    if (user == null) {
+                        return "UnknownUser(" + id + ",unknown)";
+                    }
+                    // Sử dụng hàm tiện ích để lấy họ tên đầy đủ
+                    String fullName = CommonUtil.generateFullName(user.getUserInfo());
+                    // Nếu không có họ tên, dùng tạm username
+                    if (fullName == null || fullName.isBlank()) {
+                        fullName = "Người dùng chưa điền thông tin cá nhân";
+                    }
+                    return String.format("%s(%d,%s)",
+                            fullName,
+                            user.getId(),
+                            user.getUsername());
+                })
+                .sorted() // Sắp xếp để output luôn nhất quán
                 .collect(Collectors.joining(", "));
     }
 

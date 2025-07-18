@@ -202,16 +202,7 @@ public class TaskController {
         return APIResponse.build(response);
     }
 
-    @PostMapping("/{taskId}/request-completion")
-    @Operation(summary = "Gửi yêu cầu hoàn thành một công việc để chờ duyệt")
-    @ResponseStatus(HttpStatus.ACCEPTED) // Trả về 202 Accepted khi yêu cầu được nhận
-    public ResponseEntity<APIResponse<Object>> requestTaskCompletion(@PathVariable Integer taskId) {
-        taskService.requestTaskCompletion(taskId);
-        return ResponseEntity.accepted().build();
-    }
-
-
-    @PutMapping("/{taskId}/status")
+    @PutMapping("/{taskId}/updateTaskStatus")
     @Operation(summary = "Cập nhật trạng thái của công việc (chỉ Assignee được phép)")
     @PreAuthorize("@permTask.checkIsTaskAssignee(#taskId)")
     public ResponseEntity<APIResponse<Void>> updateTaskStatus(
@@ -220,8 +211,6 @@ public class TaskController {
 
         taskService.updateTaskStatus(taskId, request);
 
-        // CustomExceptionHandler sẽ xử lý ApprovalPendingException nếu cần
-        // Nếu không có exception, trả về thành công
         return APIResponse.build(null, "Cập nhật trạng thái công việc thành công.");
     }
 }

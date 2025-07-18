@@ -38,8 +38,6 @@ public interface TaskService {
 
     PaginatedResponse<TaskDTO.TaskListByProjectDTO> filterTasks(TaskDTO.TaskFilterRequest filter);
 
-    void requestTaskCompletion(Integer taskId);
-
     void updateTaskStatus(Integer taskId, TaskDTO.UpdateTaskStatusRequest request);
 
 }

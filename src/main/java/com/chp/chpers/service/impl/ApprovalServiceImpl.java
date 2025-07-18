@@ -377,4 +377,32 @@ public class ApprovalServiceImpl implements ApprovalService {
         );
     }
 
+    @Override
+    public ApprovalDTO.MyProjectApprovalsResponse getMyRequestsByProject(ApprovalDTO.MyProjectApprovalsFilter filter) {
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+        if (currentUserId == null) {
+            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
+        }
+
+        String sortByField = filter.getSortBy();
+        if ("createdAt".equalsIgnoreCase(sortByField)) {
+            sortByField = "created_at";
+        }
+        Sort sort = Sort.by(Sort.Direction.fromString(filter.getSortDir()), sortByField);
+        Pageable pageable = PageRequest.of(filter.getPage(), filter.getSize(), sort);
+
+        Page<ApprovalRequestEntity> pageResult = approvalRepo.findMyRequestsByProjectNative(
+                currentUserId,
+                filter.projectId(),
+                filter.status(),
+                pageable
+        );
+
+        List<ApprovalDTO.ApprovalRequestListItem> dtoList = pageResult.getContent().stream()
+                .map(this::toListItemDto)
+                .collect(Collectors.toList());
+
+        return new ApprovalDTO.MyProjectApprovalsResponse(dtoList, pageResult.getTotalElements());
+    }
+
 }
