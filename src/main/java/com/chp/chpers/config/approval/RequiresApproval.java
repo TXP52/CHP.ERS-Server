@@ -19,4 +19,10 @@ public @interface RequiresApproval {
      * Ví dụ: "Yêu cầu tạo phòng ban mới: {{name}}"
      */
     String descriptionTemplate();
+
+    /**
+     * Tên của phương thức nghiệp vụ sẽ được gọi sau khi phê duyệt.
+     * Ví dụ: "createCompany", "createDepartment"
+     */
+    String targetMethodName();
 }
