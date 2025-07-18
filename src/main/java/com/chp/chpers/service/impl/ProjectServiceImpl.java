@@ -143,7 +143,6 @@ public class ProjectServiceImpl implements ProjectService {
 
                 String oldName = projectUpdate.getName();
 
-
                 if (newPMPermissionOpt.isPresent()) {
                     // Cập nhật quyền hiện có.
                     ProjectPermissionEntity newPermission = newPMPermissionOpt.get();
@@ -169,7 +168,7 @@ public class ProjectServiceImpl implements ProjectService {
                         oldName,
                         projectUpdate.getName(),
                         projectUpdate.getType(),
-                        null // ProjectEntity không có constructionLevel
+                        null
                 ));
             }
         }
@@ -979,32 +978,16 @@ public class ProjectServiceImpl implements ProjectService {
         UserEntity user = userRepo.findById(req.userId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID: " + req.userId()));
 
-        // 3. Kiểm tra quyền hiện có.
-        var permissionOpt = projectPermissionRepo.findAll().stream()
-                .filter(p -> p.getProjects().getId().equals(projectId) && p.getUsers().getId().equals(req.userId()))
-                .findFirst();
-
-        if (permissionOpt.isPresent()) {
-            // 4a. Cập nhật quyền hiện có
-            ProjectPermissionEntity existingPermission = permissionOpt.get();
-            existingPermission.setRole(req.role());
-            existingPermission.setDescription(req.description());
-            existingPermission.setIsDeleted(false); // Reactivate if it was deleted
-            existingPermission.setUpdatedAt(java.time.Instant.now());
-            existingPermission.setUpdatedBy(CommonUtils.getCurrentUserName());
-            projectPermissionRepo.save(existingPermission);
-        } else {
-            // 4b. Tạo quyền mới
-            ProjectPermissionEntity newPermission = new ProjectPermissionEntity();
-            newPermission.setProjects(project);
-            newPermission.setUsers(user);
-            newPermission.setRole(req.role());
-            newPermission.setDescription(req.description());
-            newPermission.setIsDeleted(false);
-            newPermission.setCreatedAt(java.time.Instant.now());
-            newPermission.setCreatedBy(CommonUtils.getCurrentUserName());
-            projectPermissionRepo.save(newPermission);
-        }
+        // 3. Tạo quyền mới
+        ProjectPermissionEntity newPermission = new ProjectPermissionEntity();
+        newPermission.setProjects(project);
+        newPermission.setUsers(user);
+        newPermission.setRole(req.role());
+        newPermission.setDescription(req.description());
+        newPermission.setIsDeleted(false);
+        newPermission.setCreatedAt(java.time.Instant.now());
+        newPermission.setCreatedBy(CommonUtils.getCurrentUserName());
+        projectPermissionRepo.save(newPermission);
     }
 
     @Override
