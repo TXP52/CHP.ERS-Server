@@ -244,6 +244,9 @@ public class TaskDTO {
             Integer newStatus
     ) {}
 
-
+    public record UpdateTaskNoteRequest(
+            @NotBlank(message = "Nội dung ghi chú không được để trống")
+            String note
+    ) {}
 
 }

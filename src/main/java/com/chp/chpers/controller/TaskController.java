@@ -213,4 +213,16 @@ public class TaskController {
 
         return APIResponse.build(null, "Cập nhật trạng thái công việc thành công.");
     }
+
+
+    @PatchMapping("/{taskId}/updateTaskNote")
+    @Operation(summary = "Cập nhật ghi chú cho một công việc (dành cho tất cả người liên quan)")
+    @PreAuthorize("@permTask.checkIsUserRelatedToTask(#taskId)")
+    public ResponseEntity<APIResponse<Void>> updateTaskNote(
+            @PathVariable Integer taskId,
+            @Valid @RequestBody TaskDTO.UpdateTaskNoteRequest request) {
+
+        taskService.updateTaskNote(taskId, request);
+        return APIResponse.build(null, "Cập nhật ghi chú thành công.");
+    }
 }
