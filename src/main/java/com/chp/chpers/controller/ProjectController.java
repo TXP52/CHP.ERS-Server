@@ -176,6 +176,7 @@ public class ProjectController {
     /*---------- 12. Xoá nhân viên khỏi dự án ----------*/
     @DeleteMapping("/{projectId}/remove-employee/{userId}")
     @Operation(summary = "Xoá nhân viên khỏi dự án")
+    @PreAuthorize("@perm.checkProjectPermissionManagementPermission(#projectId)")
     public ResponseEntity<APIResponse<Void>> removeEmployeeFromProject(
             @PathVariable Integer projectId,
             @PathVariable Integer userId) {
@@ -211,6 +212,7 @@ public class ProjectController {
     /*---------- 15. Cập nhật role trong dự án ----------*/
     @PutMapping("/{projectId}/roleUpdate/{userId}")
     @Operation(summary = "Cập nhật vai trò của nhân viên trong dự án")
+    @PreAuthorize("@perm.checkProjectPermissionManagementPermission(#projectId)")
     public ResponseEntity<APIResponse<Void>> updateEmployeeRoleInProject(
             @PathVariable Integer projectId,
             @PathVariable Integer userId,
