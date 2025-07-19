@@ -1188,6 +1188,25 @@ public class TaskServiceImpl implements TaskService {
         return CommonUtils.MAPPER.valueToTree(dto);
     }
 
+    // Phương thức nạp chồng (overloaded) mới để xử lý cho các tiến trình bất đồng bộ
+    private ObjectNode createHistoryEntry(TaskEntity task, String action, ArrayNode deltaNode, int versionToLog, UserEntity actor) {
+        String avatarUrl = (actor != null) ? actor.getAvatarUrl() : null;
+        String changedBy = (actor != null) ? actor.getUsername() : "NOT_FOUND";
+
+        AuditDTO.TaskHistoryEntry dto = new AuditDTO.TaskHistoryEntry(
+                task.getId(),
+                task.getProjects().getCode() + "-" + task.getTaskKey(),
+                versionToLog,
+                action,
+                changedBy,
+                avatarUrl,
+                LocalDateTime.now().toString(),
+                buildTaskSnapshot(task, task.getUserTasks()),
+                deltaNode != null ? deltaNode : CommonUtils.MAPPER.createArrayNode()
+        );
+
+        return CommonUtils.MAPPER.valueToTree(dto);
+    }
 
     private void saveHistory(TaskEntity task, String action, ObjectNode beforeSnapshot) {
         ObjectNode afterSnapshot = buildTaskSnapshot(task, task.getUserTasks());
@@ -1419,7 +1438,8 @@ public class TaskServiceImpl implements TaskService {
         ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
 
         if (!delta.isEmpty()) {
-            ObjectNode historyEntry = createHistoryEntry(updatedTask, "Công việc được xác nhận hoàn thành", delta, updatedTask.getVersion());
+            UserEntity approver = userRepository.findById(request.getProcessedById()).orElse(null);
+            ObjectNode historyEntry = createHistoryEntry(updatedTask, "Công việc được xác nhận hoàn thành", delta, updatedTask.getVersion(), approver);
             ArrayNode history = (updatedTask.getHistory() != null && updatedTask.getHistory().isArray()) ? (ArrayNode) updatedTask.getHistory() : CommonUtils.MAPPER.createArrayNode();
             history.add(historyEntry);
             updatedTask.setHistory(history);
@@ -1473,7 +1493,8 @@ public class TaskServiceImpl implements TaskService {
         ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
 
         if (!delta.isEmpty()) {
-            ObjectNode historyEntry = createHistoryEntry(updatedTask, "Yêu cầu hoàn thành công việc bị từ chối", delta, updatedTask.getVersion());
+            UserEntity rejecter = userRepository.findById(request.getProcessedById()).orElse(null);
+            ObjectNode historyEntry = createHistoryEntry(updatedTask, "Yêu cầu hoàn thành công việc bị từ chối", delta, updatedTask.getVersion(), rejecter);
             ArrayNode history = (updatedTask.getHistory() != null && updatedTask.getHistory().isArray()) ? (ArrayNode) updatedTask.getHistory() : CommonUtils.MAPPER.createArrayNode();
             history.add(historyEntry);
             updatedTask.setHistory(history);
