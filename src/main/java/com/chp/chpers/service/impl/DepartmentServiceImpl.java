@@ -41,9 +41,6 @@ public class DepartmentServiceImpl implements DepartmentService {
     private final ObjectMapper objectMapper;
     private final FailedApprovalEventRepository failedEventRepo;
 
-
-
-
     @RequiresApproval(
             resourceCode = "DEPARTMENT",
             descriptionTemplate = "Yêu cầu tạo phòng ban mới",
