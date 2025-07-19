@@ -411,4 +411,40 @@ public class ApprovalServiceImpl implements ApprovalService {
         return new ApprovalDTO.MySubmittedRequestsByProjectResponse(dtoList, pendingCount);
     }
 
+    @Override
+    public ApprovalDTO.MyApprovalsByProjectResponse getApprovalsForMeByProject(ApprovalDTO.MyApprovalsByProjectFilter filter) {
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+        UserEntity currentUser = userRepo.findById(currentUserId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Current user not found."));
+        Set<Integer> currentUserRoleIds = currentUser.getRoles().stream().map(RoleEntity::getId).collect(Collectors.toSet());
+
+        Sort sort = Sort.by(Sort.Direction.fromString(filter.sortDir() != null ? filter.sortDir() : "desc"), filter.sortBy() != null ? filter.sortBy() : "createdAt");
+        Pageable pageable = PageRequest.of(filter.page() != null ? filter.page() : 0, filter.size() != null ? filter.size() : 10, sort);
+
+        Page<ApprovalRequestEntity> pageResult = approvalRepo.findApprovalsForMeByProjectNative(
+                currentUserId,
+                currentUserRoleIds,
+                filter.projectId(),
+                filter.status(),
+                filter.requestType(),
+                filter.searchTerm(),
+                pageable
+        );
+
+        long pendingCount = approvalRepo.countPendingRequestsForMeByProjectNative(
+                currentUserId,
+                currentUserRoleIds,
+                filter.projectId()
+        );
+
+        List<ApprovalDTO.ApprovalRequestListItem> dtoList = pageResult.getContent().stream()
+                .map(this::toListItemDto)
+                .collect(Collectors.toList());
+
+        // <<< THAY ĐỔI: Chỉ trả về pendingCount >>>
+        return new ApprovalDTO.MyApprovalsByProjectResponse(
+                dtoList,
+                pendingCount
+        );
+    }
 }

@@ -55,4 +55,12 @@ public interface ApprovalService {
      */
     ApprovalDTO.MySubmittedRequestsByProjectResponse getMySubmittedRequestsByProject(ApprovalDTO.MySubmittedRequestsByProjectFilter filter);
 
+    /**
+     * Người đăng nhập lấy danh sách các yêu cầu phê duyệt đang chờ họ xử lý theo dự án.
+     * @param filter DTO chứa các tiêu chí lọc theo dự án, bao gồm ID dự án, trạng thái yêu cầu, v.v.
+     * @return Danh sách các yêu cầu phê duyệt đang chờ xử lý của người dùng theo dự án.
+     */
+    ApprovalDTO.MyApprovalsByProjectResponse getApprovalsForMeByProject(ApprovalDTO.MyApprovalsByProjectFilter filter);
+
+
 }
