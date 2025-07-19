@@ -378,7 +378,7 @@ public class ApprovalServiceImpl implements ApprovalService {
     }
 
     @Override
-    public ApprovalDTO.MyProjectApprovalsResponse getMyRequestsByProject(ApprovalDTO.MyProjectApprovalsFilter filter) {
+    public ApprovalDTO.MySubmittedRequestsByProjectResponse getMySubmittedRequestsByProject(ApprovalDTO.MySubmittedRequestsByProjectFilter filter) {
         Integer currentUserId = CommonUtils.getCurrentUserId();
         if (currentUserId == null) {
             throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
@@ -398,11 +398,17 @@ public class ApprovalServiceImpl implements ApprovalService {
                 pageable
         );
 
+        long pendingCount = approvalRepo.countMyRequestsByProjectAndStatusNative(
+                currentUserId,
+                filter.projectId(),
+                ApprovalStatusEnum.PENDING.getCode()
+        );
+
         List<ApprovalDTO.ApprovalRequestListItem> dtoList = pageResult.getContent().stream()
                 .map(this::toListItemDto)
                 .collect(Collectors.toList());
 
-        return new ApprovalDTO.MyProjectApprovalsResponse(dtoList, pageResult.getTotalElements());
+        return new ApprovalDTO.MySubmittedRequestsByProjectResponse(dtoList, pendingCount);
     }
 
 }

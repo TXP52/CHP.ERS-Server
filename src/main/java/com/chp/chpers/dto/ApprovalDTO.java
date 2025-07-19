@@ -176,7 +176,7 @@ public class ApprovalDTO {
      * DTO để lọc danh sách "Yêu cầu phê duyệt của tôi trong dự án".
      * Dùng để lấy các yêu cầu phê duyệt liên quan đến một dự án cụ thể.
      */
-    public record MyProjectApprovalsFilter(
+    public record MySubmittedRequestsByProjectFilter(
             @NotNull Integer projectId,
             Integer status,
             Integer page,
@@ -194,8 +194,8 @@ public class ApprovalDTO {
      * DTO để trả về danh sách các yêu cầu phê duyệt trong dự án.
      * Dùng để hiển thị danh sách các yêu cầu phê duyệt liên quan đến một dự án cụ thể.
      */
-    public record MyProjectApprovalsResponse(
+    public record MySubmittedRequestsByProjectResponse(
             List<ApprovalRequestListItem> requests,
-            long totalCount
+            long pendingCount
     ) {}
 }
