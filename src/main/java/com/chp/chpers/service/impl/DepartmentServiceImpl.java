@@ -46,7 +46,7 @@ public class DepartmentServiceImpl implements DepartmentService {
 
     @RequiresApproval(
             resourceCode = "DEPARTMENT",
-            descriptionTemplate = "Yêu cầu tạo phòng ban mới: {{name}}",
+            descriptionTemplate = "Yêu cầu tạo phòng ban mới",
             targetMethodName = "createDepartment"
     )
     @Transactional(noRollbackFor = ApprovalPendingException.class)
