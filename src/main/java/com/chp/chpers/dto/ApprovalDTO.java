@@ -186,10 +186,6 @@ public class ApprovalDTO {
             String sortBy,
             String sortDir
     ) {
-        public int getPage() { return (page == null || page < 0) ? 0 : page; }
-        public int getSize() { return (size == null || size <= 0) ? 10 : size; }
-        public String getSortBy() { return (sortBy == null || sortBy.isBlank()) ? "createdAt" : sortBy; }
-        public String getSortDir() { return (sortDir == null || sortDir.isBlank()) ? "desc" : sortDir; }
     }
 
     /**
@@ -214,10 +210,6 @@ public class ApprovalDTO {
              String sortBy,
              String sortDir
     ) {
-        public int getPage() { return (page == null || page < 0) ? 0 : page; }
-        public int getSize() { return (size == null || size <= 0) ? 10 : size; }
-        public String getSortBy() { return (sortBy == null || sortBy.isBlank()) ? "createdAt" : sortBy; }
-        public String getSortDir() { return (sortDir == null || sortDir.isBlank()) ? "desc" : sortDir; }
     }
 
     /**
