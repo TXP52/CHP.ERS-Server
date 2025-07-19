@@ -72,4 +72,7 @@ public interface UserTaskRepository extends JpaRepository<UserTaskEntity, Intege
     @Modifying
     @Query("DELETE FROM UserTaskEntity ut WHERE ut.tasks.id = :taskId")
     void deleteByTasks_Id(@Param("taskId") Integer taskId);
+
+    boolean existsByTasks_IdAndUsers_Id(Integer taskId, Integer userId);
+
 }

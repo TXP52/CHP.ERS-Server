@@ -4,6 +4,7 @@ import com.chp.chpers.common.constant.CertificateTypeEnum;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
+import com.chp.chpers.config.approval.RequiresApproval;
 import com.chp.chpers.dto.FilterOptionsDTO;
 import com.chp.chpers.dto.UserSearchRequestDTO;
 import com.chp.chpers.dto.UsersDTO;
@@ -315,6 +316,10 @@ public class UserServiceImpl implements UserService {
 
     @Transactional
     @Override
+    @RequiresApproval(
+            resourceCode = "USER",
+            descriptionTemplate = "Yêu cầu cập nhật thông tin nhân viên mới",
+            targetMethodName = "updateUser")
     public void updateUser(Integer userId, UsersDTO.UserInfoDTO dto) {
 
         UserEntity user = userRepository.findById(userId)
@@ -351,6 +356,10 @@ public class UserServiceImpl implements UserService {
 
     // Cập nhật thông tin hợp đồng của người dùng
     @Override
+    @RequiresApproval(
+            resourceCode = "USER",
+            descriptionTemplate = "Yêu cầu cập nhật hợp đồng nhân viên",
+            targetMethodName = "updateUserContract")
     public void updateUserContract(Integer userId, UsersDTO.EmployeeContractDTO employeeContractDTO) {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID " + userId));

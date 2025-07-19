@@ -95,4 +95,12 @@ public class ApprovalController {
                 approvalService.searchAllRequests(filter);
         return APIResponse.build(response);
     }
+
+    @GetMapping("/my-requests/project")
+    @Operation(summary = "Lấy danh sách yêu cầu phê duyệt của tôi trong một dự án cụ thể")
+    public ResponseEntity<APIResponse<ApprovalDTO.MyProjectApprovalsResponse>> getMyRequestsByProject(
+            @Valid @ModelAttribute ApprovalDTO.MyProjectApprovalsFilter filter) {
+        ApprovalDTO.MyProjectApprovalsResponse response = approvalService.getMyRequestsByProject(filter);
+        return APIResponse.build(response);
+    }
 }

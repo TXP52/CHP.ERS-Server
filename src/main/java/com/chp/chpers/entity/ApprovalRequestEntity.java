@@ -30,7 +30,7 @@ public class ApprovalRequestEntity {
     private String description;
 
     @Column(nullable = false)
-    private Integer status; // 0: PENDING, 1: APPROVED, 2: REJECTED, 3: CANCELED, 4: NEEDS_REVISION
+    private Integer status;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "payload", columnDefinition = "jsonb", nullable = false)
@@ -39,13 +39,18 @@ public class ApprovalRequestEntity {
     @Column(name = "payload_class_name", nullable = false)
     private String payloadClassName;
 
+    // === THÊM TRƯỜNG MỚI ===
+    @Column(name = "target_method_name", nullable = false)
+    private String targetMethodName; // Tên phương thức cần gọi, ví dụ: "createCompany"
+
+    // ... (các trường còn lại giữ nguyên)
     @Column(name = "requester_id", nullable = false)
     private Integer requesterId;
 
     @Column(name = "requester_username", nullable = false)
     private String requesterUsername;
 
-    @Column(name = "assignee_id") // Người duyệt cụ thể
+    @Column(name = "assignee_id")
     private Integer assigneeId;
 
     @ManyToMany(fetch = FetchType.LAZY)

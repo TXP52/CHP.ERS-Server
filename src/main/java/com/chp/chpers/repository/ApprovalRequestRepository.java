@@ -34,4 +34,22 @@ public interface ApprovalRequestRepository extends JpaRepository<ApprovalRequest
         WHERE ar.id = :id
     """)
     Optional<ApprovalRequestEntity> findByIdWithAssigneeRoles(@Param("id") Long id);
+
+    @Query(value = """
+        SELECT * FROM approval_requests ar WHERE ar.requester_id = :userId AND (
+            (ar.request_type = 'TASK' AND CAST(ar.payload ->> 'taskId' AS INTEGER) IN (SELECT t.id FROM tasks t WHERE t.projects_id = :projectId))
+        )
+        AND (:status IS NULL OR ar.status = :status)
+        """,
+            countQuery = """
+        SELECT count(*) FROM approval_requests ar WHERE ar.requester_id = :userId AND (
+            (ar.request_type = 'TASK' AND CAST(ar.payload ->> 'taskId' AS INTEGER) IN (SELECT t.id FROM tasks t WHERE t.projects_id = :projectId))
+        )
+        AND (:status IS NULL OR ar.status = :status)
+        """, nativeQuery = true)
+    Page<ApprovalRequestEntity> findMyRequestsByProjectNative(
+            @Param("userId") Integer userId,
+            @Param("projectId") Integer projectId,
+            @Param("status") Integer status,
+            Pageable pageable);
 }

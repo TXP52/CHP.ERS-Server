@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set; // Thêm import
 
 public class ApprovalDTO {
@@ -170,4 +171,31 @@ public class ApprovalDTO {
             return (sortDir == null || sortDir.isBlank()) ? "desc" : sortDir;
         }
     }
+
+    /**
+     * DTO để lọc danh sách "Yêu cầu phê duyệt của tôi trong dự án".
+     * Dùng để lấy các yêu cầu phê duyệt liên quan đến một dự án cụ thể.
+     */
+    public record MyProjectApprovalsFilter(
+            @NotNull Integer projectId,
+            Integer status,
+            Integer page,
+            Integer size,
+            String sortBy,
+            String sortDir
+    ) {
+        public int getPage() { return (page == null || page < 0) ? 0 : page; }
+        public int getSize() { return (size == null || size <= 0) ? 10 : size; }
+        public String getSortBy() { return (sortBy == null || sortBy.isBlank()) ? "createdAt" : sortBy; }
+        public String getSortDir() { return (sortDir == null || sortDir.isBlank()) ? "desc" : sortDir; }
+    }
+
+    /**
+     * DTO để trả về danh sách các yêu cầu phê duyệt trong dự án.
+     * Dùng để hiển thị danh sách các yêu cầu phê duyệt liên quan đến một dự án cụ thể.
+     */
+    public record MyProjectApprovalsResponse(
+            List<ApprovalRequestListItem> requests,
+            long totalCount
+    ) {}
 }

@@ -175,8 +175,7 @@ public class PermissionChecker {
         // 2b. Kiểm tra vai trò trong công việc (Assigner, Assignee, Approver)
         boolean hasTaskSpecificRole = userTaskRepo.findByTasks_Id(taskId).stream()
                 .anyMatch(ut -> ut.getUsers().getId().equals(currentUserId) &&
-                        (ut.getRole().equals(UserTaskEnum.ASSIGNEE.getCode()) ||
-                                ut.getRole().equals(UserTaskEnum.ASSIGNER.getCode()) ||
+                        (ut.getRole().equals(UserTaskEnum.ASSIGNER.getCode()) ||
                                 ut.getRole().equals(UserTaskEnum.APPROVER.getCode())));
 
         if (hasTaskSpecificRole) {

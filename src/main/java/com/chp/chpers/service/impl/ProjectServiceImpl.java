@@ -8,6 +8,7 @@ import com.chp.chpers.common.event.category.ProjectUpdatedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.approval.ApprovalContext;
+import com.chp.chpers.config.approval.RequiresApproval;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.ProjectDTO;
 import com.chp.chpers.dto.UsersDTO;
@@ -37,10 +38,7 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -57,9 +55,12 @@ public class ProjectServiceImpl implements ProjectService {
     private final TaskRepository taskRepo;
     private final ApplicationEventPublisher eventPublisher;
 
-
     @Transactional
     @Override
+    @RequiresApproval(
+            resourceCode = "PROJECT",
+            descriptionTemplate = "Yêu cầu tạo dự án mới",
+            targetMethodName = "createProject")
     public Integer createProject(ProjectDTO.CreateProjectRequest dto) {
         // Tìm người dùng được chỉ định làm quản lý dự án.
         UserEntity projectManager = userRepo.findById(dto.projectManagerId())
@@ -987,6 +988,7 @@ public class ProjectServiceImpl implements ProjectService {
         newPermission.setIsDeleted(false);
         newPermission.setCreatedAt(java.time.Instant.now());
         newPermission.setCreatedBy(CommonUtils.getCurrentUserName());
+
         projectPermissionRepo.save(newPermission);
     }
 

@@ -58,9 +58,9 @@ public class CompanyServiceImpl implements CompanyService {
     @Transactional(noRollbackFor = ApprovalPendingException.class)
     @RequiresApproval(
             resourceCode = "COMPANY",
-            descriptionTemplate = "Yêu cầu tạo công ty mới: {{name}}"
-    )
-    public Integer createCompany(CompanyDTO.CreateCompanyRequest dto, MultipartFile logoFile) {
+            descriptionTemplate = "Yêu cầu tạo công ty mới",
+            targetMethodName = "createCompany")
+    public Integer createCompany(CompanyDTO.CreateCompanyRequest dto) {
         UserEntity director = userRepo.findById(dto.directorId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy directorId: " + dto.directorId()));
@@ -75,41 +75,12 @@ public class CompanyServiceImpl implements CompanyService {
 
         CompanyEntity savedCompany = companyRepo.save(company);
 
-        if (logoFile != null && !logoFile.isEmpty()) {
-            try {
-                byte[] fileContent = logoFile.getBytes();
-
-                // === SỬ DỤNG HELPER ===
-                String destinationPath = fileLocationHelper.generateDestinationPath(
-                        "companies",
-                        savedCompany.getId(),
-                        savedCompany.getName(),
-                        "logos"
-                );
-                String newFileName = fileLocationHelper.generateNewFileName(
-                        "COMPANY",
-                        savedCompany.getId(),
-                        "logo",
-                        logoFile
-                );
-
-                asyncFileService.uploadAndAssociateFile(
-                        fileContent,
-                        newFileName, // <-- Dùng tên file mới
-                        logoFile.getContentType(),
-                        destinationPath,
-                        savedCompany.getId(),
-                        companyLogoUpdater
-                );
-            } catch (IOException e) {
-                throw new APIException(ErrorEnum.STORAGE_ERROR, "Lỗi khi đọc file logo: " + e.getMessage());
-            }
-        }
         String actorUsername = CommonUtils.getCurrentUserName() != null ? CommonUtils.getCurrentUserName() : "SYSTEM";
         eventPublisher.publishEvent(new CompanyCreatedEvent(this, savedCompany.getId(), savedCompany.getName(), actorUsername));
 
         return savedCompany.getId();
     }
+
 
     @Transactional
     @Override
@@ -260,4 +231,6 @@ public class CompanyServiceImpl implements CompanyService {
         dst.setIndustry(src.industry());
         dst.setWebsite(src.website());
     }
+
+
 }

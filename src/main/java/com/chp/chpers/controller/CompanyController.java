@@ -47,7 +47,7 @@ public class CompanyController {
                 );
             }
 
-            Integer id = companyService.createCompany(req, logoFile);
+            Integer id = companyService.createCompany(req);
             return APIResponse.build(id, "Yêu cầu tạo công ty đã được gửi đi.");
 
         } catch (JsonProcessingException e) {
