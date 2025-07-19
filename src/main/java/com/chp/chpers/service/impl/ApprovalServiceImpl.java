@@ -3,6 +3,7 @@ package com.chp.chpers.service.impl;
 import com.chp.chpers.common.constant.ApprovalStatusEnum;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
+import com.chp.chpers.common.event.approval.ApprovalRejectedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.ApprovalDTO;
 import com.chp.chpers.entity.*;
@@ -190,6 +191,8 @@ public class ApprovalServiceImpl implements ApprovalService {
         request.setProcessedAt(LocalDateTime.now());
         addHistoryEntry(request, "Request rejected. Reason: " + rejectionDto.reason());
         approvalRepo.save(request);
+
+        eventPublisher.publishEvent(new ApprovalRejectedEvent(this, request));
     }
 
     private ApprovalRequestEntity findAndCheckPermission(Long requestId) {
@@ -372,6 +375,34 @@ public class ApprovalServiceImpl implements ApprovalService {
                 page.getTotalElements(),
                 page.getTotalPages()
         );
+    }
+
+    @Override
+    public ApprovalDTO.MyProjectApprovalsResponse getMyRequestsByProject(ApprovalDTO.MyProjectApprovalsFilter filter) {
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+        if (currentUserId == null) {
+            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
+        }
+
+        String sortByField = filter.getSortBy();
+        if ("createdAt".equalsIgnoreCase(sortByField)) {
+            sortByField = "created_at";
+        }
+        Sort sort = Sort.by(Sort.Direction.fromString(filter.getSortDir()), sortByField);
+        Pageable pageable = PageRequest.of(filter.getPage(), filter.getSize(), sort);
+
+        Page<ApprovalRequestEntity> pageResult = approvalRepo.findMyRequestsByProjectNative(
+                currentUserId,
+                filter.projectId(),
+                filter.status(),
+                pageable
+        );
+
+        List<ApprovalDTO.ApprovalRequestListItem> dtoList = pageResult.getContent().stream()
+                .map(this::toListItemDto)
+                .collect(Collectors.toList());
+
+        return new ApprovalDTO.MyProjectApprovalsResponse(dtoList, pageResult.getTotalElements());
     }
 
 }

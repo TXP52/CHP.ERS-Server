@@ -237,4 +237,16 @@ public class TaskDTO {
         @Builder.Default
         private String sortDir = "desc";     // Mặc định mới nhất lên đầu
     }
+
+    // =========== Update Task Status Request ===========
+    public record UpdateTaskStatusRequest(
+            @NotNull(message = "Trạng thái mới không được để trống")
+            Integer newStatus
+    ) {}
+
+    public record UpdateTaskNoteRequest(
+            @NotBlank(message = "Nội dung ghi chú không được để trống")
+            String note
+    ) {}
+
 }
