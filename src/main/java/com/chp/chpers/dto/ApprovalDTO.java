@@ -179,6 +179,8 @@ public class ApprovalDTO {
     public record MySubmittedRequestsByProjectFilter(
             @NotNull Integer projectId,
             Integer status,
+            String requestType,
+            String searchTerm,
             Integer page,
             Integer size,
             String sortBy,

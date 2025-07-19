@@ -50,11 +50,15 @@ public interface ApprovalRequestRepository extends JpaRepository<ApprovalRequest
             (ar.request_type = 'TASK' AND CAST(ar.payload ->> 'taskId' AS INTEGER) IN (SELECT t.id FROM tasks t WHERE t.projects_id = :projectId))
         )
         AND (:status IS NULL OR ar.status = :status)
+        AND (:requestType IS NULL OR ar.request_type = :requestType)
+        AND (:searchTerm IS NULL OR LOWER(ar.description) LIKE LOWER(CONCAT('%', :searchTerm, '%')))
         """, nativeQuery = true)
     Page<ApprovalRequestEntity> findMyRequestsByProjectNative(
             @Param("userId") Integer userId,
             @Param("projectId") Integer projectId,
             @Param("status") Integer status,
+            @Param("requestType") String requestType,
+            @Param("searchTerm") String searchTerm,
             Pageable pageable);
 
     /**

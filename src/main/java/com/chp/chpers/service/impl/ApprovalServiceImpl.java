@@ -395,6 +395,8 @@ public class ApprovalServiceImpl implements ApprovalService {
                 currentUserId,
                 filter.projectId(),
                 filter.status(),
+                filter.requestType(),
+                filter.searchTerm(),
                 pageable
         );
 
