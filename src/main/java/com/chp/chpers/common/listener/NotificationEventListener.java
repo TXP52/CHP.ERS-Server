@@ -1,57 +1,48 @@
 package com.chp.chpers.common.listener;
 
-import com.chp.chpers.entity.NotificationTemplateEntity;
-import com.chp.chpers.repository.NotificationTemplateRepository;
+import com.chp.chpers.common.notification.NotificationEventContextResolver;
 import com.chp.chpers.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEvent;
-import org.springframework.context.event.EventListener;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
-
 import java.util.List;
 
-/**
- * Component này chịu trách nhiệm lắng nghe các sự kiện nghiệp vụ
- * và kích hoạt NotificationService để xử lý.
- */
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class NotificationEventListener {
 
-    private final NotificationTemplateRepository templateRepository;
+    // Sử dụng wildcard '?' để khai báo đúng chuẩn generics
+    private final List<NotificationEventContextResolver<?>> contextResolvers;
     private final NotificationService notificationService;
 
-    /**
-     * Phương thức chung để xử lý bất kỳ sự kiện nghiệp vụ nào được đăng ký trong template.
-     * Nó sẽ chạy bất đồng bộ sau khi giao dịch chính đã được commit thành công.
-     * @param event Sự kiện nghiệp vụ (ví dụ: RoleAssignedEvent, ApprovalRequestCreatedEvent, etc.).
-     */
-    @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handleBusinessEvent(ApplicationEvent event) {
         String eventType = event.getClass().getSimpleName();
-        log.info("Received event of type: {}. Looking for active notification templates.", eventType);
+        log.info("Received event of type: {}. Finding a context resolver.", eventType);
 
-        try {
-            // Tìm tất cả các template đang hoạt động cho loại sự kiện này
-            List<NotificationTemplateEntity> templates = templateRepository.findByEventTypeAndIsActiveTrue(eventType);
+        contextResolvers.stream()
+                .filter(resolver -> resolver.supports(event))
+                .findFirst()
+                .ifPresentOrElse(
+                        resolver -> {
+                            log.debug("Found resolver: {}", resolver.getClass().getSimpleName());
 
-            if (templates.isEmpty()) {
-                log.warn("No active notification template found for event type: {}", eventType);
-                return;
-            }
+                            // <<< PHẦN SỬA LỖI QUAN TRỌNG >>>
+                            // Ép kiểu an toàn resolver về kiểu có thể xử lý ApplicationEvent
+                            // Điều này an toàn vì chúng ta đã kiểm tra bằng resolver.supports(event)
+                            @SuppressWarnings("unchecked")
+                            NotificationEventContextResolver<ApplicationEvent> castedResolver = (NotificationEventContextResolver<ApplicationEvent>) resolver;
 
-            // Với mỗi template tìm được, gọi service để xử lý và gửi đi
-            for (NotificationTemplateEntity template : templates) {
-                notificationService.processAndSend(template, event);
-            }
-        } catch (Exception e) {
-            log.error("Error processing event type {}: {}", eventType, e.getMessage(), e);
-        }
+                            castedResolver.resolve(event).ifPresent(context -> {
+                                // Bây giờ 'context' chắc chắn là NotificationContext
+                                notificationService.processAndSend(context, eventType);
+                            });
+                        },
+                        () -> log.warn("No NotificationEventContextResolver found for event type: {}", eventType)
+                );
     }
 }

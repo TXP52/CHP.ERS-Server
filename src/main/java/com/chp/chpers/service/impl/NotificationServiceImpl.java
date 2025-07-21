@@ -24,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,32 +52,45 @@ public class NotificationServiceImpl implements NotificationService {
     private final ApprovalRequestRepository approvalRepo;
     private final EmailService emailService;
     private final EmailTemplateService emailTemplateService;
+    private final NotificationTemplateRepository templateRepository;
 
+
+    /**
+     * Xử lý ngữ cảnh đã được phân giải và gửi đi thông báo.
+     * Phương thức này sẽ chạy bất đồng bộ.
+     */
     @Override
     @Transactional
-    public void processAndSend(NotificationTemplateEntity template, ApplicationEvent event) {
-        Optional<NotificationContext> contextOpt = buildContextFromEvent(event);
-        if (contextOpt.isEmpty()) {
-            log.warn("Could not build context for event type: {}. Skipping notification.", event.getClass().getSimpleName());
-            return;
-        }
-        NotificationContext context = contextOpt.get();
+    @Async
+    public void processAndSend(NotificationContext context, String eventType) {
+        log.info("Processing event type: {} with resolved context.", eventType);
+        try {
+            List<NotificationTemplateEntity> templates = templateRepository.findByEventTypeAndIsActiveTrue(eventType);
+            if (templates.isEmpty()) {
+                log.warn("No active notification template found for event type: {}", eventType);
+                return;
+            }
 
-        Set<UserEntity> recipients = findRecipientsFromTemplate(template, context);
-        if (recipients.isEmpty()) {
-            log.info("Event-driven notification for template '{}' has no recipients.", template.getEventType());
-            return;
-        }
+            for (NotificationTemplateEntity template : templates) {
+                Set<UserEntity> recipients = findRecipientsFromTemplate(template, context);
+                if (recipients.isEmpty()) {
+                    log.info("Event-driven notification for template '{}' has no recipients.", template.getEventType());
+                    continue;
+                }
 
-        String title = resolvePlaceholders(template.getTitleTemplate(), context);
-        String content = resolvePlaceholders(template.getContentTemplate(), context);
+                String title = resolvePlaceholders(template.getTitleTemplate(), context);
+                String content = resolvePlaceholders(template.getContentTemplate(), context);
+                String channel = template.getChannel();
 
-        String channel = template.getChannel();
-        if ("EMAIL".equalsIgnoreCase(channel)) {
-            sendEmailNotification(title, content, recipients);
-        } else {
-            JsonNode navigationPayload = createNavigationPayload(event.getClass().getSimpleName(), context);
-            createInAppNotification(template, title, content, navigationPayload, recipients);
+                if ("EMAIL".equalsIgnoreCase(channel)) {
+                    sendEmailNotification(title, content, recipients);
+                } else {
+                    JsonNode navigationPayload = createNavigationPayload(eventType, context);
+                    createInAppNotification(template, title, content, navigationPayload, recipients);
+                }
+            }
+        } catch (Exception e) {
+            log.error("Error processing event type {}: {}", eventType, e.getMessage(), e);
         }
     }
 
@@ -196,34 +210,6 @@ public class NotificationServiceImpl implements NotificationService {
         }
     }
 
-    private Optional<NotificationContext> buildContextFromEvent(ApplicationEvent event) {
-        if (event instanceof RoleAssignedEvent e) {
-            UserEntity targetUser = userRepo.findById(e.getTargetUserId()).orElse(null);
-            UserEntity actor = userRepo.findOneByUsername(e.getActorUsername()).orElse(null);
-            RoleEntity role = roleRepo.findById(e.getRoleId()).orElse(null);
-            if (targetUser == null || actor == null || role == null) return Optional.empty();
-            return Optional.of(NotificationContext.builder().actor(actor).targetUser(targetUser).additionalData(Map.of("role", role)).build());
-        } else if (event instanceof CompanyCreatedEvent e) {
-            UserEntity actor = userRepo.findOneByUsername(e.getActorUsername()).orElse(null);
-            CompanyEntity company = companyRepo.findById(e.getCompanyId()).orElse(null);
-            if (actor == null || company == null) return Optional.empty();
-            return Optional.of(NotificationContext.builder().actor(actor).additionalData(Map.of("company", company)).build());
-        } else if (event instanceof ApprovalRequestCreatedEvent e) {
-            ApprovalRequestEntity request = approvalRepo.findByIdWithAssigneeRoles(e.getRequestId()).orElse(null);
-            if (request == null) return Optional.empty();
-            UserEntity requester = userRepo.findById(request.getRequesterId()).orElse(null);
-            return Optional.of(NotificationContext.builder().actor(requester).targetUser(null).additionalData(Map.of("request", request)).build());
-        } else if (event instanceof ApprovalExecutedEvent e) {
-            ApprovalRequestEntity request = e.getRequest();
-            UserEntity requester = userRepo.findById(request.getRequesterId()).orElse(null);
-            if (requester == null) {
-                log.error("Could not find requester with ID {} for ApprovalExecutedEvent.", request.getRequesterId());
-                return Optional.empty();
-            }
-            return Optional.of(NotificationContext.builder().actor(requester).targetUser(null).additionalData(Map.of("request", request)).build());
-        }
-        return Optional.empty();
-    }
 
     private Set<UserEntity> findRecipientsFromTemplate(NotificationTemplateEntity template, NotificationContext context) {
         String recipientType = template.getRecipientType().toUpperCase();
