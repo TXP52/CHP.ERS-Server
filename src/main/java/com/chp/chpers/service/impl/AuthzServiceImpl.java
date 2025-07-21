@@ -2,8 +2,12 @@ package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.OpEnum;
+import com.chp.chpers.common.event.cache.RoleAssignedEvent;
 import com.chp.chpers.common.event.cache.RolePermissionsChangedEvent;
 import com.chp.chpers.common.event.cache.UserContextChangedEvent;
+import com.chp.chpers.common.event.user.DirectPermissionAssignedEvent;
+import com.chp.chpers.common.event.user.DirectPermissionRevokedEvent;
+import com.chp.chpers.common.event.user.RoleRevokedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.cache.PermissionCacheService;
@@ -245,6 +249,8 @@ public class AuthzServiceImpl implements AuthzService {
     public void assignRole(AssignRoleRequest req) {
         UserEntity user = fetchUser(req.userId());
         RoleEntity role = fetchRole(req.roleId());
+        String currentUsername = CommonUtils.getCurrentUserName();
+
 
         if (!user.getRoles().add(role)) {
             throw new APIException(ErrorEnum.DUPLICATE_ENTRY, "User đã có role này");
@@ -256,13 +262,15 @@ public class AuthzServiceImpl implements AuthzService {
                 .roleId(role.getId())
                 .action("ADD")
                 .changedAt(LocalDateTime.now())
-                .changedBy(CommonUtils.getCurrentUserName())
+                .changedBy(currentUsername)
                 .build();
         userRoleLogRepo.save(logEntry);
 
         userRepo.save(user);
         permCache.clearPermissionsForUser(req.userId());
         eventPublisher.publishEvent(new UserContextChangedEvent(this, req.userId()));
+        eventPublisher.publishEvent(new RoleAssignedEvent(this, req.userId(), req.roleId(), currentUsername));
+
 
     }
     @Transactional
@@ -271,6 +279,7 @@ public class AuthzServiceImpl implements AuthzService {
         UserEntity user = fetchUser(req.userId());
         RoleEntity role = fetchRole(req.roleId());
         Integer currentUserId = CommonUtils.getCurrentUserId();
+        String currentUsername = CommonUtils.getCurrentUserName();
 
         if (user.getId().equals(currentUserId)) {
             throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED,
@@ -287,14 +296,17 @@ public class AuthzServiceImpl implements AuthzService {
                 .roleId(role.getId())
                 .action("REMOVE")
                 .changedAt(LocalDateTime.now())
-                .changedBy(CommonUtils.getCurrentUserName())
+                .changedBy(currentUsername)
                 .build();
         userRoleLogRepo.save(logEntry);
 
         user.getRoles().remove(role);
         userRepo.save(user);
         permCache.clearPermissionsForUser(req.userId());
-        eventPublisher.publishEvent(new UserContextChangedEvent(this, req.userId()));    }
+        eventPublisher.publishEvent(new UserContextChangedEvent(this, req.userId()));
+        eventPublisher.publishEvent(new RoleRevokedEvent(this, req.userId(), req.roleId(), currentUsername));
+
+    }
 
 
     @Override
@@ -309,6 +321,7 @@ public class AuthzServiceImpl implements AuthzService {
                 ErrorEnum.RESOURCE_NOT_FOUND,
                 "Không tìm thấy quyền " + request.resourceId() + ":" + request.operation()
         ));
+        String currentUsername = CommonUtils.getCurrentUserName();
 
         // 2. Kiểm tra xem user đã có UserPermissionEntity với permission này chưa
         boolean alreadyHas = user.getUserPermissions()
@@ -327,7 +340,7 @@ public class AuthzServiceImpl implements AuthzService {
         up.setPermission(permission);
         up.setExpiresAt(request.expirationDate());
         up.setCreatedAt(LocalDateTime.now());
-        up.setCreatedBy(CommonUtils.getCurrentUserName());
+        up.setCreatedBy(currentUsername);
 
 
         // 4. Thêm vào tập userPermissions của user (cascade = ALL nên khi save user sẽ tự động persist UP)
@@ -335,6 +348,9 @@ public class AuthzServiceImpl implements AuthzService {
 
         // 5. Lưu lại user (với cascade ALL, Hibernate sẽ tự thêm record trong bảng user_permissions)
         userRepo.save(user);
+
+        eventPublisher.publishEvent(new DirectPermissionAssignedEvent(this, request.userId(), permission.getId(), request.expirationDate(), currentUsername));
+
 
         log.info("Gán trực tiếp quyền {}:{} cho user {}",
                 permission.getResource().getCode(),
@@ -347,6 +363,7 @@ public class AuthzServiceImpl implements AuthzService {
     @Override
     @Transactional
     public void revokePermission(PermissionRequest request) {
+        String currentUsername = CommonUtils.getCurrentUserName();
         // 1. Lấy User và Permission
         UserEntity user = fetchUser(request.userId());
         PermissionEntity permission = permRepo.findByResourceIdAndOperation(
@@ -371,6 +388,8 @@ public class AuthzServiceImpl implements AuthzService {
 
         // 4. Lưu lại user để Hibernate đẩy các thay đổi (delete UserPermissionEntity) vào DB
         userRepo.save(user);
+        eventPublisher.publishEvent(new DirectPermissionRevokedEvent(this, request.userId(), permission.getId(), currentUsername));
+
 
         log.info("Đã thu hồi trực tiếp quyền {}:{} khỏi user {}",
                 permission.getResource().getCode(),
@@ -411,6 +430,7 @@ public class AuthzServiceImpl implements AuthzService {
         permission.getRoles().remove(role);
         roleRepo.save(role);
         eventPublisher.publishEvent(new RolePermissionsChangedEvent(this, role.getId()));
+
 
     }
 

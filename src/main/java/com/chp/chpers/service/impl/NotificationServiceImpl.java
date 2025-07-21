@@ -399,4 +399,20 @@ public class NotificationServiceImpl implements NotificationService {
             return null;
         }
     }
+
+    @Override
+    @Transactional
+    public void updateNotification(Integer notificationId, NotificationDTO.UpdateNotificationRequest request) {
+        NotificationEntity notification = notificationRepo.findById(notificationId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy thông báo với ID: " + notificationId));
+
+        notification.setTitle(request.getTitle());
+        notification.setContent(request.getContent());
+        notification.setUrl(request.getUrl());
+        notification.setNavigationPayload(request.getNavigationPayload());
+        notification.setUpdatedAt(LocalDateTime.now());
+        notification.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+        notificationRepo.save(notification);
+    }
 }

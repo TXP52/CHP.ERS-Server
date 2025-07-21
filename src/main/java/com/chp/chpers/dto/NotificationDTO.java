@@ -33,4 +33,14 @@ public class NotificationDTO {
         @NotNull
         private JsonNode recipientCriteria; // JSON chứa { "type": "ROLE"|"DEPARTMENT"|"USER", "ids": [...] }
     }
+
+    // DTO để cập nhật thông báo
+    @Getter @Setter
+    public static class UpdateNotificationRequest {
+        @NotBlank(message = "Tiêu đề không được để trống")
+        private String title;
+        private String content;
+        private String url;
+        private JsonNode navigationPayload;
+    }
 }

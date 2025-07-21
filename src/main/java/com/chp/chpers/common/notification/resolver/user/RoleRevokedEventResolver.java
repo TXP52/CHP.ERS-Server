@@ -1,6 +1,6 @@
-package com.chp.chpers.common.notification.resolver;
+package com.chp.chpers.common.notification.resolver.user;
 
-import com.chp.chpers.common.event.cache.RoleAssignedEvent;
+import com.chp.chpers.common.event.user.RoleRevokedEvent;
 import com.chp.chpers.common.notification.NotificationEventContextResolver;
 import com.chp.chpers.entity.RoleEntity;
 import com.chp.chpers.entity.UserEntity;
@@ -15,18 +15,18 @@ import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor
-public class RoleAssignedEventResolver implements NotificationEventContextResolver<RoleAssignedEvent> {
+public class RoleRevokedEventResolver implements NotificationEventContextResolver<RoleRevokedEvent> {
 
     private final UserRepository userRepo;
     private final RoleRepository roleRepo;
 
     @Override
     public boolean supports(ApplicationEvent event) {
-        return event instanceof RoleAssignedEvent;
+        return event instanceof RoleRevokedEvent;
     }
 
     @Override
-    public Optional<NotificationContext> resolve(RoleAssignedEvent event) {
+    public Optional<NotificationContext> resolve(RoleRevokedEvent event) {
         UserEntity targetUser = userRepo.findById(event.getTargetUserId()).orElse(null);
         UserEntity actor = userRepo.findOneByUsername(event.getActorUsername()).orElse(null);
         RoleEntity role = roleRepo.findById(event.getRoleId()).orElse(null);
