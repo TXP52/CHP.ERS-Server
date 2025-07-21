@@ -93,6 +93,7 @@ public class TaskController {
     /*----------  Lấy danh sách công việc con của một công việc cha ----------*/
     @GetMapping("/parent/{parentId}/childrenTasks")
     @Operation(summary = "Lấy danh sách các công việc con của một công việc cha")
+    @PreAuthorize("@permTask.checkProjectMembershipByTaskId(#parentId)")
     public ResponseEntity<APIResponse<List<TaskDTO.TaskListByProjectDTO>>> getChildTasks(
             @PathVariable Integer parentId,
             @RequestParam(name = "search", required = false) String search) {
@@ -150,6 +151,7 @@ public class TaskController {
     //*----------  Cập nhật vị trí của một công việc (sắp xếp lại) ----------*/
     @PatchMapping("/positions")
     @Operation(summary = "Cập nhật vị trí của một công việc cha (chỉ sắp xếp lại vị trí)")
+    @PreAuthorize("@permTask.checkProjectMembershipByTaskId(#requests.get(0).taskId)")
     public ResponseEntity<APIResponse<Void>> updateTaskPositions(
             @Valid @RequestBody List<TaskDTO.UpdateTaskPositionRequest> requests) {
         taskService.updateTaskPosition(requests);
@@ -162,6 +164,7 @@ public class TaskController {
     //*----------  Cập nhật vị trí của một công việc con (sắp xếp lại vị trí và có thể chuyển sang cha khác) ----------*/
     @PatchMapping("/{taskId}/structure")
     @Operation(summary = "Thay đổi cấu trúc của một công việc con (sắp xếp lại vị trí và có thể chuyển sang cha khác)")
+    @PreAuthorize("@permTask.checkProjectMembershipByTaskId(#taskId)")
     public ResponseEntity<APIResponse<Void>> updateTaskStructure(
             @PathVariable Integer taskId,
             @Valid @RequestBody TaskDTO.UpdateTaskStructureRequest request) {
@@ -173,17 +176,17 @@ public class TaskController {
     }
 
     /*----------  Cập nhật heading của một công việc ----------*/
-    @PatchMapping("/{taskId}/heading")
-    @Operation(summary = "Cập nhật heading của một công việc")
-    public ResponseEntity<APIResponse<Void>> updateTaskHeading(
-            @PathVariable Integer taskId,
-            @RequestParam Integer heading) {
-        taskService.updateTaskHeading(taskId, heading);
-        APIResponse<Void> resp = new APIResponse<>();
-        resp.setSuccess(true);
-        resp.setMessage("Cập nhật heading công việc thành công.");
-        return ResponseEntity.ok(resp);
-    }
+//    @PatchMapping("/{taskId}/heading")
+//    @Operation(summary = "Cập nhật heading của một công việc")
+//    public ResponseEntity<APIResponse<Void>> updateTaskHeading(
+//            @PathVariable Integer taskId,
+//            @RequestParam Integer heading) {
+//        taskService.updateTaskHeading(taskId, heading);
+//        APIResponse<Void> resp = new APIResponse<>();
+//        resp.setSuccess(true);
+//        resp.setMessage("Cập nhật heading công việc thành công.");
+//        return ResponseEntity.ok(resp);
+//    }
 
     /*----------  Cập nhật 1 phần thông tin của một công việc ----------*/
     @PatchMapping("/{taskId}/part-information")

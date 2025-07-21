@@ -165,4 +165,25 @@ public class TaskPermissionChecker {
         throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền thực hiện hành động này trên công việc.");
     }
 
+    /** Kiểm tra xem người dùng có phải là thành viên của dự án chứa công việc này không.
+     * @param taskId ID của công việc (trong trường hợp này là parentId) để tìm ra dự án.
+     * @return true nếu là thành viên dự án.
+     * @throws APIException nếu không phải.
+     */
+    public boolean checkProjectMembershipByTaskId(Integer taskId) {
+        if (taskId == null) {
+            throw new APIException(ErrorEnum.INVALID_INPUT, "Cần có ID của công việc.");
+        }
+        // Tìm công việc để lấy thông tin dự án
+        TaskEntity task = taskRepo.findById(taskId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc với ID: " + taskId));
+
+        if (task.getProjects() == null) {
+            throw new APIException(ErrorEnum.INTERNAL_SERVER_ERROR, "Lỗi dữ liệu: Công việc không thuộc về dự án nào.");
+        }
+
+        // Tái sử dụng logic kiểm tra thành viên dự án đã có
+        return checkIsProjectMember(task.getProjects().getId());
+    }
+
 }
