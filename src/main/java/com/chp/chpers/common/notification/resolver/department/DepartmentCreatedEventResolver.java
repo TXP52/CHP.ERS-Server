@@ -1,4 +1,4 @@
-package com.chp.chpers.common.notification.resolver;
+package com.chp.chpers.common.notification.resolver.department;
 
 import com.chp.chpers.common.event.department.DepartmentCreatedEvent;
 import com.chp.chpers.common.notification.NotificationEventContextResolver;
