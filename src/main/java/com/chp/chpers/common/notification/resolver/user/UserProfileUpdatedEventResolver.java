@@ -1,4 +1,4 @@
-package com.chp.chpers.common.notification.resolver;
+package com.chp.chpers.common.notification.resolver.user;
 
 import com.chp.chpers.common.event.user.UserProfileUpdatedEvent;
 import com.chp.chpers.common.notification.NotificationEventContextResolver;
