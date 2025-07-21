@@ -334,8 +334,10 @@ public class NotificationServiceImpl implements NotificationService {
     private NotificationDTO.NotificationItem mapObjectArrayToNotificationItem(Object[] row) {
         try {
             Integer notificationId = ((Number) row[0]).intValue();
-            BigInteger statusIdBigInt = (row[1] != null) ? (BigInteger) row[1] : null;
-            Long statusId = (statusIdBigInt != null) ? statusIdBigInt.longValue() : null;
+
+            Number statusIdNumber = (Number) row[1];
+            Long statusId = (statusIdNumber != null) ? statusIdNumber.longValue() : null;
+
             String title = (String) row[2];
             String content = (String) row[3];
             String url = (String) row[4];
@@ -349,10 +351,20 @@ public class NotificationServiceImpl implements NotificationService {
             }
             LocalDateTime createdAt = ((Timestamp) row[6]).toLocalDateTime();
             boolean isRead = (Boolean) row[7];
+
+            // Dùng statusId nếu nó tồn tại (đối với thông báo TARGETED),
+            // ngược lại dùng notificationId (đối với thông báo BROADCAST).
             Long interactiveId = (statusId != null) ? statusId : notificationId.longValue();
+
             return NotificationDTO.NotificationItem.builder()
-                    .id(interactiveId).title(title).content(content).url(url)
-                    .navigationPayload(navigationPayload).isRead(isRead).createdAt(createdAt).build();
+                    .id(interactiveId)
+                    .title(title)
+                    .content(content)
+                    .url(url)
+                    .navigationPayload(navigationPayload)
+                    .isRead(isRead)
+                    .createdAt(createdAt)
+                    .build();
         } catch (Exception e) {
             log.error("Error mapping native query result to NotificationItem. Row data: {}", Arrays.toString(row), e);
             return null;
