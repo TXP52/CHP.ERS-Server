@@ -58,11 +58,21 @@ public class NotificationController {
     }
 
     @PostMapping("/create")
-    @Operation(summary = "Admin tạo thông báo thủ công cho người dùng/nhóm người dùng")
+    @Operation(summary = "Tạo thông báo thủ công cho người dùng/nhóm người dùng")
     @NotificationPermissions.CanCreate
     public ResponseEntity<APIResponse<Void>> createManualNotification(
             @Valid @RequestBody NotificationDTO.ManualCreateRequest request) {
         notificationService.createManualNotification(request);
         return APIResponse.build(null, "Tạo thông báo thành công.");
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Cập nhật thông báo")
+    @NotificationPermissions.CanUpdate
+    public ResponseEntity<APIResponse<Void>> updateNotification(
+            @PathVariable Integer id,
+            @Valid @RequestBody NotificationDTO.UpdateNotificationRequest request) {
+        notificationService.updateNotification(id, request);
+        return APIResponse.build(null, "Cập nhật thông báo thành công.");
     }
 }

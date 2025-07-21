@@ -27,4 +27,7 @@ public interface NotificationService {
 
     // Tạo thông báo thủ công
     void createManualNotification(NotificationDTO.ManualCreateRequest request);
+
+    // Cập nhật thông báo
+    void updateNotification(Integer notificationId, NotificationDTO.UpdateNotificationRequest request);
 }
