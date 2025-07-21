@@ -3,13 +3,18 @@ package com.chp.chpers.service;
 import com.chp.chpers.dto.NotificationDTO;
 import com.chp.chpers.entity.NotificationTemplateEntity;
 import com.chp.chpers.model.PaginatedResponse;
+import com.chp.chpers.util.NotificationContext;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.data.domain.Pageable;
 
 public interface NotificationService {
 
-    // Xử lý sự kiện và gửi đi thông báo
-    void processAndSend(NotificationTemplateEntity template, ApplicationEvent event);
+    /**
+     * Xử lý ngữ cảnh đã được phân giải và gửi đi thông báo.
+     * @param context Ngữ cảnh chứa thông tin về sự kiện.
+     * @param eventType Tên của lớp sự kiện.
+     */
+    void processAndSend(NotificationContext context, String eventType); // <<< SỬA CHỮ KÝ PHƯƠNG THỨC
 
     // Lấy thông báo cho người dùng
     PaginatedResponse<NotificationDTO.NotificationItem> getNotificationsForUser(Integer userId, Pageable pageable);

@@ -2,6 +2,7 @@ package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.CertificateTypeEnum;
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.event.user.UserProfileUpdatedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.dto.FilterOptionsDTO;
@@ -17,6 +18,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.criteria.*;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -43,6 +45,8 @@ public class UserServiceImpl implements UserService {
     private final SkillRepository skillRepository;
     private final CertificateTagRepository tagRepository;
     private final ProjectPermissionRepository projectPermissionRepository;
+    private final ApplicationEventPublisher eventPublisher;
+
 
 
     @Override
@@ -345,7 +349,13 @@ public class UserServiceImpl implements UserService {
         ui.setUpdatedAt(LocalDateTime.now());
         ui.setUpdatedBy(CommonUtils.getCurrentUserName());
 
-        userRepository.save(user);          // Hibernate sẽ flush JsonNode → jsonb
+        userRepository.save(user);
+
+        eventPublisher.publishEvent(new UserProfileUpdatedEvent(
+                this,
+                userId,
+                CommonUtils.getCurrentUserName()
+        ));
     }
 
 

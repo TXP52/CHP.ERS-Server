@@ -25,7 +25,7 @@ public class DepartmentController {
     public ResponseEntity<APIResponse<Integer>> createDepartment(
             @Valid @RequestBody DepartmentDTO.CreateDepartmentRequest req) {
         Integer id = departmentService.createDepartment(req);
-        return APIResponse.build(id, "Tạo phòng ban thành công (đã bỏ qua phê duyệt).");
+        return APIResponse.build(id, "Tạo phòng ban thành công.");
     }
 
     @PutMapping("/{id}")
