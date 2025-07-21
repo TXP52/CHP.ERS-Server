@@ -3,6 +3,7 @@ package com.chp.chpers.service.impl;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.event.cache.UserContextChangedEvent;
+import com.chp.chpers.common.event.department.DepartmentCreatedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.config.approval.ApprovalContext;
@@ -44,13 +45,13 @@ public class DepartmentServiceImpl implements DepartmentService {
 
 
 
+    @Override
+    @Transactional(noRollbackFor = ApprovalPendingException.class)
     @RequiresApproval(
             resourceCode = "DEPARTMENT",
-            descriptionTemplate = "Yêu cầu tạo phòng ban mới",
+            descriptionTemplate = "Yêu cầu tạo phòng ban mới: {{name}}",
             targetMethodName = "createDepartment"
     )
-    @Transactional(noRollbackFor = ApprovalPendingException.class)
-    @Override
     public Integer createDepartment(DepartmentDTO.CreateDepartmentRequest dto) {
         UserEntity head = userRepo.findById(dto.departmentHeadId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
@@ -64,8 +65,17 @@ public class DepartmentServiceImpl implements DepartmentService {
         dept.setIsDeleted(false);
         dept.setHistory(CommonUtils.MAPPER.createArrayNode());
 
-        deptRepo.save(dept);
-        return dept.getId();
+        DepartmentEntity savedDept = deptRepo.save(dept);
+
+        eventPublisher.publishEvent(new DepartmentCreatedEvent(
+                this,
+                savedDept.getId(),
+                savedDept.getName(),
+                savedDept.getDepartmentHead().getId(),
+                CommonUtils.getCurrentUserName()
+        ));
+
+        return savedDept.getId();
     }
 
     @Transactional
