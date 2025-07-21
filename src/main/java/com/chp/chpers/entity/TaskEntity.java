@@ -96,6 +96,6 @@ public class TaskEntity {
     @Column(name = "task_key")
     private Integer taskKey;
 
-    @OneToMany(mappedBy = "tasks", fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "tasks", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<UserTaskEntity> userTasks = new HashSet<>();
 }

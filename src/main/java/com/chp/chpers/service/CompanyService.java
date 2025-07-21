@@ -5,9 +5,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.web.multipart.MultipartFile;
 
 public interface CompanyService {
-    Integer createCompany(CompanyDTO.CreateCompanyRequest dto, MultipartFile logoFile);
+    Integer createCompany(CompanyDTO.CreateCompanyRequest dto);
 
-    // Thêm tham số MultipartFile logoFile
     void updateCompany(Integer id, CompanyDTO.UpdateCompanyRequest dto, MultipartFile logoFile);
 
     void disableCompany(Integer id);

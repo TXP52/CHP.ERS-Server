@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set; // Thêm import
 
 public class ApprovalDTO {
@@ -170,4 +171,52 @@ public class ApprovalDTO {
             return (sortDir == null || sortDir.isBlank()) ? "desc" : sortDir;
         }
     }
+
+    /**
+     * DTO để lọc danh sách "Yêu cầu phê duyệt của tôi trong dự án".
+     * Dùng để lấy các yêu cầu phê duyệt liên quan đến một dự án cụ thể.
+     */
+    public record MySubmittedRequestsByProjectFilter(
+            @NotNull Integer projectId,
+            Integer status,
+            String requestType,
+            String searchTerm,
+            Integer page,
+            Integer size,
+            String sortBy,
+            String sortDir
+    ) {
+    }
+
+    /**
+     * DTO để trả về danh sách các yêu cầu phê duyệt trong dự án.
+     * Dùng để hiển thị danh sách các yêu cầu phê duyệt liên quan đến một dự án cụ thể.
+     */
+    public record MySubmittedRequestsByProjectResponse(
+            List<ApprovalRequestListItem> requests,
+            long pendingCount
+    ) {}
+
+    /**
+     * DTO để lọc danh sách "Yêu cầu liên quan đến tôi (với vai trò người duyệt)" trong một dự án.
+     */
+    public record MyApprovalsByProjectFilter(
+             @NotNull Integer projectId,
+             Integer status,
+             String requestType,
+             String searchTerm,
+             Integer page,
+             Integer size,
+             String sortBy,
+             String sortDir
+    ) {
+    }
+
+    /**
+     * DTO để trả về danh sách các yêu cầu liên quan đến người duyệt trong dự án.
+     */
+    public record MyApprovalsByProjectResponse(
+            List<ApprovalRequestListItem> requests,
+            long pendingCount
+    ) {}
 }

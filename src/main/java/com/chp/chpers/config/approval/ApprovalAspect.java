@@ -17,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
-import org.springframework.context.ApplicationEventPublisher; // <<< THÊM IMPORT
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,7 +36,7 @@ public class ApprovalAspect {
     private final ApprovalRequestRepository approvalRepo;
     private final PermissionRepository permissionRepo;
     private final ObjectMapper objectMapper;
-    private final ApplicationEventPublisher eventPublisher; // <<< THÊM DEPENDENCY
+    private final ApplicationEventPublisher eventPublisher;
 
     @Around("@annotation(requiresApproval)")
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -64,6 +64,7 @@ public class ApprovalAspect {
                 .status(0)
                 .payload(objectMapper.convertValue(payloadDto, JsonNode.class))
                 .payloadClassName(payloadDto.getClass().getName())
+                .targetMethodName(requiresApproval.targetMethodName())
                 .requesterId(CommonUtils.getCurrentUserId())
                 .requesterUsername(CommonUtils.getCurrentUserName())
                 .assigneeRoles(approverRoles)
@@ -73,7 +74,6 @@ public class ApprovalAspect {
                 .build();
 
         ApprovalRequestEntity savedRequest = approvalRepo.save(request);
-
 
         eventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
         log.info("Published ApprovalRequestCreatedEvent for request ID: {}", savedRequest.getId());

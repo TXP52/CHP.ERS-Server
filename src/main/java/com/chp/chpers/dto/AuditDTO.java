@@ -1,5 +1,8 @@
 package com.chp.chpers.dto;
 
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import com.fasterxml.jackson.databind.JsonNode;
+
 import java.time.LocalDateTime;
 
 /**
@@ -34,4 +37,28 @@ public class AuditDTO {
     public record History(
          String hisotry
     ){}
+
+    // DTO cho lịch sử thay đổi của task
+    @JsonPropertyOrder({
+            "taskId",
+            "taskKey",
+            "version",
+            "action",
+            "changedBy",
+            "avatarChanger",
+            "changedAt",
+            "snapshot",
+            "delta"
+    })
+    public record TaskHistoryEntry(
+            Integer taskId,
+            String taskKey,
+            Integer version,
+            String action,
+            String changedBy,
+            String avatarChanger,
+            String changedAt,
+            JsonNode snapshot,
+            JsonNode delta
+    ) {}
 }

@@ -46,7 +46,8 @@ public class DepartmentServiceImpl implements DepartmentService {
 
     @RequiresApproval(
             resourceCode = "DEPARTMENT",
-            descriptionTemplate = "Tạo phòng ban mới '{{name}}'" 
+            descriptionTemplate = "Yêu cầu tạo phòng ban mới",
+            targetMethodName = "createDepartment"
     )
     @Transactional(noRollbackFor = ApprovalPendingException.class)
     @Override
@@ -241,38 +242,6 @@ public class DepartmentServiceImpl implements DepartmentService {
         dst.setEstablishedDate(src.establishedDate());
     }
 
-    @Async
-    @EventListener(ApprovalExecutedEvent.class)
-    @Transactional
-    public void handleDepartmentApproval(ApprovalExecutedEvent event) {
-        ApprovalRequestEntity request = event.getRequest();
-        if (!"DEPARTMENT".equals(request.getRequestType())) {
-            return;
-        }
-        try {
-            ApprovalContext.start();
-            DepartmentDTO.CreateDepartmentRequest dto = objectMapper.treeToValue(
-                    request.getPayload(),
-                    DepartmentDTO.CreateDepartmentRequest.class
-            );
-            this.createDepartment(dto);
-        } catch (Exception e) {
-            FailedApprovalEventEntity failedEvent = FailedApprovalEventEntity.builder()
-                    .approvalRequestId(request.getId())
-                    .eventType(event.getClass().getSimpleName())
-                    .originalPayload((ObjectNode) request.getPayload().deepCopy())
-                    .errorMessage(e.getMessage())
-                    .stackTrace(ExceptionUtils.getStackTrace(e))
-                    .status("NEW")
-                    .retryCount(0)
-                    .createdAt(LocalDateTime.now())
-                    .updatedAt(LocalDateTime.now())
-                    .build();
-            failedEventRepo.save(failedEvent);
-        } finally {
-            ApprovalContext.end();
-        }
-    }
 
 
 

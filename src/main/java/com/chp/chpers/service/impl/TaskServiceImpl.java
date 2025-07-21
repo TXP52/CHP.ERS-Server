@@ -1,28 +1,35 @@
 package com.chp.chpers.service.impl;
 
+import com.chp.chpers.common.constant.ApprovalStatusEnum;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.TaskEnum;
 import com.chp.chpers.common.constant.UserTaskEnum;
+import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
+import com.chp.chpers.common.event.approval.ApprovalRejectedEvent;
+import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.common.util.CommonUtil;
+import com.chp.chpers.dto.AuditDTO;
 import com.chp.chpers.dto.TaskDTO;
 import com.chp.chpers.entity.*;
 import com.chp.chpers.model.PaginatedResponse;
-import com.chp.chpers.repository.ProjectRepository;
-import com.chp.chpers.repository.TaskRepository;
-import com.chp.chpers.repository.UserRepository;
-import com.chp.chpers.repository.UserTaskRepository;
+import com.chp.chpers.repository.*;
 import com.chp.chpers.repository.specification.TaskSpecifications;
 import com.chp.chpers.service.TaskService;
 import com.chp.chpers.util.CommonUtils;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
-import jakarta.transaction.Transactional;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -30,14 +37,17 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
-
+import org.springframework.context.event.EventListener;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 
 @Slf4j
 @Service
@@ -47,6 +57,8 @@ public class TaskServiceImpl implements TaskService {
     private final UserTaskRepository userTaskRepository;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
+    private final ApprovalRequestRepository approvalRequestRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
 
     // Lấy danh sách công việc theo project
@@ -258,31 +270,23 @@ public class TaskServiceImpl implements TaskService {
                     .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Parent TaskId: " + request.parentId()));
         }
 
+        Set<Integer> allUserIds = new HashSet<>();
+        if (request.assignerId() != null) allUserIds.addAll(request.assignerId());
+        if (request.assigneeId() != null) allUserIds.addAll(request.assigneeId());
+        if (request.approverId() != null) allUserIds.addAll(request.approverId());
+        if (request.observerIds() != null) allUserIds.addAll(request.observerIds());
+        Map<Integer, UserEntity> userMap = userRepository.findAllById(allUserIds).stream()
+                .collect(Collectors.toMap(UserEntity::getId, user -> user));
+
         // Tính toán heading cho task mới
-        int newHeading;
-        if (parent != null) {
-            // Heading của task con = heading của task cha + 1
-            newHeading = parent.getHeading() + 1;
-        } else {
-            // Task gốc luôn có heading là 1
-            newHeading = 1;
-        }
-
-        // Tính toán vị trí (position) cho task mới
-        Optional<TaskEntity> lastTask;
-        if (parent != null) {
-            // Tìm task con cuối cùng của parent
-            lastTask = taskRepository.findTopByParentIdAndIsDeletedFalseOrderByPositionDesc(request.parentId());
-        } else {
-            // Tìm task gốc cuối cùng của project
-            lastTask = taskRepository.findTopByProjectsIdAndParentIsNullAndIsDeletedFalseOrderByPositionDesc(request.projectId());
-        }
+        int newHeading = (parent != null) ? parent.getHeading() + 1 : 1;
+        Optional<TaskEntity> lastTask = (parent != null)
+                ? taskRepository.findTopByParentIdAndIsDeletedFalseOrderByPositionDesc(request.parentId())
+                : taskRepository.findTopByProjectsIdAndParentIsNullAndIsDeletedFalseOrderByPositionDesc(request.projectId());
+        // Tính toán vị trí mới cho task
         double newPosition = lastTask.map(task -> task.getPosition() + 1.0).orElse(1.0);
-
-        Integer lastTaskKey = taskRepository.findTopByProjectsIdOrderByTaskKeyDesc(request.projectId())
-                .map(TaskEntity::getTaskKey)
-                .orElse(0);
-
+        // Tính toán taskKey mới
+        Integer lastTaskKey = taskRepository.findTopByProjectsIdOrderByTaskKeyDesc(request.projectId()).map(TaskEntity::getTaskKey).orElse(0);
         int newTaskKey = lastTaskKey + 1;
 
         TaskEntity task = TaskEntity.builder()
@@ -295,7 +299,7 @@ public class TaskServiceImpl implements TaskService {
                 .status(TaskEnum.Status.ASSIGNED.getCode())
                 .note(request.note())
                 .deadline(request.deadline())
-                .requestStatus(TaskEnum.RequestStatus.PENDING.getCode())
+                .requestStatus(null)
                 .createdAt(LocalDateTime.now())
                 .createdBy(CommonUtils.getCurrentUserName())
                 .isDeleted(false)
@@ -304,94 +308,149 @@ public class TaskServiceImpl implements TaskService {
                 .position(newPosition)
                 .taskKey(newTaskKey)
                 .history(CommonUtils.MAPPER.createArrayNode())
+                .userTasks(new HashSet<>())
                 .build();
 
-        // Save TaskEntity
-        TaskEntity savedTask = taskRepository.save(task);
         // Thêm các UserTask liên quan
-        addUserTasks(request.assignerId(), savedTask, UserTaskEnum.ASSIGNER);
-        addUserTasks(request.assigneeId(), savedTask, UserTaskEnum.ASSIGNEE);
-        addUserTasks(request.approverId(), savedTask, UserTaskEnum.APPROVER);
-        addUserTasks(request.observerIds(), savedTask, UserTaskEnum.OBSERVER);
-        taskRepository.save(savedTask);
+        addUserTasks(request.assignerId(), task, UserTaskEnum.ASSIGNER, userMap);
+        addUserTasks(request.assigneeId(), task, UserTaskEnum.ASSIGNEE, userMap);
+        addUserTasks(request.approverId(), task, UserTaskEnum.APPROVER, userMap);
+        addUserTasks(request.observerIds(), task, UserTaskEnum.OBSERVER, userMap);
+
+        ObjectNode initialHistoryEntry = createHistoryEntry(task, "Tạo mới công việc", null, 1);
+        ArrayNode history = CommonUtils.MAPPER.createArrayNode();
+        history.add(initialHistoryEntry);
+        task.setHistory(history);
+
+        TaskEntity savedTask = taskRepository.save(task);
+
         return getTaskDetail(savedTask.getId());
     }
 
     @Transactional
     @Override
     public void updateTask(Integer id, TaskDTO.UpdateTaskRequest request) {
-        TaskEntity task = taskRepository.findById(id)
+        TaskEntity task = taskRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + id));
 
-        ObjectNode taskSnapshot = CommonUtils.toTaskSnapshot(task);
-        List<UserTaskEntity> oldUserTasks = userTaskRepository.findByTasks_Id(task.getId());
-        ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+        int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
 
+        Set<Integer> allUserIds = new HashSet<>();
+        task.getUserTasks().forEach(ut -> allUserIds.add(ut.getUsers().getId()));
+        if (request.assignerIds() != null) allUserIds.addAll(request.assignerIds());
+        if (request.assigneeIds() != null) allUserIds.addAll(request.assigneeIds());
+        if (request.approverIds() != null) allUserIds.addAll(request.approverIds());
+        if (request.observerIds() != null) allUserIds.addAll(request.observerIds());
+
+        // Tạo một bản đồ (map) để tra cứu User, tránh query DB nhiều lần
+        Map<Integer, UserEntity> userMap = userRepository.findAllById(allUserIds).stream()
+                .collect(Collectors.toMap(UserEntity::getId, user -> user));
+
+        // 2. Xóa các UserTask cũ khỏi collection trong bộ nhớ
+        task.getUserTasks().clear();
+        if (request.status() != null && request.status().equals(TaskEnum.Status.COMPLETED.getCode())) {
+            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED,
+                    "Vui lòng sử dụng API /tasks/" + id + "/request-completion để yêu cầu hoàn thành công việc.");
+        }
+        // 3. Cập nhật các trường thông tin của task
         if (request.title() != null) task.setTitle(request.title());
         if (request.content() != null) task.setContent(request.content());
-        if (request.status() != null) task.setStatus(request.status());
         if (request.note() != null) task.setNote(request.note());
         if (request.deadline() != null) task.setDeadline(request.deadline());
         if (request.startDate() != null) task.setStartDate(request.startDate());
         if (request.description() != null) task.setDescription(request.description());
-
         task.setUpdatedAt(LocalDateTime.now());
         task.setUpdatedBy(CommonUtils.getCurrentUserName());
 
-        taskRepository.save(task);
+        // 4. Thêm các UserTask mới vào collection trong bộ nhớ
+        addUserTasks(request.assignerIds(), task, UserTaskEnum.ASSIGNER, userMap);
+        addUserTasks(request.assigneeIds(), task, UserTaskEnum.ASSIGNEE, userMap);
+        addUserTasks(request.approverIds(), task, UserTaskEnum.APPROVER, userMap);
+        addUserTasks(request.observerIds(), task, UserTaskEnum.OBSERVER, userMap);
 
-        ObjectNode newTaskFieldsSnap = CommonUtils.toTaskSnapshot(task);
-        if (!taskSnapshot.equals(newTaskFieldsSnap)) {
-            // Chỉ lấy các trường của snapshot cũ để ghi lại, không lấy các trường mới
-            ObjectNode historyEntry = CommonUtils.MAPPER.createObjectNode();
-            historyEntry.put("action", "Cập nhật thông tin công việc");
-            historyEntry.put("actor", CommonUtils.getCurrentUserName());
-            historyEntry.put("timestamp", LocalDateTime.now().toString());
-            historyEntry.set("details", taskSnapshot); // Lưu lại trạng thái cũ
-            task.setHistory(CommonUtils.appendHistory(task.getHistory(), historyEntry));
+        // 5. Chụp snapshot SAU khi tất cả thay đổi trong bộ nhớ đã hoàn tất
+        ObjectNode afterSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+
+        // 6. Tạo delta để kiểm tra xem có thay đổi thực sự không
+        ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+        // 7. NẾU CÓ THAY ĐỔI, MỚI THỰC HIỆN GHI VÀO CSDL
+        if (!delta.isEmpty()) {
+            task.setUpdatedAt(LocalDateTime.now());
+            task.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+            // Tạo bản ghi lịch sử
+            ObjectNode historyEntry = createHistoryEntry(task, "Cập nhật công việc", delta, currentVersion + 1);
+            ArrayNode history = (task.getHistory() != null && task.getHistory().isArray())
+                    ? (ArrayNode) task.getHistory() : CommonUtils.MAPPER.createArrayNode();
+            history.add(historyEntry);
+            task.setHistory(history);
+
+            taskRepository.save(task);
+        } else {
+            log.info("Không có thay đổi nào được phát hiện cho Task ID: {}. Không tạo bản ghi lịch sử.", id);
         }
-        userTaskRepository.deleteAll(oldUserTasks);
-        addUserTasks(request.assignerIds(), task, UserTaskEnum.ASSIGNER);
-        addUserTasks(request.assigneeIds(), task, UserTaskEnum.ASSIGNEE);
-        addUserTasks(request.approverIds(), task, UserTaskEnum.APPROVER);
-        addUserTasks(request.observerIds(), task, UserTaskEnum.OBSERVER);
-        userTaskRepository.flush();
-        List<UserTaskEntity> newUserTasks = userTaskRepository.findByTasks_Id(task.getId());
-        ObjectNode newAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(newUserTasks);
-        if (!oldAssignmentsSnap.equals(newAssignmentsSnap)) {
-            ObjectNode historyEntry = CommonUtils.MAPPER.createObjectNode();
-            historyEntry.put("action", "Cập nhật phân công người dùng");
-            historyEntry.put("actor", CommonUtils.getCurrentUserName());
-            historyEntry.put("timestamp", LocalDateTime.now().toString());
-            historyEntry.set("from", oldAssignmentsSnap);
-            historyEntry.set("to", newAssignmentsSnap);
-            task.setHistory(CommonUtils.appendHistory(task.getHistory(), historyEntry));
-        }
-        // Lưu lại task với history đã được cập nhật
-        taskRepository.save(task);
     }
 
     @Override
     @Transactional
     public void deleteTask(Integer id) {
-        TaskEntity task = taskRepository.findById(id)
+        TaskEntity taskDelete = taskRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy kỹ năng ID " + id
                 ));
 
-        List<TaskEntity> tasksToDelete = new ArrayList<>();
-        collectTasksToDeleteRecursively(task, tasksToDelete);
+        if (Boolean.TRUE.equals(taskDelete.getIsDeleted())) {
+            throw new APIException(ErrorEnum.TASK_ALREADY_DELETED, "Công việc này đã được xóa trước đó.");
+        }
+
+        // Thu thập ID của tất cả các công việc sẽ bị xóa
+        List<TaskEntity> tasksToModify = new ArrayList<>();
+        collectTasksToDeleteRecursively(taskDelete, tasksToModify);
+        List<Integer> taskIds = tasksToModify.stream().map(TaskEntity::getId).toList();
+
+        // Tải đầy đủ thông tin của tất cả các task này trong một lần để ghi log
+        List<TaskEntity> detailedTasks = taskRepository.findAllByIdWithDetails(taskIds);
+        Map<Integer, TaskEntity> detailedTaskMap = detailedTasks.stream()
+                .collect(Collectors.toMap(TaskEntity::getId, task -> task));
 
         LocalDateTime now = LocalDateTime.now();
         String currentUser = CommonUtils.getCurrentUserName();
-        for (TaskEntity taskToDelete : tasksToDelete) {
-            taskToDelete.setIsDeleted(true);
-            taskToDelete.setUpdatedAt(now);
-            taskToDelete.setUpdatedBy(currentUser);
+
+        for (TaskEntity taskToDelete : tasksToModify) {
+            TaskEntity detailedTask = detailedTaskMap.get(taskDelete.getId());
+            if (detailedTask == null) continue;
+
+            // Chụp snapshot CŨ
+            ObjectNode beforeSnapshot = buildTaskSnapshot(detailedTask, detailedTask.getUserTasks());
+            int currentVersion = detailedTask.getVersion() != null ? detailedTask.getVersion() : 1;
+
+            detailedTask.setIsDeleted(true);
+            detailedTask.setUpdatedAt(now);
+            detailedTask.setUpdatedBy(currentUser);
+
+            // Tạo snapshot MỚI và delta
+            ObjectNode afterSnapshot = buildTaskSnapshot(detailedTask, detailedTask.getUserTasks());
+            Map<Integer, UserEntity> userMap = detailedTask.getUserTasks().stream()
+                    .map(UserTaskEntity::getUsers).distinct().collect(Collectors.toMap(UserEntity::getId, u -> u));
+            ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+            // Xác định nội dung log
+            String action = detailedTask.getId().equals(id)
+                    ? "Xóa công việc (và các công việc con)"
+                    : "Công việc bị xoá theo công việc cha";
+
+            // Ghi lịch sử
+            ObjectNode historyEntry = createHistoryEntry(detailedTask, action, delta, currentVersion + 1);
+            ArrayNode history = (detailedTask.getHistory() != null && detailedTask.getHistory().isArray())
+                    ? (ArrayNode) detailedTask.getHistory() : CommonUtils.MAPPER.createArrayNode();
+            history.add(historyEntry);
+            detailedTask.setHistory(history);
         }
 
-        taskRepository.saveAll(tasksToDelete);
+        taskRepository.saveAll(detailedTaskMap.values());
 
     }
 
@@ -399,35 +458,63 @@ public class TaskServiceImpl implements TaskService {
     @Override
     @Transactional
     public void assignUserToTask(TaskDTO.AssignUserToTaskRequest request) {
-        TaskEntity task = taskRepository.findById(request.taskId())
+        TaskEntity task = taskRepository.findByIdWithDetails(request.taskId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + request.taskId()));
 
-        List<UserEntity> users = userRepository.findAllById(request.userIds());
-        if (users.size() != request.userIds().size()) {
-            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Một hoặc nhiều người dùng không tồn tại.");
-        }
-
+        Set<Integer> allUserIds = new HashSet<>(request.userIds());
+        task.getUserTasks().forEach(ut -> allUserIds.add(ut.getUsers().getId()));
+        // Tạo một bản đồ (map) để tra cứu User, tránh query DB nhiều lần
+        Map<Integer, UserEntity> userMap = userRepository.findAllById(allUserIds).stream()
+                .collect(Collectors.toMap(UserEntity::getId, user -> user));
         // Chụp snapshot trạng thái phân công CŨ
-        List<UserTaskEntity> oldUserTasks = userTaskRepository.findByTasks_Id(task.getId());
-        ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+        int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
 
         // Lấy danh sách user đã được gán vai trò này để tránh thêm trùng lặp
-        Set<Integer> usersWithRole = oldUserTasks.stream()
+        Set<Integer> existingUserIdsForRole = task.getUserTasks().stream()
                 .filter(ut -> ut.getRole().equals(request.role()))
                 .map(ut -> ut.getUsers().getId())
                 .collect(Collectors.toSet());
+        List<Integer> usersToActuallyAdd = request.userIds().stream()
+                .filter(id -> !existingUserIdsForRole.contains(id))
+                .toList();
+        if (usersToActuallyAdd.isEmpty()) {
+            log.info("Không có user mới nào để gán cho vai trò '{}' trong task {}", getRoleName(request.role()), request.taskId());
+            return; // Không có gì thay đổi, kết thúc sớm
+        }
 
-        List<UserTaskEntity> newAssignments = new ArrayList<>();
-        for (UserEntity user : users) {
-            if (!usersWithRole.contains(user.getId())) {
-                newAssignments.add(new UserTaskEntity(null, user, task, request.role()));
+        boolean wasChanged = false;
+        for (Integer userIdToAdd : request.userIds()) {
+            if (!existingUserIdsForRole.contains(userIdToAdd)) {
+                UserEntity user = userMap.get(userIdToAdd);
+                if (user != null) {
+                    task.getUserTasks().add(new UserTaskEntity(null, user, task, request.role()));
+                    wasChanged = true; // Đánh dấu là đã có sự thay đổi
+                }
             }
         }
-        if (!newAssignments.isEmpty()) {
-            userTaskRepository.saveAll(newAssignments);
-            userTaskRepository.flush(); // Đảm bảo thay đổi được ghi vào DB
-            // Chụp snapshot trạng thái phân công MỚI và ghi log nếu có thay đổi
-            logUserAssignmentChange(task, oldAssignmentsSnap);
+
+        if (wasChanged) {
+            // Chụp snapshot SAU khi thay đổi
+            ObjectNode afterSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+
+            // Tạo delta
+            ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+            // Tạo và lưu bản ghi lịch sử
+            String actionMessage = String.format("Gán vai trò '%s' cho người dùng", getRoleName(request.role()));
+            ObjectNode historyEntry = createHistoryEntry(task, actionMessage, delta, currentVersion + 1);
+
+            ArrayNode history = (task.getHistory() != null && task.getHistory().isArray())
+                    ? (ArrayNode) task.getHistory()
+                    : CommonUtils.MAPPER.createArrayNode();
+            history.add(historyEntry);
+            task.setHistory(history);
+
+            task.setUpdatedAt(LocalDateTime.now());
+            task.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+            taskRepository.save(task);
         }
     }
 
@@ -435,51 +522,124 @@ public class TaskServiceImpl implements TaskService {
     @Override
     @Transactional
     public void removeUserFromTask(TaskDTO.AssignUserToTaskRequest request) {
-        TaskEntity task = taskRepository.findById(request.taskId())
+        TaskEntity task = taskRepository.findByIdWithDetails(request.taskId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + request.taskId()));
 
+        // Lấy danh sách user ID hiện có để tạo userMap cho delta log
+        Set<Integer> allUserIdsInvolved = task.getUserTasks().stream()
+                .map(ut -> ut.getUsers().getId())
+                .collect(Collectors.toSet());
+        Map<Integer, UserEntity> userMap = userRepository.findAllById(allUserIdsInvolved).stream()
+                .collect(Collectors.toMap(UserEntity::getId, user -> user));
+
         // Chụp snapshot trạng thái phân công CŨ
-        List<UserTaskEntity> oldUserTasks = userTaskRepository.findByTasks_Id(task.getId());
-        ObjectNode oldAssignmentsSnap = CommonUtils.toUserAssignmentsSnapshot(oldUserTasks);
-        long deletedCount = userTaskRepository.deleteByTasks_IdAndUsers_IdInAndRole(request.taskId(), request.userIds(), request.role());
-        if (deletedCount > 0) {
-            userTaskRepository.flush();
-            // Chụp snapshot trạng thái phân công MỚI và ghi log nếu có thay đổi
-            logUserAssignmentChange(task, oldAssignmentsSnap);
-        } else {
-            log.warn("Không tìm thấy user nào với vai trò là {} để loại bỏ khỏi task {}", request.role(), request.taskId());
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+        int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
+
+        // Tìm các bản ghi UserTaskEntity cần xóa trong bộ nhớ
+        List<UserTaskEntity> assignmentsToRemove = task.getUserTasks().stream()
+                .filter(ut -> ut.getRole().equals(request.role()) && request.userIds().contains(ut.getUsers().getId()))
+                .toList();
+
+        if (assignmentsToRemove.isEmpty()) {
+            log.warn("Không tìm thấy user nào với vai trò '{}' để loại bỏ khỏi task {}", getRoleName(request.role()), request.taskId());
+            return; // Không có gì thay đổi, kết thúc sớm
         }
+
+        // Xóa các bản ghi khỏi collection. Hibernate sẽ tự xử lý việc xóa khỏi DB nhờ orphanRemoval=true.
+        assignmentsToRemove.forEach(task.getUserTasks()::remove);
+
+        // Chụp snapshot SAU khi thay đổi
+        ObjectNode afterSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+        ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+        String actionMessage = String.format("Gỡ vai trò '%s' khỏi người dùng", getRoleName(request.role()));
+        ObjectNode historyEntry = createHistoryEntry(task, actionMessage, delta, currentVersion + 1);
+
+        ArrayNode history = (task.getHistory() != null && task.getHistory().isArray())
+                ? (ArrayNode) task.getHistory()
+                : CommonUtils.MAPPER.createArrayNode();
+        history.add(historyEntry);
+        task.setHistory(history);
+
+        task.setUpdatedAt(LocalDateTime.now());
+        task.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+        taskRepository.save(task);
     }
 
     // Phục hồi task đã xóa
     @Transactional
     @Override
     public void restoreTask(Integer id) {
-        TaskEntity taskToRestore = taskRepository.findById(id)
+        TaskEntity taskToRestore = taskRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy task ID " + id));
 
         if (!Boolean.TRUE.equals(taskToRestore.getIsDeleted())) {
-            throw new APIException(ErrorEnum.INVALID_REQUEST, "Task này không ở trạng thái đã xóa.");
+            throw new APIException(ErrorEnum.TASK_NOT_BEEN_DELETED, "Công việc này không ở trạng thái đã xóa.");
         }
 
-        taskToRestore.setIsDeleted(false);
-        taskToRestore.setUpdatedAt(LocalDateTime.now());
-        taskToRestore.setUpdatedBy(CommonUtils.getCurrentUserName());
+        // Thu thập ID của tất cả các công việc sẽ được khôi phục
+        List<TaskEntity> tasksToModify = new ArrayList<>();
+        collectTasksToRestoreRecursively(taskToRestore, tasksToModify);
+        List<Integer> taskIds = tasksToModify.stream().map(TaskEntity::getId).toList();
 
-        // Coi như một task mới được thêm vào cuối danh sách
-        Optional<TaskEntity> lastTask;
-        Integer parentId = (taskToRestore.getParent() != null) ? taskToRestore.getParent().getId() : null;
-        Integer projectId = taskToRestore.getProjects().getId();
+        // Tải đầy đủ thông tin của tất cả các task này
+        List<TaskEntity> detailedTasks = taskRepository.findAllByIdWithDetails(taskIds);
+        Map<Integer, TaskEntity> detailedTaskMap = detailedTasks.stream()
+                .collect(Collectors.toMap(TaskEntity::getId, task -> task));
 
-        if (parentId != null) {
-            lastTask = taskRepository.findTopByParentIdAndIsDeletedFalseOrderByPositionDesc(parentId);
-        } else {
-            lastTask = taskRepository.findTopByProjectsIdAndParentIsNullAndIsDeletedFalseOrderByPositionDesc(projectId);
+        LocalDateTime now = LocalDateTime.now();
+        String currentUser = CommonUtils.getCurrentUserName();
+
+        // Đánh dấu tất cả là chưa xóa
+        for (TaskEntity task : tasksToModify) {
+            TaskEntity detailedTask = detailedTaskMap.get(task.getId());
+            if (detailedTask == null) continue;
+
+            // Chụp snapshot CŨ
+            ObjectNode beforeSnapshot = buildTaskSnapshot(detailedTask, detailedTask.getUserTasks());
+            int currentVersion = detailedTask.getVersion() != null ? detailedTask.getVersion() : 1;
+
+            detailedTask.setIsDeleted(false);
+            detailedTask.setUpdatedAt(now);
+            detailedTask.setUpdatedBy(currentUser);
+
+            // Tính toán lại vị trí chỉ cho công việc gốc
+            if (detailedTask.getId().equals(id)) {
+                Optional<TaskEntity> lastTask;
+                Integer parentId = (detailedTask.getParent() != null) ? detailedTask.getParent().getId() : null;
+                Integer projectId = detailedTask.getProjects().getId();
+
+                if (parentId != null) {
+                    lastTask = taskRepository.findTopByParentIdAndIsDeletedFalseOrderByPositionDesc(parentId);
+                } else {
+                    lastTask = taskRepository.findTopByProjectsIdAndParentIsNullAndIsDeletedFalseOrderByPositionDesc(projectId);
+                }
+                double newPosition = lastTask.map(t -> t.getPosition() + 1.0).orElse(1.0);
+                detailedTask.setPosition(newPosition);
+            }
+
+            // Tạo snapshot MỚI và delta
+            ObjectNode afterSnapshot = buildTaskSnapshot(detailedTask, detailedTask.getUserTasks());
+            Map<Integer, UserEntity> userMap = detailedTask.getUserTasks().stream()
+                    .map(UserTaskEntity::getUsers).distinct().collect(Collectors.toMap(UserEntity::getId, u -> u));
+            ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+            // Xác định nội dung log
+            String action = detailedTask.getId().equals(id)
+                    ? "Khôi phục công việc (và các công việc con)"
+                    : "Công việc được khôi phục theo công việc cha";
+
+            // Ghi lịch sử
+            ObjectNode historyEntry = createHistoryEntry(detailedTask, action, delta, currentVersion + 1);
+            ArrayNode history = (detailedTask.getHistory() != null && detailedTask.getHistory().isArray())
+                    ? (ArrayNode) detailedTask.getHistory() : CommonUtils.MAPPER.createArrayNode();
+            history.add(historyEntry);
+            detailedTask.setHistory(history);
         }
 
-        double newPosition = lastTask.map(task -> task.getPosition() + 1.0).orElse(1.0);
-        taskToRestore.setPosition(newPosition);
-        taskRepository.save(taskToRestore);
+        taskRepository.saveAll(detailedTaskMap.values());
     }
 
     // Cập nhật vị trí của các task parent
@@ -507,8 +667,12 @@ public class TaskServiceImpl implements TaskService {
     @Transactional
     @Override
     public void updateTaskStructure(Integer taskId, TaskDTO.UpdateTaskStructureRequest request) {
-        TaskEntity taskToMove = taskRepository.findById(taskId)
+        TaskEntity taskToMove = taskRepository.findByIdWithDetails(taskId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
+
+        // Chụp snapshot trạng thái CŨ
+        ObjectNode beforeSnapshot = buildTaskSnapshot(taskToMove, taskToMove.getUserTasks());
+        int currentVersion = taskToMove.getVersion() != null ? taskToMove.getVersion() : 1;
 
         TaskEntity newParent = taskRepository.findById(request.newParentId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Parent Task ID mới: " + request.newParentId()));
@@ -529,6 +693,23 @@ public class TaskServiceImpl implements TaskService {
         } else {
             taskToMove.setUpdatedAt(LocalDateTime.now());
             taskToMove.setUpdatedBy(CommonUtils.getCurrentUserName());
+        }
+
+        // Chụp snapshot trạng thái MỚI và tạo delta
+        ObjectNode afterSnapshot = buildTaskSnapshot(taskToMove, taskToMove.getUserTasks());
+        Map<Integer, UserEntity> userMap = taskToMove.getUserTasks().stream()
+                .map(UserTaskEntity::getUsers)
+                .distinct()
+                .collect(Collectors.toMap(UserEntity::getId, u -> u));
+        ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+        if (!delta.isEmpty()) {
+            ObjectNode historyEntry = createHistoryEntry(taskToMove, "Thay đổi cấu trúc công việc (di chuyển)", delta, currentVersion + 1);
+            ArrayNode history = (taskToMove.getHistory() != null && taskToMove.getHistory().isArray())
+                    ? (ArrayNode) taskToMove.getHistory()
+                    : CommonUtils.MAPPER.createArrayNode();
+            history.add(historyEntry);
+            taskToMove.setHistory(history);
         }
 
         taskRepository.save(taskToMove);
@@ -562,18 +743,43 @@ public class TaskServiceImpl implements TaskService {
     @Transactional
     @Override
     public void updateTaskPartInformation(Integer taskId, TaskDTO.UpdateTaskPartInformationRequest request) {
-        TaskEntity task = taskRepository.findById(taskId)
+        TaskEntity task = taskRepository.findByIdWithDetails(taskId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
 
-        if (request.getStartDate() != null) task.setStartDate(request.getStartDate());
-        if (request.getDeadline() != null) task.setDeadline(request.getDeadline());
+        // Chụp snapshot trạng thái CŨ (trước khi thay đổi)
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+        int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
+
+//        if (request.getStartDate() != null) task.setStartDate(request.getStartDate());
+//        if (request.getDeadline() != null) task.setDeadline(request.getDeadline());
         if (request.getNote() != null) task.setNote(request.getNote());
-        if (request.getStatus() != null) task.setStatus(request.getStatus());
 
-        task.setUpdatedAt(LocalDateTime.now());
-        task.setUpdatedBy(CommonUtils.getCurrentUserName());
+        // Chụp snapshot trạng thái MỚI và tạo delta so sánh
+        ObjectNode afterSnapshot = buildTaskSnapshot(task, task.getUserTasks());
 
-        taskRepository.save(task);
+        // Lấy userMap cần thiết để tạo delta log
+        Map<Integer, UserEntity> userMap = task.getUserTasks().stream()
+                .map(UserTaskEntity::getUsers)
+                .distinct()
+                .collect(Collectors.toMap(UserEntity::getId, u -> u));
+        ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+        if (!delta.isEmpty()) {
+            task.setUpdatedAt(LocalDateTime.now());
+            task.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+            // Tạo bản ghi lịch sử mới
+            ObjectNode historyEntry = createHistoryEntry(task, "Cập nhật một phần thông tin", delta, currentVersion + 1);
+            ArrayNode history = (task.getHistory() != null && task.getHistory().isArray())
+                    ? (ArrayNode) task.getHistory()
+                    : CommonUtils.MAPPER.createArrayNode();
+            history.add(historyEntry);
+            task.setHistory(history);
+
+            taskRepository.save(task);
+        } else {
+            log.info("Không có thay đổi nào được phát hiện cho Task ID: {}. Không tạo bản ghi lịch sử.", taskId);
+        }
     }
 
     // Lọc danh sách công việc theo các tiêu chí trong DTO
@@ -621,6 +827,79 @@ public class TaskServiceImpl implements TaskService {
                 taskPage.getTotalElements(),
                 taskPage.getTotalPages()
         );
+    }
+
+    @Override
+    @Transactional(noRollbackFor = ApprovalPendingException.class)
+    public void updateTaskStatus(Integer taskId, TaskDTO.UpdateTaskStatusRequest request) {
+        TaskEntity task = taskRepository.findByIdWithDetails(taskId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
+
+        // Nếu trạng thái mới là COMPLETED, kích hoạt luồng phê duyệt
+        if (request.newStatus().equals(TaskEnum.Status.COMPLETED.getCode())) {
+            // Logic tạo yêu cầu phê duyệt (đã hoàn thiện ở các bước trước)
+            if (task.getStatus().equals(TaskEnum.Status.COMPLETED.getCode())) {
+                throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Công việc này đã được hoàn thành trước đó.");
+            }
+            if (Integer.valueOf(TaskEnum.RequestStatus.PENDING.getCode()).equals(task.getRequestStatus())) {
+                throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Yêu cầu hoàn thành công việc này đang chờ duyệt.");
+            }
+            UserTaskEntity approverAssignment = task.getUserTasks().stream()
+                    .filter(ut -> ut.getRole().equals(UserTaskEnum.APPROVER.getCode())).findFirst()
+                    .orElseThrow(() -> new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Công việc này chưa có người duyệt (Approver)."));
+
+            ApprovalRequestEntity approvalRequest = createCompletionApprovalRequest(task, approverAssignment.getUsers());
+            ApprovalRequestEntity savedRequest = approvalRequestRepository.save(approvalRequest);
+
+            ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+            task.setRequestStatus(TaskEnum.RequestStatus.PENDING.getCode());
+
+            saveHistory(task, "Gửi yêu cầu hoàn thành công việc", beforeSnapshot);
+
+            applicationEventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
+            throw new ApprovalPendingException(savedRequest.getId());
+
+        } else {
+            // Nếu là các trạng thái khác, cập nhật trực tiếp
+            ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+            task.setStatus(request.newStatus()); // Cập nhật trạng thái mới
+
+            // Tạo và lưu lịch sử
+            saveHistory(task, "Cập nhật trạng thái", beforeSnapshot);
+        }
+    }
+
+    // Cập nhật ghi chú cho task
+    @Transactional
+    @Override
+    public void updateTaskNote(Integer taskId, TaskDTO.UpdateTaskNoteRequest request) {
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+        UserEntity currentUser = userRepository.findById(currentUserId)
+                .orElseThrow(() -> new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng."));
+
+        TaskEntity task = taskRepository.findByIdWithDetails(taskId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
+
+        // Chụp snapshot trạng thái CŨ để ghi lịch sử
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+        int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
+
+        // Lấy họ tên đầy đủ, nếu không có thì dùng username
+        String fullName = CommonUtil.generateFullName(currentUser.getUserInfo());
+        String prefix = (fullName != null && !fullName.isBlank())
+                ? fullName + ": "
+                : currentUser.getUsername() + ": ";
+
+        // Tạo nội dung ghi chú mới
+        String newNote = prefix + request.note();
+
+        // Cập nhật ghi chú cho task
+        task.setNote(newNote);
+
+        // Cập nhật thông tin và lưu lịch sử
+        saveHistory(task, "Cập nhật ghi chú", beforeSnapshot);
+
+        log.info("User '{}' updated note for task ID {}.", currentUser.getUsername(), taskId);
     }
 
     // ============= THREAD ISOLATED TO UPDATE OVERDUE TASKS =============
@@ -778,17 +1057,22 @@ public class TaskServiceImpl implements TaskService {
     // Thêm UserTask nếu userId không null
     private void addUserTaskIfPresent(Integer userId, TaskEntity task, UserTaskEnum userTaskEnum) {
         if (userId != null) {
+            // Chỉ thêm vào collection trong bộ nhớ
             UserEntity user = userRepository.findById(userId)
                     .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy UserId: " + userId));
-            userTaskRepository.save(new UserTaskEntity(null, user, task, userTaskEnum.getCode()));
+            //Thêm trực tiếp vào collection của task cha
+            task.getUserTasks().add(new UserTaskEntity(null, user, task, userTaskEnum.getCode()));
         }
     }
 
     // Thêm mảng các UserTask cho danh sách người tham gia vào task
-    private void addUserTasks(List<Integer> userIds, TaskEntity task, UserTaskEnum userTaskEnum) {
+    private void addUserTasks(List<Integer> userIds, TaskEntity task, UserTaskEnum role, Map<Integer, UserEntity> userMap) {
         if (userIds != null && !userIds.isEmpty()) {
             for (Integer userId : userIds) {
-                addUserTaskIfPresent(userId, task, userTaskEnum);
+                UserEntity user = userMap.get(userId);
+                if (user != null) {
+                    task.getUserTasks().add(new UserTaskEntity(null, user, task, role.getCode()));
+                }
             }
         }
     }
@@ -870,5 +1154,353 @@ public class TaskServiceImpl implements TaskService {
             currentTask = currentTask.getParent();
         }
         return new ArrayList<>(breadcrumbs);
+    }
+
+    /**
+     * Tạo một bản ghi lịch sử (History Entry) hoàn chỉnh.
+     * @param task Công việc đang được thay đổi.
+     * @param action Mô tả hành động (ví dụ: "Tạo mới công việc").
+     * @param deltaNode Một ArrayNode chứa các thay đổi chi tiết (delta). Có thể là null.
+     * @return Một ObjectNode đại diện cho một bản ghi lịch sử.
+     */
+    private ObjectNode createHistoryEntry(TaskEntity task, String action, ArrayNode deltaNode, int versionToLog) {
+        UserEntity currentUser = null;
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+        if (currentUserId != null) {
+            currentUser = userRepository.findById(currentUserId).orElse(null);
+        }
+
+        String avatarUrl = (currentUser != null) ? currentUser.getAvatarUrl() : null;
+        String changedBy = (currentUser != null) ? currentUser.getUsername() : "NOT_FOUND";
+
+        AuditDTO.TaskHistoryEntry dto = new AuditDTO.TaskHistoryEntry(
+                task.getId(),
+                task.getProjects().getCode() + "-" + task.getTaskKey(),
+                versionToLog,
+                action,
+                changedBy,
+                avatarUrl,
+                LocalDateTime.now().toString(),
+                buildTaskSnapshot(task, task.getUserTasks()),
+                deltaNode != null ? deltaNode : CommonUtils.MAPPER.createArrayNode()
+        );
+
+        return CommonUtils.MAPPER.valueToTree(dto);
+    }
+
+    // Phương thức nạp chồng (overloaded) mới để xử lý cho các tiến trình bất đồng bộ
+    private ObjectNode createHistoryEntry(TaskEntity task, String action, ArrayNode deltaNode, int versionToLog, UserEntity actor) {
+        String avatarUrl = (actor != null) ? actor.getAvatarUrl() : null;
+        String changedBy = (actor != null) ? actor.getUsername() : "NOT_FOUND";
+
+        AuditDTO.TaskHistoryEntry dto = new AuditDTO.TaskHistoryEntry(
+                task.getId(),
+                task.getProjects().getCode() + "-" + task.getTaskKey(),
+                versionToLog,
+                action,
+                changedBy,
+                avatarUrl,
+                LocalDateTime.now().toString(),
+                buildTaskSnapshot(task, task.getUserTasks()),
+                deltaNode != null ? deltaNode : CommonUtils.MAPPER.createArrayNode()
+        );
+
+        return CommonUtils.MAPPER.valueToTree(dto);
+    }
+
+    private void saveHistory(TaskEntity task, String action, ObjectNode beforeSnapshot) {
+        ObjectNode afterSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+        Map<Integer, UserEntity> userMap = task.getUserTasks().stream().map(UserTaskEntity::getUsers).distinct().collect(Collectors.toMap(UserEntity::getId, u -> u));
+        ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+        if (!delta.isEmpty()) {
+            int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
+            task.setUpdatedAt(LocalDateTime.now());
+            task.setUpdatedBy(CommonUtils.getCurrentUserName());
+            ObjectNode historyEntry = createHistoryEntry(task, action, delta, currentVersion + 1);
+            ArrayNode history = (task.getHistory() != null && task.getHistory().isArray()) ? (ArrayNode) task.getHistory() : CommonUtils.MAPPER.createArrayNode();
+            history.add(historyEntry);
+            task.setHistory(history);
+            taskRepository.save(task);
+        }
+    }
+
+    // Xây dựng một snapshot của task để lưu vào lịch sử
+    private ObjectNode buildTaskSnapshot(TaskEntity task, Set<UserTaskEntity> userTasks) {
+        ObjectNode snapshot = CommonUtils.MAPPER.createObjectNode();
+        if (task == null) return snapshot;
+
+        snapshot.put("id", task.getId());
+        snapshot.put("parentId", task.getParent() != null ? task.getParent().getId() : null);
+        snapshot.put("projectId", task.getProjects() != null ? task.getProjects().getId() : null);
+        snapshot.put("heading", task.getHeading());
+        snapshot.put("title", task.getTitle());
+        snapshot.put("content", task.getContent());
+        snapshot.put("status", task.getStatus());
+        snapshot.put("note", task.getNote());
+        if (task.getStartDate() != null) snapshot.put("startDate", task.getStartDate().toString());
+        if (task.getDeadline() != null) snapshot.put("deadline", task.getDeadline().toString());
+        snapshot.put("requestStatus", task.getRequestStatus());
+        snapshot.put("description", task.getDescription());
+        snapshot.put("isDeleted", task.getIsDeleted());
+        snapshot.put("position", task.getPosition());
+        snapshot.put("taskKey", task.getTaskKey());
+
+        // Lấy ID cho từng vai trò
+        ArrayNode assignerIds = snapshot.putArray("assignerIds");
+        userTasks.stream()
+                .filter(ut -> ut.getRole().equals(UserTaskEnum.ASSIGNER.getCode()))
+                .forEach(ut -> assignerIds.add(ut.getUsers().getId()));
+
+        ArrayNode assigneeIds = snapshot.putArray("assigneeIds");
+        userTasks.stream()
+                .filter(ut -> ut.getRole().equals(UserTaskEnum.ASSIGNEE.getCode()))
+                .forEach(ut -> assigneeIds.add(ut.getUsers().getId()));
+
+        ArrayNode approverIds = snapshot.putArray("approverIds");
+        userTasks.stream()
+                .filter(ut -> ut.getRole().equals(UserTaskEnum.APPROVER.getCode()))
+                .forEach(ut -> approverIds.add(ut.getUsers().getId()));
+
+        ArrayNode observerIds = snapshot.putArray("observerIds");
+        userTasks.stream()
+                .filter(ut -> ut.getRole().equals(UserTaskEnum.OBSERVER.getCode()))
+                .forEach(ut -> observerIds.add(ut.getUsers().getId()));
+
+        return snapshot;
+    }
+
+    /**
+     * Tự động so sánh tất cả các trường giữa hai snapshot và tạo ra mảng delta.
+     * @param before Snapshot trước khi thay đổi.
+     * @param after Snapshot sau khi thay đổi.
+     * @return Một ArrayNode chứa các đối tượng mô tả sự thay đổi.
+     */
+    private ArrayNode generateDelta(ObjectNode before, ObjectNode after, Map<Integer, UserEntity> userMap) {
+        ArrayNode delta = CommonUtils.MAPPER.createArrayNode();
+
+        // Các trường hệ thống không cần ghi nhận vào delta (vì chúng không thay đổi hoặc không có ý nghĩa với người dùng)
+        Set<String> fieldsToIgnore = Set.of("id", "projectId", "taskKey");
+
+        // Lấy tất cả tên trường có trong cả hai snapshot để đảm bảo không bỏ sót
+        Set<String> allFieldNames = new HashSet<>();
+        before.fieldNames().forEachRemaining(allFieldNames::add);
+        after.fieldNames().forEachRemaining(allFieldNames::add);
+
+        // Sắp xếp để delta luôn có thứ tự nhất quán
+        allFieldNames.stream()
+                .filter(fieldName -> !fieldsToIgnore.contains(fieldName)) // Lọc bỏ các trường không cần thiết
+                .forEach(fieldName -> {
+                    JsonNode beforeValueNode = before.get(fieldName);
+                    JsonNode afterValueNode = after.get(fieldName);
+
+                    boolean isUserList = Set.of("assignerIds", "assigneeIds", "approverIds", "observerIds").contains(fieldName);
+
+                    if (isUserList) {
+                        Set<Integer> beforeIds = jsonArrayToIdSet(beforeValueNode);
+                        Set<Integer> afterIds = jsonArrayToIdSet(afterValueNode);
+
+                        if (!beforeIds.equals(afterIds)) {
+                            ObjectNode change = CommonUtils.MAPPER.createObjectNode();
+                            change.put("field", fieldName);
+                            change.put("from", idSetToUserString(beforeIds, userMap));
+                            change.put("to", idSetToUserString(afterIds, userMap));
+                            delta.add(change);
+                        }
+                    } else {
+                        String beforeValue = (beforeValueNode == null || beforeValueNode.isNull()) ? "" : beforeValueNode.asText("");
+                        String afterValue = (afterValueNode == null || afterValueNode.isNull()) ? "" : afterValueNode.asText("");
+
+                        if (!Objects.equals(beforeValue, afterValue)) {
+                            ObjectNode change = CommonUtils.MAPPER.createObjectNode();
+                            change.put("field", fieldName);
+                            change.put("from", beforeValue);
+                            change.put("to", afterValue);
+                            delta.add(change);
+                        }
+                    }
+                });
+
+        return delta;
+    }
+
+    private Set<Integer> jsonArrayToIdSet(JsonNode node) {
+        if (node == null || !node.isArray()) {
+            return Collections.emptySet();
+        }
+        Set<Integer> set = new HashSet<>();
+        for (JsonNode idNode : node) {
+            set.add(idNode.asInt());
+        }
+        return set;
+    }
+
+    private String idSetToUserString(Set<Integer> ids, Map<Integer, UserEntity> userMap) {
+        if (ids == null || ids.isEmpty()) {
+            return "";
+        }
+        return ids.stream()
+                .map(id -> {
+                    UserEntity user = userMap.get(id);
+                    // Xử lý trường hợp không tìm thấy user trong map
+                    if (user == null) {
+                        return "UnknownUser(" + id + ",unknown)";
+                    }
+                    // Sử dụng hàm tiện ích để lấy họ tên đầy đủ
+                    String fullName = CommonUtil.generateFullName(user.getUserInfo());
+                    // Nếu không có họ tên, dùng tạm username
+                    if (fullName == null || fullName.isBlank()) {
+                        fullName = "Người dùng chưa điền thông tin cá nhân";
+                    }
+                    return String.format("%s(%d,%s)",
+                            fullName,
+                            user.getId(),
+                            user.getUsername());
+                })
+                .sorted() // Sắp xếp để output luôn nhất quán
+                .collect(Collectors.joining(", "));
+    }
+
+    // Thu thập tất cả các task đã bị xóa để phục hồi
+    private void collectTasksToRestoreRecursively(TaskEntity task, List<TaskEntity> tasksToRestore) {
+        tasksToRestore.add(task);
+        // Sử dụng phương thức repository mới để tìm các con đã bị xóa
+        List<TaskEntity> children = taskRepository.findByParentIdAndIsDeletedTrueOrderByPositionAsc(task.getId());
+        for (TaskEntity child : children) {
+            collectTasksToRestoreRecursively(child, tasksToRestore);
+        }
+    }
+
+
+    private ApprovalRequestEntity createCompletionApprovalRequest(TaskEntity task, UserEntity approver) {
+        ObjectNode payload = CommonUtils.MAPPER.createObjectNode();
+        payload.put("taskId", task.getId());
+        payload.put("finalStatus", TaskEnum.Status.COMPLETED.getCode());
+
+        return ApprovalRequestEntity.builder()
+                .requestType("TASK")
+                .description("Yêu cầu xác nhận hoàn thành công việc: " + task.getProjects().getCode() + "-" + task.getTaskKey() + " - " + task.getTitle())
+                .status(ApprovalStatusEnum.PENDING.getCode())
+                .payload(payload)
+                .payloadClassName(TaskDTO.UpdateTaskStatusRequest.class.getName())
+                .targetMethodName("updateTaskStatus")
+                .requesterId(CommonUtils.getCurrentUserId())
+                .requesterUsername(CommonUtils.getCurrentUserName())
+                .assigneeId(approver.getId())
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .history(CommonUtils.MAPPER.createArrayNode())
+                .build();
+    }
+
+    /**
+     * Lắng nghe sự kiện sau khi một yêu cầu được CHẤP THUẬN.
+     * Cập nhật trạng thái của Task thành COMPLETED.
+     */
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void handleTaskCompletionApproval(ApprovalExecutedEvent event) {
+        ApprovalRequestEntity request = event.getRequest();
+        if (!"TASK".equals(request.getRequestType())) {
+            return;
+        }
+
+        JsonNode payload = request.getPayload();
+        if (payload == null || !payload.has("taskId")) {
+            log.error("Approval request {} for TASK is missing 'taskId' in payload.", request.getId());
+            return;
+        }
+
+        Integer taskId = payload.get("taskId").asInt();
+        TaskEntity task = taskRepository.findByIdWithDetails(taskId).orElse(null);
+
+        if (task == null) {
+            log.error("Task with ID {} from approved request {} not found.", taskId, request.getId());
+            return;
+        }
+
+        // Chụp snapshot TRƯỚC khi thay đổi
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+
+        // 1. Thực hiện thay đổi nghiệp vụ chính
+        task.setStatus(payload.get("finalStatus").asInt());
+        task.setRequestStatus(TaskEnum.RequestStatus.APPROVED.getCode());
+        task.setUpdatedAt(LocalDateTime.now());
+        task.setUpdatedBy(request.getProcessedByUsername());
+
+        // 2. Lưu lại thay đổi nghiệp vụ ngay lập tức (quan trọng!)
+        TaskEntity updatedTask = taskRepository.save(task);
+
+        // 3. Tạo và lưu lịch sử (dựa trên trạng thái trước và sau khi save)
+        ObjectNode afterSnapshot = buildTaskSnapshot(updatedTask, updatedTask.getUserTasks());
+        Map<Integer, UserEntity> userMap = updatedTask.getUserTasks().stream().map(UserTaskEntity::getUsers).distinct().collect(Collectors.toMap(UserEntity::getId, u -> u));
+        ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+        if (!delta.isEmpty()) {
+            UserEntity approver = userRepository.findById(request.getProcessedById()).orElse(null);
+            ObjectNode historyEntry = createHistoryEntry(updatedTask, "Công việc được xác nhận hoàn thành", delta, updatedTask.getVersion(), approver);
+            ArrayNode history = (updatedTask.getHistory() != null && updatedTask.getHistory().isArray()) ? (ArrayNode) updatedTask.getHistory() : CommonUtils.MAPPER.createArrayNode();
+            history.add(historyEntry);
+            updatedTask.setHistory(history);
+            taskRepository.save(updatedTask); // Lưu lại lần nữa để cập nhật history
+        }
+
+        log.info("Successfully updated status for Task ID {} to COMPLETED after approval.", taskId);
+    }
+
+    /**
+     * Lắng nghe sự kiện sau khi một yêu cầu bị TỪ CHỐI.
+     * Cập nhật requestStatus của Task thành REJECTED.
+     */
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void handleTaskCompletionRejection(ApprovalRejectedEvent event) {
+        ApprovalRequestEntity request = event.getRequest();
+        if (!"TASK".equals(request.getRequestType())) {
+            return;
+        }
+
+        JsonNode payload = request.getPayload();
+        if (payload == null || !payload.has("taskId")) {
+            log.error("Approval request {} for TASK is missing 'taskId' in payload.", request.getId());
+            return;
+        }
+
+        Integer taskId = payload.get("taskId").asInt();
+        TaskEntity task = taskRepository.findByIdWithDetails(taskId).orElse(null);
+
+        if (task == null) {
+            log.error("Task with ID {} from rejected request {} not found.", taskId, request.getId());
+            return;
+        }
+
+        // Chụp snapshot TRƯỚC khi thay đổi
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+
+        // 1. Thực hiện thay đổi nghiệp vụ chính
+        task.setRequestStatus(TaskEnum.RequestStatus.REJECTED.getCode());
+        task.setUpdatedAt(LocalDateTime.now());
+        task.setUpdatedBy(request.getProcessedByUsername());
+
+        // 2. Lưu lại thay đổi nghiệp vụ ngay lập tức (quan trọng!)
+        TaskEntity updatedTask = taskRepository.save(task);
+
+        // 3. Tạo và lưu lịch sử
+        ObjectNode afterSnapshot = buildTaskSnapshot(updatedTask, updatedTask.getUserTasks());
+        Map<Integer, UserEntity> userMap = updatedTask.getUserTasks().stream().map(UserTaskEntity::getUsers).distinct().collect(Collectors.toMap(UserEntity::getId, u -> u));
+        ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+        if (!delta.isEmpty()) {
+            UserEntity rejecter = userRepository.findById(request.getProcessedById()).orElse(null);
+            ObjectNode historyEntry = createHistoryEntry(updatedTask, "Yêu cầu hoàn thành công việc bị từ chối", delta, updatedTask.getVersion(), rejecter);
+            ArrayNode history = (updatedTask.getHistory() != null && updatedTask.getHistory().isArray()) ? (ArrayNode) updatedTask.getHistory() : CommonUtils.MAPPER.createArrayNode();
+            history.add(historyEntry);
+            updatedTask.setHistory(history);
+            taskRepository.save(updatedTask);
+        }
+
+        log.info("Successfully updated requestStatus for Task ID {} to REJECTED.", taskId);
     }
 }

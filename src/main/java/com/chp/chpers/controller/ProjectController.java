@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -42,11 +43,11 @@ public class ProjectController {
     /*---------- 2. Cập nhật dự án ----------*/
     @PutMapping("/{id}")
     @Operation(summary = "Cập nhật dự án")
+    @PreAuthorize("@perm.checkProjectUpdatePermission(#id)")
     public ResponseEntity<APIResponse<Void>> updateProject(
             @PathVariable Integer id,
-            @Valid @RequestBody ProjectDTO.UpdateProjectRequest req) {
-
-        projectService.updateProject(id, req);
+            @Valid @RequestBody ProjectDTO.UpdateProjectRequest request) {
+        projectService.updateProject(id, request);
         APIResponse<Void> resp = new APIResponse<>();
         resp.setSuccess(true);
         resp.setMessage("Cập nhật dự án thành công");
@@ -56,6 +57,7 @@ public class ProjectController {
     /*---------- 3. Vô hiệu hoá dự án ----------*/
     @DeleteMapping("/{id}")
     @Operation(summary = "Vô hiệu hoá dự án (soft delete)")
+    @PreAuthorize("@perm.checkProjectUpdatePermission(#id)")
     public ResponseEntity<APIResponse<Void>> disableProject(@PathVariable Integer id) {
         projectService.disableProject(id);
         APIResponse<Void> resp = new APIResponse<>();
@@ -146,6 +148,7 @@ public class ProjectController {
     /*---------- 10. Gán nhân viên vào dự án ----------*/
     @PostMapping("/{projectId}/assign-employee")
     @Operation(summary = "Gán nhân viên vào dự án")
+    @PreAuthorize("@perm.checkProjectPermissionManagementPermission(#projectId)")
     public ResponseEntity<APIResponse<Void>> assignEmployeeToProject(
             @PathVariable Integer projectId,
             @Valid @RequestBody ProjectDTO.AssignEmployeeRequest req) {
@@ -173,6 +176,7 @@ public class ProjectController {
     /*---------- 12. Xoá nhân viên khỏi dự án ----------*/
     @DeleteMapping("/{projectId}/remove-employee/{userId}")
     @Operation(summary = "Xoá nhân viên khỏi dự án")
+    @PreAuthorize("@perm.checkProjectPermissionManagementPermission(#projectId)")
     public ResponseEntity<APIResponse<Void>> removeEmployeeFromProject(
             @PathVariable Integer projectId,
             @PathVariable Integer userId) {
@@ -203,5 +207,21 @@ public class ProjectController {
             @PathVariable Integer projectId) {
         ProjectDTO.ProjectOverviewDTO overview = projectService.getProjectOverview(projectId);
         return APIResponse.build(overview);
+    }
+
+    /*---------- 15. Cập nhật role trong dự án ----------*/
+    @PutMapping("/{projectId}/roleUpdate/{userId}")
+    @Operation(summary = "Cập nhật vai trò của nhân viên trong dự án")
+    @PreAuthorize("@perm.checkProjectPermissionManagementPermission(#projectId)")
+    public ResponseEntity<APIResponse<Void>> updateEmployeeRoleInProject(
+            @PathVariable Integer projectId,
+            @PathVariable Integer userId,
+            @RequestParam String roleUpdate) {
+
+        projectService.updateEmployeeRoleInProject(projectId, userId, roleUpdate);
+        APIResponse<Void> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Cập nhật vai trò của nhân viên trong dự án thành công");
+        return ResponseEntity.ok(resp);
     }
 }

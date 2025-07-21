@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -106,7 +107,7 @@ public class TaskController {
     /*----------  Gán người dùng vào công việc với một vai trò cụ thể ----------*/
     @PostMapping("/assignUserTask")
     @Operation(summary = "Gán một người dùng vào công việc với một vai trò cụ thể")
-    @PreAuthorize("@perm.checkTaskUpdatePermission(#taskId)")
+    @PreAuthorize("@perm.checkTaskUpdatePermission(#request.taskId)")
     public ResponseEntity<APIResponse<Void>> assignUserToTask(
             @Valid @RequestBody TaskDTO.AssignUserToTaskRequest request) {
         taskService.assignUserToTask(request);
@@ -119,7 +120,7 @@ public class TaskController {
     /*----------  Gỡ một người dùng khỏi công việc ----------*/
     @DeleteMapping("/removeUserTask")
     @Operation(summary = "Gỡ một người dùng khỏi công việc")
-    @PreAuthorize("@perm.checkTaskUpdatePermission(#taskId)")
+    @PreAuthorize("@perm.checkTaskUpdatePermission(#request.taskId)")
     public ResponseEntity<APIResponse<Void>> removeUserFromTask(
             @Valid @RequestBody TaskDTO.AssignUserToTaskRequest request) {
         taskService.removeUserFromTask(request);
@@ -199,5 +200,29 @@ public class TaskController {
             @RequestBody TaskDTO.TaskFilterRequest filterRequest) {
         PaginatedResponse<TaskDTO.TaskListByProjectDTO> response = taskService.filterTasks(filterRequest);
         return APIResponse.build(response);
+    }
+
+    @PutMapping("/{taskId}/updateTaskStatus")
+    @Operation(summary = "Cập nhật trạng thái của công việc (chỉ Assignee được phép)")
+    @PreAuthorize("@permTask.checkIsTaskAssignee(#taskId)")
+    public ResponseEntity<APIResponse<Void>> updateTaskStatus(
+            @PathVariable Integer taskId,
+            @Valid @RequestBody TaskDTO.UpdateTaskStatusRequest request) {
+
+        taskService.updateTaskStatus(taskId, request);
+
+        return APIResponse.build(null, "Cập nhật trạng thái công việc thành công.");
+    }
+
+
+    @PatchMapping("/{taskId}/updateTaskNote")
+    @Operation(summary = "Cập nhật ghi chú cho một công việc (dành cho tất cả người liên quan)")
+    @PreAuthorize("@permTask.checkIsUserRelatedToTask(#taskId)")
+    public ResponseEntity<APIResponse<Void>> updateTaskNote(
+            @PathVariable Integer taskId,
+            @Valid @RequestBody TaskDTO.UpdateTaskNoteRequest request) {
+
+        taskService.updateTaskNote(taskId, request);
+        return APIResponse.build(null, "Cập nhật ghi chú thành công.");
     }
 }

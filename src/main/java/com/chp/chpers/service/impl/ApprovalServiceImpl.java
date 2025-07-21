@@ -3,6 +3,7 @@ package com.chp.chpers.service.impl;
 import com.chp.chpers.common.constant.ApprovalStatusEnum;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
+import com.chp.chpers.common.event.approval.ApprovalRejectedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.ApprovalDTO;
 import com.chp.chpers.entity.*;
@@ -190,6 +191,8 @@ public class ApprovalServiceImpl implements ApprovalService {
         request.setProcessedAt(LocalDateTime.now());
         addHistoryEntry(request, "Request rejected. Reason: " + rejectionDto.reason());
         approvalRepo.save(request);
+
+        eventPublisher.publishEvent(new ApprovalRejectedEvent(this, request));
     }
 
     private ApprovalRequestEntity findAndCheckPermission(Long requestId) {
@@ -374,4 +377,89 @@ public class ApprovalServiceImpl implements ApprovalService {
         );
     }
 
+    @Override
+    public ApprovalDTO.MySubmittedRequestsByProjectResponse getMySubmittedRequestsByProject(ApprovalDTO.MySubmittedRequestsByProjectFilter filter) {
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+        if (currentUserId == null) {
+            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
+        }
+
+        int page = (filter.page() == null || filter.page() < 0) ? 0 : filter.page();
+        int size = (filter.size() == null || filter.size() <= 0) ? 10 : filter.size();
+        String sortBy = (filter.sortBy() == null || filter.sortBy().isBlank()) ? "createdAt" : filter.sortBy();
+        String sortDir = (filter.sortDir() == null || filter.sortDir().isBlank()) ? "desc" : filter.sortDir();
+
+        String sortByField = sortBy;
+        if ("createdAt".equalsIgnoreCase(sortByField)) {
+            sortByField = "created_at";
+        }
+        Sort sort = Sort.by(Sort.Direction.fromString(sortDir), sortByField);
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        Page<ApprovalRequestEntity> pageResult = approvalRepo.findMyRequestsByProjectNative(
+                currentUserId,
+                filter.projectId(),
+                filter.status(),
+                filter.requestType(),
+                filter.searchTerm(),
+                pageable
+        );
+
+        long pendingCount = approvalRepo.countMyRequestsByProjectAndStatusNative(
+                currentUserId,
+                filter.projectId(),
+                ApprovalStatusEnum.PENDING.getCode()
+        );
+
+        List<ApprovalDTO.ApprovalRequestListItem> dtoList = pageResult.getContent().stream()
+                .map(this::toListItemDto)
+                .collect(Collectors.toList());
+
+        return new ApprovalDTO.MySubmittedRequestsByProjectResponse(dtoList, pendingCount);
+    }
+
+    @Override
+    public ApprovalDTO.MyApprovalsByProjectResponse getApprovalsForMeByProject(ApprovalDTO.MyApprovalsByProjectFilter filter) {
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+        UserEntity currentUser = userRepo.findById(currentUserId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Current user not found."));
+        Set<Integer> currentUserRoleIds = currentUser.getRoles().stream().map(RoleEntity::getId).collect(Collectors.toSet());
+
+        int page = (filter.page() == null || filter.page() < 0) ? 0 : filter.page();
+        int size = (filter.size() == null || filter.size() <= 0) ? 10 : filter.size();
+        String sortBy = (filter.sortBy() == null || filter.sortBy().isBlank()) ? "createdAt" : filter.sortBy();
+        String sortDir = (filter.sortDir() == null || filter.sortDir().isBlank()) ? "desc" : filter.sortDir();
+
+        String sortByField = sortBy;
+        if ("createdAt".equalsIgnoreCase(sortByField)) {
+            sortByField = "created_at";
+        }
+        Sort sort = Sort.by(Sort.Direction.fromString(sortDir), sortByField);
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        Page<ApprovalRequestEntity> pageResult = approvalRepo.findApprovalsForMeByProjectNative(
+                currentUserId,
+                currentUserRoleIds,
+                filter.projectId(),
+                filter.status(),
+                filter.requestType(),
+                filter.searchTerm(),
+                pageable
+        );
+
+        long pendingCount = approvalRepo.countPendingRequestsForMeByProjectNative(
+                currentUserId,
+                currentUserRoleIds,
+                filter.projectId()
+        );
+
+        List<ApprovalDTO.ApprovalRequestListItem> dtoList = pageResult.getContent().stream()
+                .map(this::toListItemDto)
+                .collect(Collectors.toList());
+
+        return new ApprovalDTO.MyApprovalsByProjectResponse(
+                dtoList,
+                pendingCount
+        );
+    }
 }
