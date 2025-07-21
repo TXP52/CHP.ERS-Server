@@ -280,6 +280,9 @@ public class NotificationServiceImpl implements NotificationService {
                 if ("description".equals(propertyName)) return request.getDescription();
                 if ("requesterUsername".equals(propertyName)) return request.getRequesterUsername();
             }
+            else if (obj instanceof DepartmentEntity department) {
+                if ("name".equals(propertyName)) return department.getName();
+            }
             return "";
         } catch (Exception e) {
             log.error("Error getting property '{}' from object of type {}", propertyName, obj.getClass().getSimpleName(), e);
