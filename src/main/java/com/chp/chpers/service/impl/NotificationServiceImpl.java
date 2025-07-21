@@ -7,6 +7,7 @@ import com.chp.chpers.common.event.cache.RoleAssignedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.util.CommonUtil;
+import com.chp.chpers.controller.UserContractController;
 import com.chp.chpers.dto.NotificationDTO;
 import com.chp.chpers.entity.*;
 import com.chp.chpers.model.PaginatedResponse;
@@ -30,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigInteger;
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.regex.Matcher;
@@ -53,6 +55,7 @@ public class NotificationServiceImpl implements NotificationService {
     private final EmailService emailService;
     private final EmailTemplateService emailTemplateService;
     private final NotificationTemplateRepository templateRepository;
+    private final EmployeeContractRepository contractRepo;
 
 
     /**
@@ -241,6 +244,26 @@ public class NotificationServiceImpl implements NotificationService {
                     Set<Integer> roleIds = request.getAssigneeRoles().stream().map(RoleEntity::getId).collect(Collectors.toSet());
                     if (roleIds.isEmpty()) return Collections.emptySet();
                     return userRepo.findByRoles_IdInAndIsDeletedFalse(roleIds);
+                }
+                return Collections.emptySet();
+            case "ALL_USERS_IN_DEPARTMENT":
+                Object deptObj = context.getAdditionalData().get("department");
+                if (deptObj instanceof DepartmentEntity department) {
+                    return userRepo.findAllByDepartment_IdInAndIsDeletedFalse(Set.of(department.getId()));
+                }
+                return Collections.emptySet();
+
+            // THÊM CASE MỚI
+            case "ALL_USERS_IN_COMPANY":
+                Object compObj = context.getAdditionalData().get("company");
+                if (compObj instanceof CompanyEntity company) {
+                    // Lấy danh sách nhân viên có hợp đồng còn hiệu lực với công ty
+                    return contractRepo.findByUser_IdAndIsDeletedFalse(null).stream()
+                            .filter(c -> c.getCompany().getId().equals(company.getId()))
+                            .filter(c -> c.getEffectiveDate() != null && !c.getEffectiveDate().isAfter(LocalDate.now()))
+                            .filter(c -> c.getExpiryDate() == null || !c.getExpiryDate().isBefore(LocalDate.now()))
+                            .map(c -> c.getUser())
+                            .collect(Collectors.toSet());
                 }
                 return Collections.emptySet();
             default:

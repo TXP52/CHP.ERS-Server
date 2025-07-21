@@ -1,4 +1,4 @@
-package com.chp.chpers.common.notification.resolver;
+package com.chp.chpers.common.notification.resolver.approval;
 
 import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
 import com.chp.chpers.common.notification.NotificationEventContextResolver;

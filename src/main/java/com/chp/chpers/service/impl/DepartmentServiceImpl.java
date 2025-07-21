@@ -4,6 +4,8 @@ import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.event.cache.UserContextChangedEvent;
 import com.chp.chpers.common.event.department.DepartmentCreatedEvent;
+import com.chp.chpers.common.event.department.DepartmentUpdatedEvent;
+import com.chp.chpers.common.event.department.UserAssignedToDepartmentEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.config.approval.ApprovalContext;
@@ -103,6 +105,8 @@ public class DepartmentServiceImpl implements DepartmentService {
         dept.setUpdatedBy(CommonUtils.getCurrentUserName());
 
         deptRepo.save(dept);
+        eventPublisher.publishEvent(new DepartmentUpdatedEvent(this, id, CommonUtils.getCurrentUserName()));
+
     }
 
     @Transactional
@@ -230,9 +234,13 @@ public class DepartmentServiceImpl implements DepartmentService {
 
         if (!usersToUpdate.isEmpty()) {
             userRepo.saveAll(usersToUpdate);
-            userIds.forEach(userId ->
-                    eventPublisher.publishEvent(new UserContextChangedEvent(this, userId))
-            );
+            String actorUsername = CommonUtils.getCurrentUserName(); // Lấy tên người thực hiện
+            userIds.forEach(userId -> {
+                // Phát sự kiện để xóa cache
+                eventPublisher.publishEvent(new UserContextChangedEvent(this, userId));
+                // Phát sự kiện mới để gửi thông báo
+                eventPublisher.publishEvent(new UserAssignedToDepartmentEvent(this, userId, departmentId, actorUsername));
+            });
         }
     }
 
