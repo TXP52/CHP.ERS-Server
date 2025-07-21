@@ -38,7 +38,7 @@ public class ApprovalAspect {
     private final PermissionRepository permissionRepo;
     private final ObjectMapper objectMapper;
     private final ApplicationEventPublisher eventPublisher;
-    private final PermissionChecker permChecker; // <<< THÊM DEPENDENCY
+    private final PermissionChecker permChecker;
 
     @Around("@annotation(requiresApproval)")
     @Transactional(propagation = Propagation.REQUIRES_NEW)
