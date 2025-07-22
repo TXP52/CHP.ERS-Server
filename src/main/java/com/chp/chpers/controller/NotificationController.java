@@ -32,8 +32,7 @@ public class NotificationController {
             @RequestParam(defaultValue = "10") int size) {
 
         Integer currentUserId = CommonUtils.getCurrentUserId();
-        // Sắp xếp mặc định theo thời gian tạo mới nhất
-        Pageable pageable = PageRequest.of(page, size, Sort.by("created_at").descending());
+        Pageable pageable = PageRequest.of(page, size);
 
         PaginatedResponse<NotificationDTO.NotificationItem> response = notificationService.getNotificationsForUser(currentUserId, pageable);
         return APIResponse.build(response);
@@ -74,5 +73,13 @@ public class NotificationController {
             @Valid @RequestBody NotificationDTO.UpdateNotificationRequest request) {
         notificationService.updateNotification(id, request);
         return APIResponse.build(null, "Cập nhật thông báo thành công.");
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Xóa một thông báo")
+    @NotificationPermissions.CanDelete
+    public ResponseEntity<APIResponse<Void>> deleteNotificationForAdmin(@PathVariable Integer id) {
+        notificationService.deleteNotificationForAdmin(id);
+        return APIResponse.build(null, "Xóa thông báo thành công.");
     }
 }

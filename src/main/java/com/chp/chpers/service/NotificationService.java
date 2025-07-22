@@ -30,4 +30,7 @@ public interface NotificationService {
 
     // Cập nhật thông báo
     void updateNotification(Integer notificationId, NotificationDTO.UpdateNotificationRequest request);
+
+    void deleteNotificationForAdmin(Integer notificationId);
+
 }

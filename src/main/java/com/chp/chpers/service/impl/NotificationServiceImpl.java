@@ -1,13 +1,8 @@
 package com.chp.chpers.service.impl;
 
-import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
-import com.chp.chpers.common.event.category.CompanyCreatedEvent;
-import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
-import com.chp.chpers.common.event.cache.RoleAssignedEvent;
-import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
-import com.chp.chpers.controller.UserContractController;
 import com.chp.chpers.dto.NotificationDTO;
 import com.chp.chpers.entity.*;
 import com.chp.chpers.model.PaginatedResponse;
@@ -19,10 +14,8 @@ import com.chp.chpers.util.CommonUtils;
 import com.chp.chpers.util.NotificationContext;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEvent;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
@@ -90,7 +83,8 @@ public class NotificationServiceImpl implements NotificationService {
                     if ("EMAIL".equalsIgnoreCase(trimmedChannel)) {
                         sendEmailNotification(title, content, recipients);
                     } else if ("IN_APP".equalsIgnoreCase(trimmedChannel)) {
-                        JsonNode navigationPayload = createNavigationPayload(eventType, context);
+                        // --- THAY ĐỔI QUAN TRỌNG: Lấy payload trực tiếp từ context ---
+                        JsonNode navigationPayload = context.getNavigationPayload();
                         createInAppNotification(template, title, content, navigationPayload, recipients);
                     }
                 }
@@ -182,6 +176,22 @@ public class NotificationServiceImpl implements NotificationService {
         return unreadTargeted + (totalBroadcast - readBroadcast);
     }
 
+    @Override
+    @Transactional
+    public void updateNotification(Integer notificationId, NotificationDTO.UpdateNotificationRequest request) {
+        NotificationEntity notification = notificationRepo.findById(notificationId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy thông báo với ID: " + notificationId));
+
+        notification.setTitle(request.getTitle());
+        notification.setContent(request.getContent());
+        notification.setUrl(request.getUrl());
+        notification.setNavigationPayload(request.getNavigationPayload());
+        notification.setUpdatedAt(LocalDateTime.now());
+        notification.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+        notificationRepo.save(notification);
+    }
+
     // ================== HELPER METHODS (PRIVATE) ==================
 
     private void createInAppNotification(NotificationTemplateEntity template, String title, String content, JsonNode navigationPayload, Set<UserEntity> recipients) {
@@ -205,7 +215,6 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     private void sendEmailNotification(String subject, String htmlContent, Set<UserEntity> recipients) {
-        // Sử dụng EmailTemplateService để render nội dung với layout chuẩn
         String finalHtml = emailTemplateService.generateNotificationHtml(subject, htmlContent, null, null);
         for (UserEntity user : recipients) {
             if (user.getEmail() != null && !user.getEmail().isBlank()) {
@@ -253,11 +262,9 @@ public class NotificationServiceImpl implements NotificationService {
                 }
                 return Collections.emptySet();
 
-            // THÊM CASE MỚI
             case "ALL_USERS_IN_COMPANY":
                 Object compObj = context.getAdditionalData().get("company");
                 if (compObj instanceof CompanyEntity company) {
-                    // Lấy danh sách nhân viên có hợp đồng còn hiệu lực với công ty
                     return contractRepo.findByUser_IdAndIsDeletedFalse(null).stream()
                             .filter(c -> c.getCompany().getId().equals(company.getId()))
                             .filter(c -> c.getEffectiveDate() != null && !c.getEffectiveDate().isAfter(LocalDate.now()))
@@ -316,26 +323,6 @@ public class NotificationServiceImpl implements NotificationService {
         }
     }
 
-    private JsonNode createNavigationPayload(String eventType, NotificationContext context) {
-        ObjectNode payload = CommonUtils.MAPPER.createObjectNode();
-        ObjectNode params = CommonUtils.MAPPER.createObjectNode();
-        if ("RoleAssignedEvent".equals(eventType)) {
-            payload.put("action", "VIEW_USER_PROFILE");
-            params.put("userId", context.getTargetUser().getId());
-            payload.set("params", params);
-            return payload;
-        } else if ("ApprovalRequestCreatedEvent".equals(eventType) || "ApprovalExecutedEvent".equals(eventType)) {
-            Object requestObj = context.getAdditionalData().get("request");
-            if (requestObj instanceof ApprovalRequestEntity request) {
-                payload.put("action", "VIEW_APPROVAL_DETAIL");
-                params.put("requestId", request.getId());
-                payload.set("params", params);
-                return payload;
-            }
-        }
-        return null;
-    }
-
     private Set<UserEntity> findRecipientsFromCriteria(JsonNode criteria) {
         if (criteria == null || !criteria.has("type") || !criteria.has("ids")) {
             throw new APIException(ErrorEnum.INVALID_INPUT, "Recipient criteria không hợp lệ.");
@@ -363,10 +350,8 @@ public class NotificationServiceImpl implements NotificationService {
     private NotificationDTO.NotificationItem mapObjectArrayToNotificationItem(Object[] row) {
         try {
             Integer notificationId = ((Number) row[0]).intValue();
-
             Number statusIdNumber = (Number) row[1];
             Long statusId = (statusIdNumber != null) ? statusIdNumber.longValue() : null;
-
             String title = (String) row[2];
             String content = (String) row[3];
             String url = (String) row[4];
@@ -380,9 +365,6 @@ public class NotificationServiceImpl implements NotificationService {
             }
             LocalDateTime createdAt = ((Timestamp) row[6]).toLocalDateTime();
             boolean isRead = (Boolean) row[7];
-
-            // Dùng statusId nếu nó tồn tại (đối với thông báo TARGETED),
-            // ngược lại dùng notificationId (đối với thông báo BROADCAST).
             Long interactiveId = (statusId != null) ? statusId : notificationId.longValue();
 
             return NotificationDTO.NotificationItem.builder()
@@ -402,17 +384,18 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     @Transactional
-    public void updateNotification(Integer notificationId, NotificationDTO.UpdateNotificationRequest request) {
+    public void deleteNotificationForAdmin(Integer notificationId) {
         NotificationEntity notification = notificationRepo.findById(notificationId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy thông báo với ID: " + notificationId));
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy thông báo."));
 
-        notification.setTitle(request.getTitle());
-        notification.setContent(request.getContent());
-        notification.setUrl(request.getUrl());
-        notification.setNavigationPayload(request.getNavigationPayload());
+        if (Boolean.TRUE.equals(notification.getIsDeleted())) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Thông báo đã bị xóa trước đó");
+        }
+
+        notification.setIsDeleted(true);
         notification.setUpdatedAt(LocalDateTime.now());
         notification.setUpdatedBy(CommonUtils.getCurrentUserName());
-
         notificationRepo.save(notification);
+        log.info("Admin {} has soft-deleted notification with ID: {}", CommonUtils.getCurrentUserName(), notificationId);
     }
 }
