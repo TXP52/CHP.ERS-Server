@@ -3,6 +3,9 @@ package com.chp.chpers.service.impl;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.event.cache.UserContextChangedEvent;
+import com.chp.chpers.common.event.department.DepartmentCreatedEvent;
+import com.chp.chpers.common.event.department.DepartmentUpdatedEvent;
+import com.chp.chpers.common.event.department.UserAssignedToDepartmentEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.config.approval.ApprovalContext;
@@ -41,13 +44,16 @@ public class DepartmentServiceImpl implements DepartmentService {
     private final ObjectMapper objectMapper;
     private final FailedApprovalEventRepository failedEventRepo;
 
+
+
+
+    @Override
+    @Transactional(noRollbackFor = ApprovalPendingException.class)
     @RequiresApproval(
             resourceCode = "DEPARTMENT",
-            descriptionTemplate = "Yêu cầu tạo phòng ban mới",
+            descriptionTemplate = "Yêu cầu tạo phòng ban mới: {{name}}",
             targetMethodName = "createDepartment"
     )
-    @Transactional(noRollbackFor = ApprovalPendingException.class)
-    @Override
     public Integer createDepartment(DepartmentDTO.CreateDepartmentRequest dto) {
         UserEntity head = userRepo.findById(dto.departmentHeadId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
@@ -61,8 +67,17 @@ public class DepartmentServiceImpl implements DepartmentService {
         dept.setIsDeleted(false);
         dept.setHistory(CommonUtils.MAPPER.createArrayNode());
 
-        deptRepo.save(dept);
-        return dept.getId();
+        DepartmentEntity savedDept = deptRepo.save(dept);
+
+        eventPublisher.publishEvent(new DepartmentCreatedEvent(
+                this,
+                savedDept.getId(),
+                savedDept.getName(),
+                savedDept.getDepartmentHead().getId(),
+                CommonUtils.getCurrentUserName()
+        ));
+
+        return savedDept.getId();
     }
 
     @Transactional
@@ -90,6 +105,8 @@ public class DepartmentServiceImpl implements DepartmentService {
         dept.setUpdatedBy(CommonUtils.getCurrentUserName());
 
         deptRepo.save(dept);
+        eventPublisher.publishEvent(new DepartmentUpdatedEvent(this, id, CommonUtils.getCurrentUserName()));
+
     }
 
     @Transactional
@@ -217,9 +234,13 @@ public class DepartmentServiceImpl implements DepartmentService {
 
         if (!usersToUpdate.isEmpty()) {
             userRepo.saveAll(usersToUpdate);
-            userIds.forEach(userId ->
-                    eventPublisher.publishEvent(new UserContextChangedEvent(this, userId))
-            );
+            String actorUsername = CommonUtils.getCurrentUserName(); // Lấy tên người thực hiện
+            userIds.forEach(userId -> {
+                // Phát sự kiện để xóa cache
+                eventPublisher.publishEvent(new UserContextChangedEvent(this, userId));
+                // Phát sự kiện mới để gửi thông báo
+                eventPublisher.publishEvent(new UserAssignedToDepartmentEvent(this, userId, departmentId, actorUsername));
+            });
         }
     }
 

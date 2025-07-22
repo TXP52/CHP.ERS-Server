@@ -3,6 +3,7 @@ package com.chp.chpers.service.impl;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.event.category.CompanyCreatedEvent;
 import com.chp.chpers.common.event.category.CompanyUpdatedEvent;
+import com.chp.chpers.common.event.company.CompanyInfoUpdatedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.config.approval.RequiresApproval;
@@ -85,7 +86,6 @@ public class CompanyServiceImpl implements CompanyService {
     @Transactional
     @Override
     public void updateCompany(Integer id, CompanyDTO.UpdateCompanyRequest dto, MultipartFile logoFile) {
-        // ... (logic tìm company, director, snapshot giữ nguyên)
         CompanyEntity company = companyRepo.findByIdAndIsDeletedFalse(id);
         if (company == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công ty với id: " + id);
@@ -109,6 +109,8 @@ public class CompanyServiceImpl implements CompanyService {
                 oldName,
                 company.getName()
         ));
+        eventPublisher.publishEvent(new CompanyInfoUpdatedEvent(this, id, CommonUtils.getCurrentUserName()));
+
 
         if (logoFile != null && !logoFile.isEmpty()) {
             try {
