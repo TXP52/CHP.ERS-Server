@@ -191,8 +191,12 @@ public class ProjectServiceImpl implements ProjectService {
         projectRepo.save(projectUpdate);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApprovalPendingException.class)
     @Override
+    @RequiresApproval(
+            resourceCode = "PROJECT",
+            descriptionTemplate = "Yêu cầu vô hiệu hóa dự án",
+            targetMethodName = "disableProject")
     public void disableProject(Integer id) {
         // Tìm dự án theo ID, đảm bảo dự án chưa bị xóa.
         ProjectEntity project = projectRepo.findByIdAndIsDeletedFalse(id);
