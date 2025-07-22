@@ -74,4 +74,12 @@ public class NotificationController {
         notificationService.updateNotification(id, request);
         return APIResponse.build(null, "Cập nhật thông báo thành công.");
     }
+
+    @DeleteMapping("/admin/{id}")
+    @Operation(summary = "Xóa một thông báo")
+    @NotificationPermissions.CanDelete
+    public ResponseEntity<APIResponse<Void>> deleteNotificationForAdmin(@PathVariable Integer id) {
+        notificationService.deleteNotificationForAdmin(id);
+        return APIResponse.build(null, "Xóa thông báo thành công.");
+    }
 }

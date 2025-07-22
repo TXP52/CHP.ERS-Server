@@ -415,4 +415,21 @@ public class NotificationServiceImpl implements NotificationService {
 
         notificationRepo.save(notification);
     }
+
+    @Override
+    @Transactional
+    public void deleteNotificationForAdmin(Integer notificationId) {
+        NotificationEntity notification = notificationRepo.findById(notificationId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy thông báo."));
+
+        if (Boolean.TRUE.equals(notification.getIsDeleted())) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Thông báo đã bị xóa trước đó");
+        }
+
+        notification.setIsDeleted(true);
+        notification.setUpdatedAt(LocalDateTime.now());
+        notification.setUpdatedBy(CommonUtils.getCurrentUserName());
+        notificationRepo.save(notification);
+        log.info("Admin {} has soft-deleted notification with ID: {}", CommonUtils.getCurrentUserName(), notificationId);
+    }
 }
