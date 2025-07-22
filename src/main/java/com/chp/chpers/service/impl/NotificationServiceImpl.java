@@ -133,7 +133,7 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
-    @Transactional(readOnly = true) // Chỉ đọc trong luồng chính, ghi sẽ ở luồng async
+    @Transactional
     public PaginatedResponse<NotificationDTO.NotificationItem> getNotificationsForUser(Integer userId, Pageable pageable) {
         // 1. Lấy dữ liệu thông báo như cũ
         Page<Object[]> results = notificationRepo.findCombinedNotificationsForUser(userId, pageable);
@@ -192,8 +192,22 @@ public class NotificationServiceImpl implements NotificationService {
                 log.info("[Async] Marked {} targeted notifications as read for user {}", targetedIds.size(), userId);
             }
             if (!broadcastIds.isEmpty()) {
-                userReadBroadcastRepo.markAsReadInBulk(userId, broadcastIds, LocalDateTime.now());
-                log.info("[Async] Marked {} broadcast notifications as read for user {}", broadcastIds.size(), userId);
+                List<UserReadBroadcastEntity> entitiesToSave = new ArrayList<>();
+                LocalDateTime now = LocalDateTime.now();
+                for (Integer notificationId : broadcastIds) {
+                    UserReadBroadcastEntity.UserReadBroadcastId id = new UserReadBroadcastEntity.UserReadBroadcastId(userId, notificationId);
+                    if (!userReadBroadcastRepo.existsById(id)) {
+                        entitiesToSave.add(UserReadBroadcastEntity.builder()
+                                .userId(userId)
+                                .notificationId(notificationId)
+                                .readAt(now)
+                                .build());
+                    }
+                }
+                if (!entitiesToSave.isEmpty()) {
+                    userReadBroadcastRepo.saveAll(entitiesToSave);
+                    log.info("[Async] Marked {} broadcast notifications as read for user {}", entitiesToSave.size(), userId);
+                }
             }
         } catch (Exception e) {
             log.error("[Async] Error during async mark-as-read for user {}: {}", userId, e.getMessage(), e);
