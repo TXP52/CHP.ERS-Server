@@ -3,11 +3,15 @@ package com.chp.chpers.dto;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public class NotificationDTO {
 
@@ -33,6 +37,17 @@ public class NotificationDTO {
         private JsonNode navigationPayload;
         @NotNull
         private JsonNode recipientCriteria;
+    }
+
+    @Getter @Setter @Builder
+    public static class NotificationListItemForAdmin {
+        private Integer id;
+        private String title;
+        private String content;
+        private String notificationType; // TARGETED or BROADCAST
+        private String createdBy;
+        private LocalDateTime createdAt;
+        private Boolean isDeleted;
     }
 
     // DTO để cập nhật thông báo
@@ -95,5 +110,29 @@ public class NotificationDTO {
         private Boolean isActive;
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
+    }
+
+    public record MarkAsReadRequest(
+            @NotEmpty(message = "Danh sách ID không được để trống")
+            List<Long> ids
+    ) {}
+
+    public record AdminNotificationFilterRequest(
+            String searchTerm,      // Tìm kiếm trong title hoặc content
+            String notificationType, // Lọc theo 'TARGETED' hoặc 'BROADCAST'
+            LocalDate createdAtFrom, // Lọc theo ngày tạo
+            LocalDate createdAtTo,
+            Boolean isDeleted,       // Lọc theo trạng thái đã xóa
+
+            // Phân trang và Sắp xếp
+            Integer page,
+            Integer size,
+            String sortBy,
+            String sortDir
+    ) {
+        public int getPage() { return (page == null || page < 0) ? 0 : page; }
+        public int getSize() { return (size == null || size <= 0) ? 10 : size; }
+        public String getSortBy() { return (sortBy == null || sortBy.isBlank()) ? "createdAt" : sortBy; }
+        public String getSortDir() { return (sortDir == null || sortDir.isBlank()) ? "desc" : sortDir; }
     }
 }

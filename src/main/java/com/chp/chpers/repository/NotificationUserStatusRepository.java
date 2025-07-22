@@ -25,4 +25,14 @@ public interface NotificationUserStatusRepository extends JpaRepository<Notifica
     @Modifying
     @Query("UPDATE NotificationUserStatusEntity nus SET nus.isRead = true, nus.readAt = CURRENT_TIMESTAMP WHERE nus.user.id = :userId AND nus.id IN :ids AND nus.isRead = false")
     void markAsReadInBulk(@Param("userId") Integer userId, @Param("ids") List<Long> ids);
+
+    /**
+     * Tìm tất cả các bản ghi status của một user trong một danh sách ID cho trước.
+     * Dùng để xác định các thông báo TARGETED.
+     */
+    List<NotificationUserStatusEntity> findByIdInAndUser_Id(List<Long> ids, Integer userId);
+
+    @Modifying
+    @Query("UPDATE NotificationUserStatusEntity nus SET nus.isRead = true, nus.readAt = CURRENT_TIMESTAMP WHERE nus.user.id = :userId AND nus.isRead = false")
+    void markAllAsReadForUser(@Param("userId") Integer userId);
 }
