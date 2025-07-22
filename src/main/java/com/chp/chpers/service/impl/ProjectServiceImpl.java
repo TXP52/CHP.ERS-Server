@@ -6,6 +6,7 @@ import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.event.category.ProjectCreatedEvent;
 import com.chp.chpers.common.event.category.ProjectUpdatedEvent;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.approval.ApprovalContext;
 import com.chp.chpers.config.approval.RequiresApproval;
@@ -23,7 +24,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
@@ -55,7 +56,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final TaskRepository taskRepo;
     private final ApplicationEventPublisher eventPublisher;
 
-    @Transactional
+    @Transactional(noRollbackFor = ApprovalPendingException.class)
     @Override
     @RequiresApproval(
             resourceCode = "PROJECT",
@@ -107,8 +108,12 @@ public class ProjectServiceImpl implements ProjectService {
         return savedProject.getId();
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApprovalPendingException.class)
     @Override
+    @RequiresApproval(
+            resourceCode = "PROJECT",
+            descriptionTemplate = "Yêu cầu cập nhật thông tin dự án",
+            targetMethodName = "updateProject")
     public void updateProject(Integer id, ProjectDTO.UpdateProjectRequest dto) {
         // Tìm dự án theo ID, đảm bảo dự án chưa bị xóa.
         ProjectEntity projectUpdate = projectRepo.findByIdAndIsDeletedFalse(id);

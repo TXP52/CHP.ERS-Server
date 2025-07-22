@@ -3,6 +3,7 @@ package com.chp.chpers.service.impl;
 import com.chp.chpers.common.constant.CertificateTypeEnum;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.approval.RequiresApproval;
 import com.chp.chpers.dto.FilterOptionsDTO;
@@ -16,7 +17,7 @@ import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.criteria.*;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -211,9 +212,6 @@ public class UserServiceImpl implements UserService {
         );
     }
 
-
-
-
     @Override
     public PaginatedResponse<UsersDTO.UserListDTO> getUserList(
             Integer roleId,
@@ -314,7 +312,7 @@ public class UserServiceImpl implements UserService {
         );
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApprovalPendingException.class)
     @Override
     @RequiresApproval(
             resourceCode = "USER",
@@ -355,6 +353,7 @@ public class UserServiceImpl implements UserService {
 
 
     // Cập nhật thông tin hợp đồng của người dùng
+    @Transactional(noRollbackFor = ApprovalPendingException.class)
     @Override
     @RequiresApproval(
             resourceCode = "USER",
