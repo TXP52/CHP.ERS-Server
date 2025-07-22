@@ -7,6 +7,8 @@ import com.chp.chpers.util.NotificationContext;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.data.domain.Pageable;
 
+import java.util.List;
+
 public interface NotificationService {
 
     /**
@@ -16,8 +18,8 @@ public interface NotificationService {
      */
     void processAndSend(NotificationContext context, String eventType); // <<< SỬA CHỮ KÝ PHƯƠNG THỨC
 
-    // Lấy thông báo cho người dùng
-    PaginatedResponse<NotificationDTO.NotificationItem> getNotificationsForUser(Integer userId, Pageable pageable);
+    PaginatedResponse<NotificationDTO.NotificationItem> getNotificationsForUser(Integer userId, Boolean readStatus, Pageable pageable);
+
 
     // Đánh dấu đã đọc
     void markAsRead(Integer userId, Long notificationId);
@@ -32,5 +34,14 @@ public interface NotificationService {
     void updateNotification(Integer notificationId, NotificationDTO.UpdateNotificationRequest request);
 
     void deleteNotificationForAdmin(Integer notificationId);
+
+    void markAsReadBatch(Integer userId, List<Long> ids);
+
+    void markAllAsRead(Integer userId);
+
+    PaginatedResponse<NotificationDTO.NotificationItem> searchAllNotifications(NotificationDTO.AdminNotificationFilterRequest filter);
+
+
+
 
 }
