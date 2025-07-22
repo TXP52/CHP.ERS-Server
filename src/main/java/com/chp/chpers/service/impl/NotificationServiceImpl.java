@@ -133,13 +133,71 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
+    @Transactional(readOnly = true) // Chỉ đọc trong luồng chính, ghi sẽ ở luồng async
     public PaginatedResponse<NotificationDTO.NotificationItem> getNotificationsForUser(Integer userId, Pageable pageable) {
+        // 1. Lấy dữ liệu thông báo như cũ
         Page<Object[]> results = notificationRepo.findCombinedNotificationsForUser(userId, pageable);
-        List<NotificationDTO.NotificationItem> dtoList = results.getContent().stream()
+        List<Object[]> content = results.getContent();
+
+        // 2. Nếu không có kết quả, trả về ngay
+        if (content.isEmpty()) {
+            return new PaginatedResponse<>(Collections.emptyList(), results.getNumber(), results.getSize(), 0, 0);
+        }
+
+        // 3. Map kết quả sang DTO, **giữ nguyên trạng thái isRead ban đầu**
+        List<NotificationDTO.NotificationItem> dtoList = content.stream()
                 .map(this::mapObjectArrayToNotificationItem)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
+
+        // 4. Lọc ra các ID của thông báo CHƯA ĐỌC để cập nhật trong nền
+        List<Long> unreadTargetedIds = new ArrayList<>();
+        List<Integer> unreadBroadcastIds = new ArrayList<>();
+
+        for (Object[] row : content) {
+            boolean isRead = (Boolean) row[7];
+            if (!isRead) {
+                Long statusId = (row[1] != null) ? ((Number) row[1]).longValue() : null;
+                if (statusId != null) {
+                    unreadTargetedIds.add(statusId);
+                } else {
+                    Integer notificationId = ((Number) row[0]).intValue();
+                    unreadBroadcastIds.add(notificationId);
+                }
+            }
+        }
+
+        // 5. Gọi phương thức bất đồng bộ để đánh dấu đã đọc mà không làm chậm API
+        if (!unreadTargetedIds.isEmpty() || !unreadBroadcastIds.isEmpty()) {
+            markNotificationsAsReadAsync(userId, unreadTargetedIds, unreadBroadcastIds);
+        }
+
+        // 6. Trả về DTO với trạng thái isRead gốc
         return new PaginatedResponse<>(dtoList, results.getNumber(), results.getSize(), results.getTotalElements(), results.getTotalPages());
+    }
+
+    /**
+     * Phương thức bất đồng bộ để xử lý việc đánh dấu đã đọc trong nền.
+     * @param userId ID người dùng hiện tại.
+     * @param targetedIds Danh sách ID của bản ghi status (thông báo riêng).
+     * @param broadcastIds Danh sách ID của bản ghi notification (thông báo chung).
+     */
+    @Async
+    @Transactional
+    public void markNotificationsAsReadAsync(Integer userId, List<Long> targetedIds, List<Integer> broadcastIds) {
+        try {
+            // Thực hiện cập nhật hàng loạt nếu có
+            if (!targetedIds.isEmpty()) {
+                userStatusRepo.markAsReadInBulk(userId, targetedIds);
+                log.info("[Async] Marked {} targeted notifications as read for user {}", targetedIds.size(), userId);
+            }
+            if (!broadcastIds.isEmpty()) {
+                userReadBroadcastRepo.markAsReadInBulk(userId, broadcastIds, LocalDateTime.now());
+                log.info("[Async] Marked {} broadcast notifications as read for user {}", broadcastIds.size(), userId);
+            }
+        } catch (Exception e) {
+            log.error("[Async] Error during async mark-as-read for user {}: {}", userId, e.getMessage(), e);
+        }
     }
 
     @Override
@@ -364,7 +422,7 @@ public class NotificationServiceImpl implements NotificationService {
                 }
             }
             LocalDateTime createdAt = ((Timestamp) row[6]).toLocalDateTime();
-            boolean isRead = (Boolean) row[7];
+            boolean isRead = (Boolean) row[7]; // Lấy trạng thái isRead gốc từ DB
             Long interactiveId = (statusId != null) ? statusId : notificationId.longValue();
 
             return NotificationDTO.NotificationItem.builder()
@@ -373,7 +431,7 @@ public class NotificationServiceImpl implements NotificationService {
                     .content(content)
                     .url(url)
                     .navigationPayload(navigationPayload)
-                    .isRead(isRead)
+                    .isRead(isRead) // Trả về trạng thái isRead gốc
                     .createdAt(createdAt)
                     .build();
         } catch (Exception e) {
