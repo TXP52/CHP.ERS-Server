@@ -6,6 +6,8 @@ import com.chp.chpers.entity.EmployeeContractEntity;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.EmployeeContractRepository;
 import com.chp.chpers.util.NotificationContext;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.stereotype.Component;
@@ -18,6 +20,7 @@ import java.util.Optional;
 public class ContractExpiringEventResolver implements NotificationEventContextResolver<ContractExpiringEvent> {
 
     private final EmployeeContractRepository contractRepo;
+    private final ObjectMapper objectMapper; // Thêm dependency
 
     @Override
     public boolean supports(ApplicationEvent event) {
@@ -31,12 +34,22 @@ public class ContractExpiringEventResolver implements NotificationEventContextRe
             if (targetUser == null) {
                 return null;
             }
+
+            // --- Tạo navigationPayload ---
+            ObjectNode payload = objectMapper.createObjectNode();
+            ObjectNode params = objectMapper.createObjectNode();
+            payload.put("action", "VIEW_CONTRACT_DETAIL");
+            params.put("contractId", contract.getId());
+            payload.set("params", params);
+            // --- Kết thúc tạo navigationPayload ---
+
             return NotificationContext.builder()
                     .targetUser(targetUser)
                     .additionalData(Map.of(
                             "contract", contract,
                             "daysUntilExpiry", event.getDaysUntilExpiry()
                     ))
+                    .navigationPayload(payload) // <-- Gán payload
                     .build();
         });
     }

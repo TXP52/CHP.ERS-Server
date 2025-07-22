@@ -7,6 +7,8 @@ import com.chp.chpers.entity.CertificateEntity;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.CertificateRepository;
 import com.chp.chpers.util.NotificationContext;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.stereotype.Component;
@@ -19,6 +21,7 @@ import java.util.Optional;
 public class CertificateExpiringEventResolver implements NotificationEventContextResolver<CertificateExpiringEvent> {
 
     private final CertificateRepository certificateRepo;
+    private final ObjectMapper objectMapper; // Thêm dependency
 
     @Override
     public boolean supports(ApplicationEvent event) {
@@ -33,12 +36,21 @@ public class CertificateExpiringEventResolver implements NotificationEventContex
                 return null;
             }
 
+            // --- Tạo navigationPayload ---
+            ObjectNode payload = objectMapper.createObjectNode();
+            ObjectNode params = objectMapper.createObjectNode();
+            payload.put("action", "VIEW_CERTIFICATE_DETAIL");
+            params.put("certificateId", certificate.getId());
+            payload.set("params", params);
+            // --- Kết thúc tạo navigationPayload ---
+
             return NotificationContext.builder()
                     .targetUser(targetUser)
                     .additionalData(Map.of(
                             "certificate", certificate,
                             "daysUntilExpiry", event.getDaysUntilExpiry()
                     ))
+                    .navigationPayload(payload) // <-- Gán payload
                     .build();
         });
     }

@@ -6,6 +6,8 @@ import com.chp.chpers.entity.ApprovalRequestEntity;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.util.NotificationContext;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.stereotype.Component;
@@ -18,6 +20,7 @@ import java.util.Optional;
 public class ApprovalRejectedEventResolver implements NotificationEventContextResolver<ApprovalRejectedEvent> {
 
     private final UserRepository userRepo;
+    private final ObjectMapper objectMapper;
 
     @Override
     public boolean supports(ApplicationEvent event) {
@@ -27,8 +30,6 @@ public class ApprovalRejectedEventResolver implements NotificationEventContextRe
     @Override
     public Optional<NotificationContext> resolve(ApprovalRejectedEvent event) {
         ApprovalRequestEntity request = event.getRequest();
-
-        // Lấy thông tin người từ chối (actor) và người yêu cầu (targetUser)
         Optional<UserEntity> actorOpt = userRepo.findById(request.getProcessedById());
         Optional<UserEntity> targetUserOpt = userRepo.findById(request.getRequesterId());
 
@@ -36,11 +37,19 @@ public class ApprovalRejectedEventResolver implements NotificationEventContextRe
             return Optional.empty();
         }
 
-        // Tạo ngữ cảnh thông báo
+        // --- Tạo navigationPayload ---
+        ObjectNode payload = objectMapper.createObjectNode();
+        ObjectNode params = objectMapper.createObjectNode();
+        payload.put("action", "VIEW_APPROVAL_DETAIL");
+        params.put("requestId", request.getId());
+        payload.set("params", params);
+        // --- Kết thúc tạo navigationPayload ---
+
         return Optional.of(NotificationContext.builder()
                 .actor(actorOpt.get())
                 .targetUser(targetUserOpt.get())
                 .additionalData(Map.of("request", request))
+                .navigationPayload(payload) // <-- Gán payload vào context
                 .build());
     }
 }
