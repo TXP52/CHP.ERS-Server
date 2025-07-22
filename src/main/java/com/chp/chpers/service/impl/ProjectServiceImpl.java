@@ -6,8 +6,10 @@ import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.event.category.ProjectCreatedEvent;
 import com.chp.chpers.common.event.category.ProjectUpdatedEvent;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.approval.ApprovalContext;
+import com.chp.chpers.config.approval.RequiresApproval;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.ProjectDTO;
 import com.chp.chpers.dto.UsersDTO;
@@ -22,7 +24,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
@@ -37,10 +39,7 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -57,9 +56,12 @@ public class ProjectServiceImpl implements ProjectService {
     private final TaskRepository taskRepo;
     private final ApplicationEventPublisher eventPublisher;
 
-
-    @Transactional
+    @Transactional(noRollbackFor = ApprovalPendingException.class)
     @Override
+    @RequiresApproval(
+            resourceCode = "PROJECT",
+            descriptionTemplate = "Yêu cầu tạo dự án mới",
+            targetMethodName = "createProject")
     public Integer createProject(ProjectDTO.CreateProjectRequest dto) {
         // Tìm người dùng được chỉ định làm quản lý dự án.
         UserEntity projectManager = userRepo.findById(dto.projectManagerId())
@@ -106,8 +108,12 @@ public class ProjectServiceImpl implements ProjectService {
         return savedProject.getId();
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApprovalPendingException.class)
     @Override
+    @RequiresApproval(
+            resourceCode = "PROJECT",
+            descriptionTemplate = "Yêu cầu cập nhật thông tin dự án",
+            targetMethodName = "updateProject")
     public void updateProject(Integer id, ProjectDTO.UpdateProjectRequest dto) {
         // Tìm dự án theo ID, đảm bảo dự án chưa bị xóa.
         ProjectEntity projectUpdate = projectRepo.findByIdAndIsDeletedFalse(id);
@@ -143,7 +149,6 @@ public class ProjectServiceImpl implements ProjectService {
 
                 String oldName = projectUpdate.getName();
 
-
                 if (newPMPermissionOpt.isPresent()) {
                     // Cập nhật quyền hiện có.
                     ProjectPermissionEntity newPermission = newPMPermissionOpt.get();
@@ -169,7 +174,7 @@ public class ProjectServiceImpl implements ProjectService {
                         oldName,
                         projectUpdate.getName(),
                         projectUpdate.getType(),
-                        null // ProjectEntity không có constructionLevel
+                        null
                 ));
             }
         }
@@ -979,32 +984,17 @@ public class ProjectServiceImpl implements ProjectService {
         UserEntity user = userRepo.findById(req.userId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID: " + req.userId()));
 
-        // 3. Kiểm tra quyền hiện có.
-        var permissionOpt = projectPermissionRepo.findAll().stream()
-                .filter(p -> p.getProjects().getId().equals(projectId) && p.getUsers().getId().equals(req.userId()))
-                .findFirst();
+        // 3. Tạo quyền mới
+        ProjectPermissionEntity newPermission = new ProjectPermissionEntity();
+        newPermission.setProjects(project);
+        newPermission.setUsers(user);
+        newPermission.setRole(req.role());
+        newPermission.setDescription(req.description());
+        newPermission.setIsDeleted(false);
+        newPermission.setCreatedAt(java.time.Instant.now());
+        newPermission.setCreatedBy(CommonUtils.getCurrentUserName());
 
-        if (permissionOpt.isPresent()) {
-            // 4a. Cập nhật quyền hiện có
-            ProjectPermissionEntity existingPermission = permissionOpt.get();
-            existingPermission.setRole(req.role());
-            existingPermission.setDescription(req.description());
-            existingPermission.setIsDeleted(false); // Reactivate if it was deleted
-            existingPermission.setUpdatedAt(java.time.Instant.now());
-            existingPermission.setUpdatedBy(CommonUtils.getCurrentUserName());
-            projectPermissionRepo.save(existingPermission);
-        } else {
-            // 4b. Tạo quyền mới
-            ProjectPermissionEntity newPermission = new ProjectPermissionEntity();
-            newPermission.setProjects(project);
-            newPermission.setUsers(user);
-            newPermission.setRole(req.role());
-            newPermission.setDescription(req.description());
-            newPermission.setIsDeleted(false);
-            newPermission.setCreatedAt(java.time.Instant.now());
-            newPermission.setCreatedBy(CommonUtils.getCurrentUserName());
-            projectPermissionRepo.save(newPermission);
-        }
+        projectPermissionRepo.save(newPermission);
     }
 
     @Override
