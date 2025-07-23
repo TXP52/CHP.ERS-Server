@@ -25,6 +25,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MultipartFile;
+import jakarta.persistence.criteria.*;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -468,6 +469,60 @@ class CertificateServiceImplTest {
 
             assertNotNull(capturedSpec);
         }
+        @Test
+        @DisplayName("Bản 6 tham số (tìm kiếm) - Xác minh logic của Specification được xây dựng chính xác")
+        void listCertificatesByUser_6Params_WithSearchTerm_CorrectlyBuildsSpecification() {
+            // --- Arrange ---
+            String searchTerm = "Bách Khoa";
+            Page<CertificateEntity> page = new PageImpl<>(List.of(certificate));
+            when(userRepo.findById(user.getId())).thenReturn(Optional.of(user));
+            when(certificateRepo.findAll(any(Specification.class), any(Pageable.class))).thenReturn(page);
+
+            // Mock các thành phần của Criteria API để kiểm tra logic bên trong Specification
+            Root<CertificateEntity> root = mock(Root.class);
+            CriteriaQuery<?> query = mock(CriteriaQuery.class);
+            CriteriaBuilder cb = mock(CriteriaBuilder.class);
+            Path namePath = mock(Path.class);
+            Path institutionPath = mock(Path.class);
+            Path userPath = mock(Path.class);
+            Path userIdPath = mock(Path.class);
+            Path isDeletedPath = mock(Path.class);
+            Predicate namePredicate = mock(Predicate.class);
+            Predicate institutionPredicate = mock(Predicate.class);
+            Predicate orPredicate = mock(Predicate.class);
+
+            // Giả lập các lời gọi method chaining
+            when(root.get("user")).thenReturn(userPath);
+            when(userPath.get("id")).thenReturn(userIdPath);
+            when(root.get("isDeleted")).thenReturn(isDeletedPath);
+            when(root.get("name")).thenReturn(namePath);
+            when(root.get("institution")).thenReturn(institutionPath);
+            when(cb.lower(any(Path.class))).thenAnswer(invocation -> invocation.getArgument(0)); // Trả về chính path đó
+            when(cb.like(namePath, "%bách khoa%")).thenReturn(namePredicate);
+            when(cb.like(institutionPath, "%bách khoa%")).thenReturn(institutionPredicate);
+            when(cb.or(namePredicate, institutionPredicate)).thenReturn(orPredicate);
+
+            // Bắt giữ (capture) đối tượng Specification được truyền vào
+            ArgumentCaptor<Specification<CertificateEntity>> specCaptor = ArgumentCaptor.forClass(Specification.class);
+
+            // --- Act ---
+            certificateService.listCertificatesByUser(user.getId(), searchTerm, "name", "asc", 0, 10);
+
+            // --- Assert ---
+            // Xác minh `findAll` đã được gọi và bắt giữ Specification
+            verify(certificateRepo).findAll(specCaptor.capture(), any(Pageable.class));
+            Specification<CertificateEntity> capturedSpec = specCaptor.getValue();
+
+            // Thực thi phương thức toPredicate của Specification bị bắt giữ với các mock object
+            capturedSpec.toPredicate(root, query, cb);
+
+            // **Kiểm tra phần quan trọng nhất: logic tạo predicate**
+            verify(cb).like(cb.lower(root.get("name")), "%bách khoa%");
+            verify(cb).like(cb.lower(root.get("institution")), "%bách khoa%");
+            verify(cb).or(namePredicate, institutionPredicate); // Phải có lời gọi OR
+            verify(cb).and(any(), any(), eq(orPredicate)); // Và cuối cùng là AND các điều kiện lại với nhau
+        }
+
     }
 
     @Nested
