@@ -979,27 +979,27 @@ public class ProjectServiceImpl implements ProjectService {
         return String.format("%s-%03d", prefix, nextId);
     }
 
-    @Async
-    @EventListener(ApprovalExecutedEvent.class)
-    public void handleProjectApproval(ApprovalExecutedEvent event) {
-        ApprovalRequestEntity request = event.getRequest();
-        if (!"PROJECT".equals(request.getRequestType())) {
-            return;
-        }
-
-        ApprovalContext.start();
-        try {
-            ProjectDTO.CreateProjectRequest dto = objectMapper.treeToValue(
-                    request.getPayload(),
-                    ProjectDTO.CreateProjectRequest.class
-            );
-            this.createProject(dto);
-        } catch (Exception e) {
-            throw new APIException(ErrorEnum.INTERNAL_SERVER_ERROR, "Lỗi khi xử lý sự kiện phê duyệt dự án");
-        } finally {
-            ApprovalContext.end();
-        }
-    }
+//    @Async
+//    @EventListener(ApprovalExecutedEvent.class)
+//    public void handleProjectApproval(ApprovalExecutedEvent event) {
+//        ApprovalRequestEntity request = event.getRequest();
+//        if (!"PROJECT".equals(request.getRequestType())) {
+//            return;
+//        }
+//
+//        ApprovalContext.start();
+//        try {
+//            ProjectDTO.CreateProjectRequest dto = objectMapper.treeToValue(
+//                    request.getPayload(),
+//                    ProjectDTO.CreateProjectRequest.class
+//            );
+//            this.createProject(dto);
+//        } catch (Exception e) {
+//            throw new APIException(ErrorEnum.INTERNAL_SERVER_ERROR, "Lỗi khi xử lý sự kiện phê duyệt dự án");
+//        } finally {
+//            ApprovalContext.end();
+//        }
+//    }
 
     @Transactional
     @Override
