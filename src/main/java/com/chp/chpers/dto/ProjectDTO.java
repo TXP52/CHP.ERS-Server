@@ -121,9 +121,30 @@ public class ProjectDTO {
             String parentName
     ) {}
 
+    /*---------- List Item for project of current user----------*/
+    public record ProjectListOfCurrentUserItem(
+            Integer id,
+            String name,
+            String code,
+            DepartmentDTO.DepartmentListItem departmentName,
+            String companyName,
+            UsersDTO.UserSearchItemDTO projectManager,
+            LocalDate startDate,
+            LocalDate endDate,
+            Boolean isDeleted,
+            Integer parentId,
+            String parentName,
+            Long taskCount
+    ) {}
+
     /*---------- List Response ----------*/
     public record ProjectListResponse(
             List<ProjectDTO.ProjectListItem> projects
+    ) {}
+
+    /*---------- List Response for project of current user----------*/
+    public record ProjectListOfCurrentUserResponse(
+            List<ProjectDTO.ProjectListOfCurrentUserItem> projects
     ) {}
 
     /*---------- Assign Employee Request ----------*/

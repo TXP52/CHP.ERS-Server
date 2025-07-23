@@ -37,7 +37,7 @@ public interface ProjectService {
             int page,
             int size
     );
-    PaginatedResponse<ProjectDTO.ProjectListResponse> getProjectsByCurrentUser(
+    PaginatedResponse<ProjectDTO.ProjectListOfCurrentUserResponse> getProjectsByCurrentUser(
             String searchName,
             String sortBy,
             String sortDir,

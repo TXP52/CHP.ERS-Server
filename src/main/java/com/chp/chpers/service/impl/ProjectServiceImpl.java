@@ -736,7 +736,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public PaginatedResponse<ProjectDTO.ProjectListResponse> getProjectsByCurrentUser(
+    public PaginatedResponse<ProjectDTO.ProjectListOfCurrentUserResponse> getProjectsByCurrentUser(
             String searchName,
             String sortBy,
             String sortDir,
@@ -761,7 +761,7 @@ public class ProjectServiceImpl implements ProjectService {
 
         // Nếu người dùng không tham gia dự án nào, trả về danh sách rỗng
         if (projectIds.isEmpty()) {
-            ProjectDTO.ProjectListResponse listResponse = new ProjectDTO.ProjectListResponse(new ArrayList<>());
+            ProjectDTO.ProjectListOfCurrentUserResponse listResponse = new ProjectDTO.ProjectListOfCurrentUserResponse(new ArrayList<>());
             return new PaginatedResponse<>(List.of(listResponse), page, size, 0, 0);
         }
 
@@ -792,17 +792,35 @@ public class ProjectServiceImpl implements ProjectService {
         // 5. Lấy dữ liệu đã phân trang
         Page<ProjectEntity> projectPage = projectRepo.findAll(spec, pageable);
         List<ProjectEntity> projects = projectPage.getContent();
+        List<Integer> pIdsOnPage = projects.stream().map(ProjectEntity::getId).toList();
 
-        // 6. Lấy thông tin quản lý dự án trong một truy vấn duy nhất để tránh vấn đề N+1
-        List<Integer> pIdsForPM = projects.stream().map(ProjectEntity::getId).toList();
-        Map<Integer, UserEntity> projectIdToManagerMap = projectPermissionRepo.findAll().stream()
-                .filter(p -> pIdsForPM.contains(p.getProjects().getId())
-                        && "Project Manager".equalsIgnoreCase(p.getRole())
-                        && !Boolean.TRUE.equals(p.getIsDeleted()))
-                .collect(Collectors.toMap(p -> p.getProjects().getId(), ProjectPermissionEntity::getUsers, (u1, u2) -> u1));
+        // 6. Lấy thông tin quản lý dự án và số lượng task trong các truy vấn tối ưu
+        Map<Integer, UserEntity> projectIdToManagerMap = new HashMap<>();
+        Map<Integer, Long> projectToTaskCountMap = new HashMap<>();
+
+        if (!pIdsOnPage.isEmpty()) {
+            // Lấy PM
+            projectIdToManagerMap = projectPermissionRepo.findAll().stream()
+                    .filter(p -> pIdsOnPage.contains(p.getProjects().getId())
+                            && "Project Manager".equalsIgnoreCase(p.getRole())
+                            && !Boolean.TRUE.equals(p.getIsDeleted()))
+                    .collect(Collectors.toMap(p -> p.getProjects().getId(), ProjectPermissionEntity::getUsers, (u1, u2) -> u1));
+
+            // Lấy số lượng task
+            List<Integer> activeStatuses = List.of(
+                    TaskEnum.Status.ASSIGNED.getCode(),
+                    TaskEnum.Status.IN_PROGRESS.getCode(),
+                    TaskEnum.Status.BEHIND_SCHEDULE.getCode()
+            );
+            List<Object[]> taskCountsRaw = taskRepo.countActiveTasksForUserByProject(currentUserId, pIdsOnPage, activeStatuses);
+            projectToTaskCountMap = taskCountsRaw.stream()
+                    .collect(Collectors.toMap(row -> (Integer) row[0], row -> (Long) row[1]));
+        }
 
         // 7. Ánh xạ từ thực thể sang DTO
-        List<ProjectDTO.ProjectListItem> projectListItems = projects.stream()
+        final Map<Integer, UserEntity> finalProjectIdToManagerMap = projectIdToManagerMap;
+        final Map<Integer, Long> finalProjectToTaskCountMap = projectToTaskCountMap;
+        List<ProjectDTO.ProjectListOfCurrentUserItem> projectListItems = projects.stream()
                 .map(project -> {
                     DepartmentDTO.DepartmentListItem departmentDTO = null;
                     if (project.getDepartments() != null) {
@@ -827,7 +845,7 @@ public class ProjectServiceImpl implements ProjectService {
 
                     String companyNameStr = project.getCompanies() != null ? project.getCompanies().getName() : null;
 
-                    UserEntity pmUser = projectIdToManagerMap.get(project.getId());
+                    UserEntity pmUser = finalProjectIdToManagerMap.get(project.getId());
                     UsersDTO.UserSearchItemDTO projectManagerDTO = null;
                     if (pmUser != null) {
                         projectManagerDTO = new UsersDTO.UserSearchItemDTO(
@@ -842,7 +860,10 @@ public class ProjectServiceImpl implements ProjectService {
                     Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
                     String parentName = project.getParent() != null ? project.getParent().getName() : null;
 
-                    return new ProjectDTO.ProjectListItem(
+                    // Lấy số lượng task cho dự án này
+                    long taskCount = finalProjectToTaskCountMap.getOrDefault(project.getId(), 0L);
+
+                    return new ProjectDTO.ProjectListOfCurrentUserItem(
                             project.getId(),
                             project.getName(),
                             project.getCode(),
@@ -853,12 +874,13 @@ public class ProjectServiceImpl implements ProjectService {
                             project.getEndDate(),
                             project.getIsDeleted(),
                             parentId,
-                            parentName
+                            parentName,
+                            taskCount
                     );
                 }).collect(Collectors.toList());
 
         // 8. Xây dựng đối tượng phản hồi đã phân trang cuối cùng
-        ProjectDTO.ProjectListResponse listResponse = new ProjectDTO.ProjectListResponse(projectListItems);
+        ProjectDTO.ProjectListOfCurrentUserResponse listResponse = new ProjectDTO.ProjectListOfCurrentUserResponse(projectListItems);
 
         return new PaginatedResponse<>(
                 List.of(listResponse),
