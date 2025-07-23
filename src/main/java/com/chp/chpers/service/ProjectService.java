@@ -37,7 +37,7 @@ public interface ProjectService {
             int page,
             int size
     );
-    PaginatedResponse<ProjectDTO.ProjectListResponse> getProjectsByCurrentUser(
+    PaginatedResponse<ProjectDTO.ProjectListOfCurrentUserResponse> getProjectsByCurrentUser(
             String searchName,
             String sortBy,
             String sortDir,
@@ -60,4 +60,6 @@ public interface ProjectService {
     ProjectDTO.ProjectOverviewDTO getProjectOverview(Integer projectId);
 
     void updateEmployeeRoleInProject(Integer projectId, Integer userId, String roleUpdate);
+
+    ProjectDTO.UserTotalTaskCountDTO countTotalActiveTasksForCurrentUser();
 }

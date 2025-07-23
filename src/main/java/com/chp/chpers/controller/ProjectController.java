@@ -123,14 +123,14 @@ public class ProjectController {
     /*---------- 8. Danh sách dự án của người dùng hiện tại ----------*/
     @GetMapping("/by-current-user")
     @Operation(summary = "Lấy danh sách dự án của người dùng hiện tại")
-    public ResponseEntity<APIResponse<PaginatedResponse<ProjectDTO.ProjectListResponse>>> getProjectsByCurrentUser(
+    public ResponseEntity<APIResponse<PaginatedResponse<ProjectDTO.ProjectListOfCurrentUserResponse>>> getProjectsByCurrentUser(
             @RequestParam(name = "searchName", required = false) String searchName,
             @RequestParam(name = "sortBy", defaultValue = "name") String sortBy,
             @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size
     ) {
-        PaginatedResponse<ProjectDTO.ProjectListResponse> response = projectService.getProjectsByCurrentUser(searchName, sortBy, sortDir, page, size);
+        PaginatedResponse<ProjectDTO.ProjectListOfCurrentUserResponse> response = projectService.getProjectsByCurrentUser(searchName, sortBy, sortDir, page, size);
         return APIResponse.build(response);
     }
 
@@ -223,5 +223,13 @@ public class ProjectController {
         resp.setSuccess(true);
         resp.setMessage("Cập nhật vai trò của nhân viên trong dự án thành công");
         return ResponseEntity.ok(resp);
+    }
+
+    /*---------- 16. Đếm tổng số task đang hoạt động của người dùng hiện tại ----------*/
+    @GetMapping("/my-tasks/count")
+    @Operation(summary = "Đếm tổng số task đang hoạt động của người dùng hiện tại")
+    public ResponseEntity<APIResponse<ProjectDTO.UserTotalTaskCountDTO>> countTotalActiveTasksForCurrentUser() {
+        ProjectDTO.UserTotalTaskCountDTO response = projectService.countTotalActiveTasksForCurrentUser();
+        return APIResponse.build(response);
     }
 }

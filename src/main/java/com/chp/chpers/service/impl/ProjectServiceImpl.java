@@ -55,6 +55,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final UserTaskRepository userTaskRepo;
     private final TaskRepository taskRepo;
     private final ApplicationEventPublisher eventPublisher;
+    private final ApprovalRequestRepository approvalRepo;
 
     @Transactional(noRollbackFor = ApprovalPendingException.class)
     @Override
@@ -191,8 +192,12 @@ public class ProjectServiceImpl implements ProjectService {
         projectRepo.save(projectUpdate);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApprovalPendingException.class)
     @Override
+    @RequiresApproval(
+            resourceCode = "PROJECT",
+            descriptionTemplate = "Yêu cầu vô hiệu hóa dự án",
+            targetMethodName = "disableProject")
     public void disableProject(Integer id) {
         // Tìm dự án theo ID, đảm bảo dự án chưa bị xóa.
         ProjectEntity project = projectRepo.findByIdAndIsDeletedFalse(id);
@@ -732,7 +737,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public PaginatedResponse<ProjectDTO.ProjectListResponse> getProjectsByCurrentUser(
+    public PaginatedResponse<ProjectDTO.ProjectListOfCurrentUserResponse> getProjectsByCurrentUser(
             String searchName,
             String sortBy,
             String sortDir,
@@ -757,7 +762,7 @@ public class ProjectServiceImpl implements ProjectService {
 
         // Nếu người dùng không tham gia dự án nào, trả về danh sách rỗng
         if (projectIds.isEmpty()) {
-            ProjectDTO.ProjectListResponse listResponse = new ProjectDTO.ProjectListResponse(new ArrayList<>());
+            ProjectDTO.ProjectListOfCurrentUserResponse listResponse = new ProjectDTO.ProjectListOfCurrentUserResponse(new ArrayList<>());
             return new PaginatedResponse<>(List.of(listResponse), page, size, 0, 0);
         }
 
@@ -788,17 +793,35 @@ public class ProjectServiceImpl implements ProjectService {
         // 5. Lấy dữ liệu đã phân trang
         Page<ProjectEntity> projectPage = projectRepo.findAll(spec, pageable);
         List<ProjectEntity> projects = projectPage.getContent();
+        List<Integer> pIdsOnPage = projects.stream().map(ProjectEntity::getId).toList();
 
-        // 6. Lấy thông tin quản lý dự án trong một truy vấn duy nhất để tránh vấn đề N+1
-        List<Integer> pIdsForPM = projects.stream().map(ProjectEntity::getId).toList();
-        Map<Integer, UserEntity> projectIdToManagerMap = projectPermissionRepo.findAll().stream()
-                .filter(p -> pIdsForPM.contains(p.getProjects().getId())
-                        && "Project Manager".equalsIgnoreCase(p.getRole())
-                        && !Boolean.TRUE.equals(p.getIsDeleted()))
-                .collect(Collectors.toMap(p -> p.getProjects().getId(), ProjectPermissionEntity::getUsers, (u1, u2) -> u1));
+        // 6. Lấy thông tin quản lý dự án và số lượng task trong các truy vấn tối ưu
+        Map<Integer, UserEntity> projectIdToManagerMap = new HashMap<>();
+        Map<Integer, Long> projectToTaskCountMap = new HashMap<>();
+
+        if (!pIdsOnPage.isEmpty()) {
+            // Lấy PM
+            projectIdToManagerMap = projectPermissionRepo.findAll().stream()
+                    .filter(p -> pIdsOnPage.contains(p.getProjects().getId())
+                            && "Project Manager".equalsIgnoreCase(p.getRole())
+                            && !Boolean.TRUE.equals(p.getIsDeleted()))
+                    .collect(Collectors.toMap(p -> p.getProjects().getId(), ProjectPermissionEntity::getUsers, (u1, u2) -> u1));
+
+            // Lấy số lượng task
+            List<Integer> activeStatuses = List.of(
+                    TaskEnum.Status.ASSIGNED.getCode(),
+                    TaskEnum.Status.IN_PROGRESS.getCode(),
+                    TaskEnum.Status.BEHIND_SCHEDULE.getCode()
+            );
+            List<Object[]> taskCountsRaw = taskRepo.countActiveTasksForUserByProject(currentUserId, pIdsOnPage, activeStatuses);
+            projectToTaskCountMap = taskCountsRaw.stream()
+                    .collect(Collectors.toMap(row -> (Integer) row[0], row -> (Long) row[1]));
+        }
 
         // 7. Ánh xạ từ thực thể sang DTO
-        List<ProjectDTO.ProjectListItem> projectListItems = projects.stream()
+        final Map<Integer, UserEntity> finalProjectIdToManagerMap = projectIdToManagerMap;
+        final Map<Integer, Long> finalProjectToTaskCountMap = projectToTaskCountMap;
+        List<ProjectDTO.ProjectListOfCurrentUserItem> projectListItems = projects.stream()
                 .map(project -> {
                     DepartmentDTO.DepartmentListItem departmentDTO = null;
                     if (project.getDepartments() != null) {
@@ -823,7 +846,7 @@ public class ProjectServiceImpl implements ProjectService {
 
                     String companyNameStr = project.getCompanies() != null ? project.getCompanies().getName() : null;
 
-                    UserEntity pmUser = projectIdToManagerMap.get(project.getId());
+                    UserEntity pmUser = finalProjectIdToManagerMap.get(project.getId());
                     UsersDTO.UserSearchItemDTO projectManagerDTO = null;
                     if (pmUser != null) {
                         projectManagerDTO = new UsersDTO.UserSearchItemDTO(
@@ -838,7 +861,13 @@ public class ProjectServiceImpl implements ProjectService {
                     Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
                     String parentName = project.getParent() != null ? project.getParent().getName() : null;
 
-                    return new ProjectDTO.ProjectListItem(
+                    // Lấy số lượng task cho dự án này
+                    long taskCount = finalProjectToTaskCountMap.getOrDefault(project.getId(), 0L);
+
+                    // Lấy số lượng yêu cầu đang chờ xử lý cho người dùng hiện tại trong dự án này
+                    long requestCount = approvalRepo.countByAssigneeIdAndStatusAndProject(currentUserId, 0, project.getId());
+
+                    return new ProjectDTO.ProjectListOfCurrentUserItem(
                             project.getId(),
                             project.getName(),
                             project.getCode(),
@@ -849,12 +878,14 @@ public class ProjectServiceImpl implements ProjectService {
                             project.getEndDate(),
                             project.getIsDeleted(),
                             parentId,
-                            parentName
+                            parentName,
+                            taskCount,
+                            requestCount
                     );
                 }).collect(Collectors.toList());
 
         // 8. Xây dựng đối tượng phản hồi đã phân trang cuối cùng
-        ProjectDTO.ProjectListResponse listResponse = new ProjectDTO.ProjectListResponse(projectListItems);
+        ProjectDTO.ProjectListOfCurrentUserResponse listResponse = new ProjectDTO.ProjectListOfCurrentUserResponse(projectListItems);
 
         return new PaginatedResponse<>(
                 List.of(listResponse),
@@ -897,7 +928,6 @@ public class ProjectServiceImpl implements ProjectService {
     }
     /*--------- Helper copy update fields ----------*/
     private void copyUpdateFields(ProjectDTO.UpdateProjectRequest src, ProjectEntity projectEntity) {
-        projectEntity.setCode(src.code());
         projectEntity.setName(src.name());
         projectEntity.setDescription(src.description());
         projectEntity.setStartDate(src.startDate());
@@ -1144,6 +1174,27 @@ public class ProjectServiceImpl implements ProjectService {
         permission.setUpdatedAt(java.time.Instant.now());
         permission.setUpdatedBy(CommonUtils.getCurrentUserName());
         projectPermissionRepo.save(permission);
+    }
+
+    @Override
+    public ProjectDTO.UserTotalTaskCountDTO countTotalActiveTasksForCurrentUser() {
+        // 1. Lấy thông tin người dùng hiện tại
+        String username = CommonUtils.getCurrentUserName();
+        if (!StringUtils.hasText(username)) {
+            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
+        }
+        UserEntity currentUser = userRepo.findByUsername(username)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng: " + username));
+        Integer currentUserId = currentUser.getId();
+
+        // 2. Định nghĩa các trạng thái task cần đếm
+        List<Integer> statusesToCount = List.of(0, 1, 4);
+
+        // 3. Gọi repository để đếm số lượng task
+        long taskCount = taskRepo.countTasksForUserByStatuses(currentUserId, statusesToCount);
+
+        // 4. Trả về DTO
+        return new ProjectDTO.UserTotalTaskCountDTO(taskCount);
     }
 
     // ========== Private helper methods for project overview ==========
