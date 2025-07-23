@@ -46,9 +46,6 @@ public class ProjectDTO {
             @NotBlank(message = "Mô tả dự án không được để trống")
             String description,
 
-            @NotBlank(message = "Mã dự án không được để trống")
-            String code,
-
             @NotNull(message = "Quản lý dự án không được để trống")
             Integer projectManagerId,
 

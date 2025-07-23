@@ -923,7 +923,6 @@ public class ProjectServiceImpl implements ProjectService {
     }
     /*--------- Helper copy update fields ----------*/
     private void copyUpdateFields(ProjectDTO.UpdateProjectRequest src, ProjectEntity projectEntity) {
-        projectEntity.setCode(src.code());
         projectEntity.setName(src.name());
         projectEntity.setDescription(src.description());
         projectEntity.setStartDate(src.startDate());
