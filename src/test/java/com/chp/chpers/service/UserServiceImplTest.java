@@ -14,6 +14,8 @@ import com.chp.chpers.util.CommonUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Nested;
+import jakarta.persistence.criteria.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -30,7 +32,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("UserServiceImpl Tests")
+@DisplayName("Kiểm tra UserServiceImpl")
 class UserServiceImplTest {
 
     @Mock
@@ -444,6 +446,4 @@ class UserServiceImplTest {
         // Xác minh `findAll` vẫn được gọi
         verify(userRepository, times(2)).findAll(any(Specification.class), any(Pageable.class));
     }
-
-
 }
