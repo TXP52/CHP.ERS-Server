@@ -55,6 +55,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final UserTaskRepository userTaskRepo;
     private final TaskRepository taskRepo;
     private final ApplicationEventPublisher eventPublisher;
+    private final ApprovalRequestRepository approvalRepo;
 
     @Transactional(noRollbackFor = ApprovalPendingException.class)
     @Override
@@ -863,6 +864,9 @@ public class ProjectServiceImpl implements ProjectService {
                     // Lấy số lượng task cho dự án này
                     long taskCount = finalProjectToTaskCountMap.getOrDefault(project.getId(), 0L);
 
+                    // Lấy số lượng yêu cầu đang chờ xử lý cho người dùng hiện tại trong dự án này
+                    long requestCount = approvalRepo.countByAssigneeIdAndStatusAndProject(currentUserId, 0, project.getId());
+
                     return new ProjectDTO.ProjectListOfCurrentUserItem(
                             project.getId(),
                             project.getName(),
@@ -875,7 +879,8 @@ public class ProjectServiceImpl implements ProjectService {
                             project.getIsDeleted(),
                             parentId,
                             parentName,
-                            taskCount
+                            taskCount,
+                            requestCount
                     );
                 }).collect(Collectors.toList());
 

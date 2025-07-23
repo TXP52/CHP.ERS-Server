@@ -144,4 +144,22 @@ public interface ApprovalRequestRepository extends JpaRepository<ApprovalRequest
             @Param("roleIds") Set<Integer> roleIds,
             @Param("projectId") Integer projectId
     );
+
+    /**
+     * Đếm số lượng yêu cầu theo người được giao, trạng thái và dự án.
+     *
+     * @param assigneeId ID của người được giao.
+     * @param status     Trạng thái của yêu cầu.
+     * @param projectId  ID của dự án.
+     * @return Số lượng yêu cầu phù hợp.
+     */
+    @Query(value = """
+        SELECT COUNT(*) FROM approval_requests ar
+        WHERE ar.assignee_id = :assigneeId
+        AND ar.status = :status
+        AND (
+            (ar.request_type = 'TASK' AND CAST(ar.payload ->> 'taskId' AS INTEGER) IN (SELECT t.id FROM tasks t WHERE t.projects_id = :projectId))
+        )
+    """, nativeQuery = true)
+    long countByAssigneeIdAndStatusAndProject(@Param("assigneeId") Integer assigneeId, @Param("status") Integer status, @Param("projectId") Integer projectId);
 }

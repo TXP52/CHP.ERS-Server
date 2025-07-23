@@ -131,7 +131,8 @@ public class ProjectDTO {
             Boolean isDeleted,
             Integer parentId,
             String parentName,
-            Long taskCount
+            Long taskCount,
+            Long requestCount
     ) {}
 
     /*---------- List Response ----------*/
