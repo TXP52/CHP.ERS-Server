@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,4 +43,7 @@ public interface CertificateRepository extends JpaRepository<CertificateEntity, 
 
     @Query("SELECT DISTINCT c.rank FROM CertificateEntity c WHERE c.rank IS NOT NULL AND c.rank <> '' ORDER BY c.rank")
     List<String> findDistinctRanks();
+
+    @Query("SELECT c FROM CertificateEntity c WHERE c.isDeleted = false AND c.expiryDate BETWEEN :startDate AND :endDate")
+    List<CertificateEntity> findCertificatesExpiringBetween(LocalDate startDate, LocalDate endDate);
 }

@@ -7,6 +7,8 @@ import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.RoleRepository;
 import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.util.NotificationContext;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.stereotype.Component;
@@ -19,6 +21,7 @@ public class RoleRevokedEventResolver implements NotificationEventContextResolve
 
     private final UserRepository userRepo;
     private final RoleRepository roleRepo;
+    private final ObjectMapper objectMapper;
 
     @Override
     public boolean supports(ApplicationEvent event) {
@@ -35,10 +38,19 @@ public class RoleRevokedEventResolver implements NotificationEventContextResolve
             return Optional.empty();
         }
 
+        // --- Tạo navigationPayload ---
+        ObjectNode payload = objectMapper.createObjectNode();
+        ObjectNode params = objectMapper.createObjectNode();
+        payload.put("action", "VIEW_USER_PROFILE");
+        params.put("userId", targetUser.getId());
+        payload.set("params", params);
+        // --- Kết thúc tạo navigationPayload ---
+
         return Optional.of(NotificationContext.builder()
                 .actor(actor)
                 .targetUser(targetUser)
                 .additionalData(Map.of("role", role))
+                .navigationPayload(payload)
                 .build());
     }
 }

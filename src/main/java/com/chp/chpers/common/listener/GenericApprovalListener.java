@@ -5,9 +5,7 @@ import com.chp.chpers.config.approval.ApprovalContext;
 import com.chp.chpers.entity.ApprovalRequestEntity;
 import com.chp.chpers.entity.FailedApprovalEventEntity;
 import com.chp.chpers.repository.FailedApprovalEventRepository;
-import com.chp.chpers.service.CompanyService;
-import com.chp.chpers.service.DepartmentService;
-import com.chp.chpers.service.ProjectService;
+import com.chp.chpers.service.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +33,9 @@ public class GenericApprovalListener {
     private static final Map<String, Class<?>> SERVICE_MAP = Map.of(
             "COMPANY", CompanyService.class,
             "DEPARTMENT", DepartmentService.class,
-            "PROJECT", ProjectService.class
+            "PROJECT", ProjectService.class,
+            "USER", UserService.class,
+            "WORK_EXPERIENCE", WorkExperienceService.class
             // Thêm các cặp key-value khác ở đây khi có thêm luồng phê duyệt mới
     );
 
