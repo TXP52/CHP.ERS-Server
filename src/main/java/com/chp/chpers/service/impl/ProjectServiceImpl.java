@@ -1172,6 +1172,27 @@ public class ProjectServiceImpl implements ProjectService {
         projectPermissionRepo.save(permission);
     }
 
+    @Override
+    public ProjectDTO.UserTotalTaskCountDTO countTotalActiveTasksForCurrentUser() {
+        // 1. Lấy thông tin người dùng hiện tại
+        String username = CommonUtils.getCurrentUserName();
+        if (!StringUtils.hasText(username)) {
+            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
+        }
+        UserEntity currentUser = userRepo.findByUsername(username)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng: " + username));
+        Integer currentUserId = currentUser.getId();
+
+        // 2. Định nghĩa các trạng thái task cần đếm
+        List<Integer> statusesToCount = List.of(0, 1, 4);
+
+        // 3. Gọi repository để đếm số lượng task
+        long taskCount = taskRepo.countTasksForUserByStatuses(currentUserId, statusesToCount);
+
+        // 4. Trả về DTO
+        return new ProjectDTO.UserTotalTaskCountDTO(taskCount);
+    }
+
     // ========== Private helper methods for project overview ==========
     private ProjectDTO.TaskStatusSummaryDTO getTaskStatusSummary(Integer projectId) {
         // Query 1: Lấy số lượng theo từng status

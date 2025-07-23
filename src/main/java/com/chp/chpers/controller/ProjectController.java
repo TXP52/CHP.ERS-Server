@@ -224,4 +224,12 @@ public class ProjectController {
         resp.setMessage("Cập nhật vai trò của nhân viên trong dự án thành công");
         return ResponseEntity.ok(resp);
     }
+
+    /*---------- 16. Đếm tổng số task đang hoạt động của người dùng hiện tại ----------*/
+    @GetMapping("/my-tasks/count")
+    @Operation(summary = "Đếm tổng số task đang hoạt động của người dùng hiện tại")
+    public ResponseEntity<APIResponse<ProjectDTO.UserTotalTaskCountDTO>> countTotalActiveTasksForCurrentUser() {
+        ProjectDTO.UserTotalTaskCountDTO response = projectService.countTotalActiveTasksForCurrentUser();
+        return APIResponse.build(response);
+    }
 }

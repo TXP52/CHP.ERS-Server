@@ -208,4 +208,9 @@ public class ProjectDTO {
             TaskStatusSummaryDTO taskSummary,
             List<UserContributionDTO> userContributions
     ) {}
+
+    /*---------- User Total Task Count DTO ----------*/
+    public record UserTotalTaskCountDTO(
+            long totalTaskCount
+    ) {}
 }

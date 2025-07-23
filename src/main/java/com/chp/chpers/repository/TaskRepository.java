@@ -137,4 +137,17 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer>, JpaS
             @Param("projectIds") List<Integer> projectIds,
             @Param("statuses") List<Integer> statuses
     );
+
+    @Query("""
+        SELECT COUNT(t.id)
+        FROM TaskEntity t
+        JOIN t.userTasks ut
+        WHERE ut.users.id = :userId
+          AND t.status IN :statuses
+          AND t.isDeleted = false
+    """)
+    long countTasksForUserByStatuses(
+            @Param("userId") Integer userId,
+            @Param("statuses") List<Integer> statuses
+    );
 }
