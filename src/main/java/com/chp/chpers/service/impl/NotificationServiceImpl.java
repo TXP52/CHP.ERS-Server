@@ -1,6 +1,7 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.constant.TaskEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.dto.NotificationDTO;
@@ -465,6 +466,8 @@ public class NotificationServiceImpl implements NotificationService {
         });
     }
 
+
+
     private String getProperty(Object obj, String propertyName) {
         if (obj == null) return "";
         try {
@@ -478,10 +481,26 @@ public class NotificationServiceImpl implements NotificationService {
             } else if (obj instanceof ApprovalRequestEntity request) {
                 if ("description".equals(propertyName)) return request.getDescription();
                 if ("requesterUsername".equals(propertyName)) return request.getRequesterUsername();
-            }
-            else if (obj instanceof DepartmentEntity department) {
+            } else if (obj instanceof DepartmentEntity department) {
                 if ("name".equals(propertyName)) return department.getName();
             }
+            // === BỔ SUNG HỖ TRỢ CHO PROJECT VÀ TASK ===
+            else if (obj instanceof ProjectEntity project) {
+                if ("name".equals(propertyName)) return project.getName();
+                if ("code".equals(propertyName)) return project.getCode();
+                if ("type".equals(propertyName)) return project.getType();
+            } else if (obj instanceof TaskEntity task) {
+                if ("title".equals(propertyName)) return task.getTitle();
+                if ("description".equals(propertyName)) return task.getDescription() != null ? task.getDescription() : "";
+                if ("status".equals(propertyName)) return TaskEnum.Status.getDescriptionByCode(task.getStatus());
+                if ("statusCode".equals(propertyName)) return task.getStatus() != null ? task.getStatus().toString() : "";
+                if ("requestStatus".equals(propertyName)) return TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus());
+                if ("requestStatusCode".equals(propertyName)) return task.getRequestStatus() != null ? task.getRequestStatus().toString() : "";
+                if ("content".equals(propertyName)) return task.getContent() != null ? task.getContent() : "";
+                if ("note".equals(propertyName)) return task.getNote() != null ? task.getNote() : "";
+                if ("heading".equals(propertyName)) return task.getHeading() != null ? task.getHeading().toString() : "";
+            }
+            // === KẾT THÚC BỔ SUNG ===
             return "";
         } catch (Exception e) {
             log.error("Error getting property '{}' from object of type {}", propertyName, obj.getClass().getSimpleName(), e);
