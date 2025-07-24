@@ -6,6 +6,7 @@ import com.chp.chpers.config.security.authz.annotations.resources.UserPermission
 import com.chp.chpers.dto.AuthzDTO.*;
 import com.chp.chpers.entity.ResourceEntity;
 import com.chp.chpers.service.AuthzService;
+import com.chp.chpers.util.CommonUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -190,6 +191,15 @@ public class AuthzController {
     public ResponseEntity<APIResponse<ResourceWithPermissionDto>> getResourcesByUser(
             @PathVariable Integer userId) {
 
+        ResourceWithPermissionDto dto = authzService.getResourcesByUser(userId);
+        return APIResponse.build(dto);
+    }
+
+    @GetMapping("/users/resources/currentUser")
+    @Operation(summary = "Lấy danh sách resource, permission và các role của người dùng")
+    @UserPermissions.CanRead
+    public ResponseEntity<APIResponse<ResourceWithPermissionDto>> getResourcesByCurrentUser() {
+        Integer userId = CommonUtils.getCurrentUserId();
         ResourceWithPermissionDto dto = authzService.getResourcesByUser(userId);
         return APIResponse.build(dto);
     }
