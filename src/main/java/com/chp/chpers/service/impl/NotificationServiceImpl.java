@@ -54,6 +54,7 @@ public class NotificationServiceImpl implements NotificationService {
     private final EmailTemplateService emailTemplateService;
     private final NotificationTemplateRepository templateRepository;
     private final EmployeeContractRepository contractRepo;
+    private final ProjectPermissionRepository projectPermissionRepo;
 
 
     /**
@@ -428,6 +429,16 @@ public class NotificationServiceImpl implements NotificationService {
                             .collect(Collectors.toSet());
                 }
                 return Collections.emptySet();
+            // === BỔ SUNG CASE MỚI ===
+            case "ALL_PROJECT_MEMBERS":
+                Object projectObj = context.getAdditionalData().get("project");
+                if (projectObj instanceof ProjectEntity project) {
+                    return projectPermissionRepo.findAllMembersByProjectId(project.getId()).stream()
+                            .map(ProjectPermissionEntity::getUsers)
+                            .collect(Collectors.toSet());
+                }
+                return Collections.emptySet();
+            // =========================
             default:
                 log.warn("Unsupported recipient type in template: {}", recipientType);
                 return Collections.emptySet();
