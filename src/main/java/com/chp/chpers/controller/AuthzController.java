@@ -197,7 +197,6 @@ public class AuthzController {
 
     @GetMapping("/users/resources/currentUser")
     @Operation(summary = "Lấy danh sách resource, permission và các role của người dùng")
-    @UserPermissions.CanRead
     public ResponseEntity<APIResponse<ResourceWithPermissionDto>> getResourcesByCurrentUser() {
         Integer userId = CommonUtils.getCurrentUserId();
         ResourceWithPermissionDto dto = authzService.getResourcesByUser(userId);
