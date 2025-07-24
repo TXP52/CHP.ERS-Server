@@ -1,0 +1,59 @@
+
+package com.chp.chpers.common.notification.resolver.task;
+
+import com.chp.chpers.common.event.task.TaskCreatedEvent;
+import com.chp.chpers.common.notification.NotificationEventContextResolver;
+import com.chp.chpers.entity.TaskEntity;
+import com.chp.chpers.entity.UserEntity;
+import com.chp.chpers.repository.TaskRepository;
+import com.chp.chpers.repository.UserRepository;
+import com.chp.chpers.util.NotificationContext;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEvent;
+import org.springframework.stereotype.Component;
+
+import java.util.Map;
+import java.util.Optional;
+
+@Component
+@RequiredArgsConstructor
+public class TaskCreatedEventResolver implements NotificationEventContextResolver<TaskCreatedEvent> {
+
+    private final UserRepository userRepo;
+    private final TaskRepository taskRepo;
+    private final ObjectMapper objectMapper;
+
+    @Override
+    public boolean supports(ApplicationEvent event) {
+        return event instanceof TaskCreatedEvent;
+    }
+
+    @Override
+    public Optional<NotificationContext> resolve(TaskCreatedEvent event) {
+        Optional<UserEntity> creatorOpt = userRepo.findOneByUsername(event.getCreatorUsername());
+        Optional<TaskEntity> taskOpt = taskRepo.findById(event.getTaskId());
+
+        if (creatorOpt.isEmpty() || taskOpt.isEmpty()) {
+            return Optional.empty();
+        }
+
+        // --- Tạo navigationPayload ---
+        ObjectNode payload = objectMapper.createObjectNode();
+        ObjectNode params = objectMapper.createObjectNode();
+        payload.put("action", "VIEW_TASK_DETAIL");
+        params.put("taskId", event.getTaskId());
+        params.put("projectId", event.getProjectId());
+        payload.set("params", params);
+        // --- Kết thúc tạo navigationPayload ---
+
+        return Optional.of(NotificationContext.builder()
+                .actor(creatorOpt.get())
+                // TargetUser sẽ được xác định bởi recipientType trong template
+                .targetUser(null)
+                .additionalData(Map.of("task", taskOpt.get()))
+                .navigationPayload(payload)
+                .build());
+    }
+}
