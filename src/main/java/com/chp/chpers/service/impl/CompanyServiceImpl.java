@@ -178,8 +178,8 @@ public class CompanyServiceImpl implements CompanyService {
         }
         UsersDTO.UserSearchItemDTO directorDTO = new UsersDTO.UserSearchItemDTO(
                 c.getDirector() != null ? c.getDirector().getId() : null,
-                directorFullName,
                 c.getDirector() != null ? c.getDirector().getUsername() : null,
+                directorFullName,
                 c.getDirector() != null ? c.getDirector().getAvatarUrl() : null
         );
         return new CompanyDTO.CompanyDetail(
