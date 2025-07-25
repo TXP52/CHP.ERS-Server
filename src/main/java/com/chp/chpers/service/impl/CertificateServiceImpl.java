@@ -16,7 +16,10 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
+import org.checkerframework.checker.units.qual.A;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -27,7 +30,9 @@ import org.springframework.data.domain.Sort;
 
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -47,6 +52,7 @@ public class CertificateServiceImpl implements CertificateService {
     private final AsyncFileService asyncFileService;
     private final BiConsumer<Integer, String> certificateFileUpdater;
     private final FileLocationHelper fileLocationHelper;
+    private final ApplicationEventPublisher eventPublisher;
 
 
     public CertificateServiceImpl(
@@ -57,7 +63,7 @@ public class CertificateServiceImpl implements CertificateService {
             UserSkillRepository userSkillRepo,
             UserCertificateValidatesUserSkillRepository userCertValidatesSkillRepo,
             AsyncFileService asyncFileService,
-            FileLocationHelper fileLocationHelper) {
+            FileLocationHelper fileLocationHelper, ApplicationEventPublisher eventPublisher) {
 
         this.certificateRepo = certificateRepo;
         this.userRepo = userRepo;
@@ -67,6 +73,7 @@ public class CertificateServiceImpl implements CertificateService {
         this.userCertValidatesSkillRepo = userCertValidatesSkillRepo;
         this.asyncFileService = asyncFileService;
         this.fileLocationHelper = fileLocationHelper;
+        this.eventPublisher = eventPublisher;
 
         this.certificateFileUpdater = (certId, fileUrl) -> {
             this.certificateRepo.findById(certId).ifPresent(cert -> {
@@ -466,5 +473,23 @@ public class CertificateServiceImpl implements CertificateService {
                 .totalItems(pageData.getTotalElements())
                 .totalPages(pageData.getTotalPages())
                 .build();
+    }
+
+    @Scheduled(cron = "0 30 8 * * *")
+    @Transactional
+    public void checkAndNotifyExpiringCertificates() {
+        LocalDate today = LocalDate.now();
+
+        LocalDate thirtyDaysFromNow = today.plusDays(30);
+
+        List<CertificateEntity> expiringCertificates = certificateRepo.findCertificatesExpiringBetween(today, thirtyDaysFromNow);
+
+        for (CertificateEntity certificate : expiringCertificates) {
+            long daysUntilExpiry = ChronoUnit.DAYS.between(today, certificate.getExpiryDate());
+
+            if (daysUntilExpiry == 30 || daysUntilExpiry == 7) {
+                eventPublisher.publishEvent(new com.chp.chpers.common.event.user.CertificateExpiringEvent(this, certificate.getId(), daysUntilExpiry));
+            }
+        }
     }
 }

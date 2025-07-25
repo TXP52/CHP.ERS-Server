@@ -889,54 +889,56 @@ public class TaskServiceImpl implements TaskService {
     @Override
     @Transactional(noRollbackFor = ApprovalPendingException.class)
     public void updateTaskStatus(Integer taskId, TaskDTO.UpdateTaskStatusRequest request) {
+        Integer currentUserId = CommonUtils.getCurrentUserId();
         TaskEntity task = taskRepository.findByIdWithDetails(taskId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
 
-        String oldStatusDesc = TaskEnum.Status.getDescriptionByCode(task.getStatus());
+        // Xác định vai trò của người dùng hiện tại đối với công việc này
+        boolean isApprover = task.getUserTasks().stream()
+                .anyMatch(ut -> ut.getUsers().getId().equals(currentUserId) && ut.getRole().equals(UserTaskEnum.APPROVER.getCode()));
 
+        boolean isAssignee = task.getUserTasks().stream()
+                .anyMatch(ut -> ut.getUsers().getId().equals(currentUserId) && ut.getRole().equals(UserTaskEnum.ASSIGNEE.getCode()));
 
-        // Nếu trạng thái mới là COMPLETED, kích hoạt luồng phê duyệt
-        if (request.newStatus().equals(TaskEnum.Status.COMPLETED.getCode())) {
-            // Logic tạo yêu cầu phê duyệt (đã hoàn thiện ở các bước trước)
-            if (task.getStatus().equals(TaskEnum.Status.COMPLETED.getCode())) {
-                throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Công việc này đã được hoàn thành trước đó.");
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+
+        if (isApprover) {
+            // Nếu là Approver, cập nhật thẳng trạng thái và requestStatus
+            log.info("User {} (Approver) is directly updating status for task {}", currentUserId, taskId);
+            task.setStatus(request.newStatus());
+            task.setRequestStatus(ApprovalStatusEnum.APPROVED.getCode()); // Đánh dấu là đã duyệt
+            saveHistory(task, "Cập nhật trạng thái (bởi người duyệt)", beforeSnapshot);
+
+        } else if (isAssignee) {
+            // Nếu là Assignee, giữ nguyên logic cũ
+            log.info("User {} (Assignee) is updating status for task {}", currentUserId, taskId);
+            if (request.newStatus().equals(TaskEnum.Status.COMPLETED.getCode())) {
+                // Kích hoạt luồng phê duyệt nếu muốn hoàn thành
+                if (task.getStatus().equals(TaskEnum.Status.COMPLETED.getCode())) {
+                    throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Công việc này đã được hoàn thành trước đó.");
+                }
+                if (Integer.valueOf(TaskEnum.RequestStatus.PENDING.getCode()).equals(task.getRequestStatus())) {
+                    throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Yêu cầu hoàn thành công việc này đang chờ duyệt.");
+                }
+                UserTaskEntity approverAssignment = task.getUserTasks().stream()
+                        .filter(ut -> ut.getRole().equals(UserTaskEnum.APPROVER.getCode())).findFirst()
+                        .orElseThrow(() -> new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Công việc này chưa có người duyệt (Approver)."));
+
+                ApprovalRequestEntity approvalRequest = createCompletionApprovalRequest(task, approverAssignment.getUsers());
+                ApprovalRequestEntity savedRequest = approvalRequestRepository.save(approvalRequest);
+
+                task.setRequestStatus(TaskEnum.RequestStatus.PENDING.getCode());
+                saveHistory(task, "Gửi yêu cầu hoàn thành công việc", beforeSnapshot);
+
+                applicationEventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
+                throw new ApprovalPendingException(savedRequest.getId());
+            } else {
+                // Nếu Assignee cập nhật sang các trạng thái khác, cho phép trực tiếp
+                task.setStatus(request.newStatus());
+                saveHistory(task, "Cập nhật trạng thái", beforeSnapshot);
             }
-            if (Integer.valueOf(TaskEnum.RequestStatus.PENDING.getCode()).equals(task.getRequestStatus())) {
-                throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Yêu cầu hoàn thành công việc này đang chờ duyệt.");
-            }
-            UserTaskEntity approverAssignment = task.getUserTasks().stream()
-                    .filter(ut -> ut.getRole().equals(UserTaskEnum.APPROVER.getCode())).findFirst()
-                    .orElseThrow(() -> new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Công việc này chưa có người duyệt (Approver)."));
-
-            ApprovalRequestEntity approvalRequest = createCompletionApprovalRequest(task, approverAssignment.getUsers());
-            ApprovalRequestEntity savedRequest = approvalRequestRepository.save(approvalRequest);
-
-            ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
-            task.setRequestStatus(TaskEnum.RequestStatus.PENDING.getCode());
-
-            saveHistory(task, "Gửi yêu cầu hoàn thành công việc", beforeSnapshot);
-
-            applicationEventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
-
-            String newStatusDesc = TaskEnum.Status.getDescriptionByCode(request.newStatus());
-            applicationEventPublisher.publishEvent(new TaskStatusChangedEvent(
-                    this,
-                    taskId,
-                    oldStatusDesc,
-                    newStatusDesc,
-                    null, // completionPercentage chưa dùng
-                    CommonUtils.getCurrentUserName(),
-                    task.getProjects().getId()
-            ));
-            throw new ApprovalPendingException(savedRequest.getId());
-
         } else {
-            // Nếu là các trạng thái khác, cập nhật trực tiếp
-            ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
-            task.setStatus(request.newStatus()); // Cập nhật trạng thái mới
-
-            // Tạo và lưu lịch sử
-            saveHistory(task, "Cập nhật trạng thái", beforeSnapshot);
+            throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền cập nhật trạng thái cho công việc này.");
         }
     }
 

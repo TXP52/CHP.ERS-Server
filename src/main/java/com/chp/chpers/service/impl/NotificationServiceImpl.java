@@ -1,13 +1,9 @@
 package com.chp.chpers.service.impl;
 
-import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
-import com.chp.chpers.common.event.category.CompanyCreatedEvent;
-import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
-import com.chp.chpers.common.event.cache.RoleAssignedEvent;
-import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.constant.TaskEnum;
+import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
-import com.chp.chpers.controller.UserContractController;
 import com.chp.chpers.dto.NotificationDTO;
 import com.chp.chpers.entity.*;
 import com.chp.chpers.model.PaginatedResponse;
@@ -19,12 +15,14 @@ import com.chp.chpers.util.CommonUtils;
 import com.chp.chpers.util.NotificationContext;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEvent;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +31,7 @@ import java.math.BigInteger;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -56,6 +55,7 @@ public class NotificationServiceImpl implements NotificationService {
     private final EmailTemplateService emailTemplateService;
     private final NotificationTemplateRepository templateRepository;
     private final EmployeeContractRepository contractRepo;
+    private final ProjectPermissionRepository projectPermissionRepo;
 
 
     /**
@@ -90,7 +90,8 @@ public class NotificationServiceImpl implements NotificationService {
                     if ("EMAIL".equalsIgnoreCase(trimmedChannel)) {
                         sendEmailNotification(title, content, recipients);
                     } else if ("IN_APP".equalsIgnoreCase(trimmedChannel)) {
-                        JsonNode navigationPayload = createNavigationPayload(eventType, context);
+                        // --- THAY ĐỔI QUAN TRỌNG: Lấy payload trực tiếp từ context ---
+                        JsonNode navigationPayload = context.getNavigationPayload();
                         createInAppNotification(template, title, content, navigationPayload, recipients);
                     }
                 }
@@ -139,13 +140,59 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
-    public PaginatedResponse<NotificationDTO.NotificationItem> getNotificationsForUser(Integer userId, Pageable pageable) {
-        Page<Object[]> results = notificationRepo.findCombinedNotificationsForUser(userId, pageable);
-        List<NotificationDTO.NotificationItem> dtoList = results.getContent().stream()
+    @Transactional
+    public PaginatedResponse<NotificationDTO.NotificationItem> getNotificationsForUser(Integer userId, Boolean readStatus, Pageable pageable) {
+        Page<Object[]> results = notificationRepo.findCombinedNotificationsForUser(userId, readStatus, pageable);
+        List<Object[]> content = results.getContent();
+
+        if (content.isEmpty()) {
+            return new PaginatedResponse<>(Collections.emptyList(), results.getNumber(), results.getSize(), 0, 0);
+        }
+
+        List<NotificationDTO.NotificationItem> dtoList = content.stream()
                 .map(this::mapObjectArrayToNotificationItem)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
+
         return new PaginatedResponse<>(dtoList, results.getNumber(), results.getSize(), results.getTotalElements(), results.getTotalPages());
+    }
+
+    /**
+     * Phương thức bất đồng bộ để xử lý việc đánh dấu đã đọc trong nền.
+     * @param userId ID người dùng hiện tại.
+     * @param targetedIds Danh sách ID của bản ghi status (thông báo riêng).
+     * @param broadcastIds Danh sách ID của bản ghi notification (thông báo chung).
+     */
+    @Async
+    @Transactional
+    public void markNotificationsAsReadAsync(Integer userId, List<Long> targetedIds, List<Integer> broadcastIds) {
+        try {
+            // Thực hiện cập nhật hàng loạt nếu có
+            if (!targetedIds.isEmpty()) {
+                userStatusRepo.markAsReadInBulk(userId, targetedIds);
+                log.info("[Async] Marked {} targeted notifications as read for user {}", targetedIds.size(), userId);
+            }
+            if (!broadcastIds.isEmpty()) {
+                List<UserReadBroadcastEntity> entitiesToSave = new ArrayList<>();
+                LocalDateTime now = LocalDateTime.now();
+                for (Integer notificationId : broadcastIds) {
+                    UserReadBroadcastEntity.UserReadBroadcastId id = new UserReadBroadcastEntity.UserReadBroadcastId(userId, notificationId);
+                    if (!userReadBroadcastRepo.existsById(id)) {
+                        entitiesToSave.add(UserReadBroadcastEntity.builder()
+                                .userId(userId)
+                                .notificationId(notificationId)
+                                .readAt(now)
+                                .build());
+                    }
+                }
+                if (!entitiesToSave.isEmpty()) {
+                    userReadBroadcastRepo.saveAll(entitiesToSave);
+                    log.info("[Async] Marked {} broadcast notifications as read for user {}", entitiesToSave.size(), userId);
+                }
+            }
+        } catch (Exception e) {
+            log.error("[Async] Error during async mark-as-read for user {}: {}", userId, e.getMessage(), e);
+        }
     }
 
     @Override
@@ -175,11 +222,131 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
+    @Transactional
+    public void markAsReadBatch(Integer userId, List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return;
+        }
+
+        // 1. Truy vấn DB để tìm tất cả các ID thuộc về thông báo riêng (targeted) của user này
+        List<NotificationUserStatusEntity> targetedStatuses = userStatusRepo.findByIdInAndUser_Id(ids, userId);
+        List<Long> targetedIdsToMark = targetedStatuses.stream()
+                .map(NotificationUserStatusEntity::getId)
+                .collect(Collectors.toList());
+
+        // 2. Xác định các ID còn lại là thông báo chung (broadcast)
+        Set<Long> originalIdSet = new HashSet<>(ids);
+        originalIdSet.removeAll(targetedIdsToMark); // Loại bỏ những ID đã xác định là targeted
+
+        List<Integer> broadcastIdsToMark = originalIdSet.stream()
+                .map(Long::intValue)
+                .collect(Collectors.toList());
+
+        // 3. Thực hiện cập nhật hàng loạt
+        try {
+            // Cập nhật thông báo riêng
+            if (!targetedIdsToMark.isEmpty()) {
+                userStatusRepo.markAsReadInBulk(userId, targetedIdsToMark);
+                log.info("Marked {} targeted notifications as read for user {}", targetedIdsToMark.size(), userId);
+            }
+
+            // Cập nhật thông báo chung
+            if (!broadcastIdsToMark.isEmpty()) {
+                List<UserReadBroadcastEntity> entitiesToSave = new ArrayList<>();
+                LocalDateTime now = LocalDateTime.now();
+
+                // Lọc ra các broadcast notification thực sự tồn tại
+                List<Integer> existingBroadcastIds = notificationRepo.findAllById(broadcastIdsToMark).stream()
+                        .filter(n -> "BROADCAST".equals(n.getNotificationType()))
+                        .map(NotificationEntity::getId)
+                        .toList();
+
+                for (Integer notificationId : existingBroadcastIds) {
+                    UserReadBroadcastEntity.UserReadBroadcastId readId = new UserReadBroadcastEntity.UserReadBroadcastId(userId, notificationId);
+                    if (!userReadBroadcastRepo.existsById(readId)) {
+                        entitiesToSave.add(UserReadBroadcastEntity.builder()
+                                .userId(userId)
+                                .notificationId(notificationId)
+                                .readAt(now)
+                                .build());
+                    }
+                }
+                if (!entitiesToSave.isEmpty()) {
+                    userReadBroadcastRepo.saveAll(entitiesToSave);
+                    log.info("Marked {} broadcast notifications as read for user {}", entitiesToSave.size(), userId);
+                }
+            }
+        } catch (Exception e) {
+            log.error("Error during batch mark-as-read for user {}: {}", userId, e.getMessage(), e);
+            throw new APIException(ErrorEnum.INTERNAL_SERVER_ERROR, "Lỗi khi cập nhật trạng thái thông báo.");
+        }
+    }
+
+    @Override
+    @Transactional
+    public void markAllAsRead(Integer userId) {
+        // 1. Đánh dấu tất cả thông báo riêng (targeted) là đã đọc
+        userStatusRepo.markAllAsReadForUser(userId);
+        log.info("Marked all targeted notifications as read for user {}", userId);
+
+        // 2. Xử lý các thông báo chung (broadcast)
+        // Lấy danh sách ID của tất cả thông báo chung
+        List<Integer> allBroadcastIds = notificationRepo.findAllBroadcastNotificationIds();
+        if (allBroadcastIds.isEmpty()) {
+            return; // Không có thông báo chung nào để xử lý
+        }
+
+        // Lấy danh sách ID thông báo chung mà user đã đọc
+        Set<Integer> readBroadcastIds = userReadBroadcastRepo.findAllById(
+                        allBroadcastIds.stream()
+                                .map(id -> new UserReadBroadcastEntity.UserReadBroadcastId(userId, id))
+                                .collect(Collectors.toList())
+                ).stream()
+                .map(UserReadBroadcastEntity::getNotificationId)
+                .collect(Collectors.toSet());
+
+        // Xác định các thông báo chung chưa đọc
+        List<Integer> unreadBroadcastIds = allBroadcastIds.stream()
+                .filter(id -> !readBroadcastIds.contains(id))
+                .collect(Collectors.toList());
+
+        // Tạo bản ghi đã đọc cho các thông báo chung chưa đọc
+        if (!unreadBroadcastIds.isEmpty()) {
+            LocalDateTime now = LocalDateTime.now();
+            List<UserReadBroadcastEntity> entitiesToSave = unreadBroadcastIds.stream()
+                    .map(notificationId -> UserReadBroadcastEntity.builder()
+                            .userId(userId)
+                            .notificationId(notificationId)
+                            .readAt(now)
+                            .build())
+                    .collect(Collectors.toList());
+            userReadBroadcastRepo.saveAll(entitiesToSave);
+            log.info("Marked {} broadcast notifications as read for user {}", entitiesToSave.size(), userId);
+        }
+    }
+
+    @Override
     public long countUnreadNotifications(Integer userId) {
         long unreadTargeted = userStatusRepo.countByUser_IdAndIsReadFalse(userId);
         long totalBroadcast = notificationRepo.countTotalBroadcastNotifications();
         long readBroadcast = userReadBroadcastRepo.countByUserId(userId);
         return unreadTargeted + (totalBroadcast - readBroadcast);
+    }
+
+    @Override
+    @Transactional
+    public void updateNotification(Integer notificationId, NotificationDTO.UpdateNotificationRequest request) {
+        NotificationEntity notification = notificationRepo.findById(notificationId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy thông báo với ID: " + notificationId));
+
+        notification.setTitle(request.getTitle());
+        notification.setContent(request.getContent());
+        notification.setUrl(request.getUrl());
+        notification.setNavigationPayload(request.getNavigationPayload());
+        notification.setUpdatedAt(LocalDateTime.now());
+        notification.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+        notificationRepo.save(notification);
     }
 
     // ================== HELPER METHODS (PRIVATE) ==================
@@ -205,7 +372,6 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     private void sendEmailNotification(String subject, String htmlContent, Set<UserEntity> recipients) {
-        // Sử dụng EmailTemplateService để render nội dung với layout chuẩn
         String finalHtml = emailTemplateService.generateNotificationHtml(subject, htmlContent, null, null);
         for (UserEntity user : recipients) {
             if (user.getEmail() != null && !user.getEmail().isBlank()) {
@@ -253,11 +419,9 @@ public class NotificationServiceImpl implements NotificationService {
                 }
                 return Collections.emptySet();
 
-            // THÊM CASE MỚI
             case "ALL_USERS_IN_COMPANY":
                 Object compObj = context.getAdditionalData().get("company");
                 if (compObj instanceof CompanyEntity company) {
-                    // Lấy danh sách nhân viên có hợp đồng còn hiệu lực với công ty
                     return contractRepo.findByUser_IdAndIsDeletedFalse(null).stream()
                             .filter(c -> c.getCompany().getId().equals(company.getId()))
                             .filter(c -> c.getEffectiveDate() != null && !c.getEffectiveDate().isAfter(LocalDate.now()))
@@ -266,6 +430,16 @@ public class NotificationServiceImpl implements NotificationService {
                             .collect(Collectors.toSet());
                 }
                 return Collections.emptySet();
+            // === BỔ SUNG CASE MỚI ===
+            case "ALL_PROJECT_MEMBERS":
+                Object projectObj = context.getAdditionalData().get("project");
+                if (projectObj instanceof ProjectEntity project) {
+                    return projectPermissionRepo.findAllMembersByProjectId(project.getId()).stream()
+                            .map(ProjectPermissionEntity::getUsers)
+                            .collect(Collectors.toSet());
+                }
+                return Collections.emptySet();
+            // =========================
             default:
                 log.warn("Unsupported recipient type in template: {}", recipientType);
                 return Collections.emptySet();
@@ -292,6 +466,8 @@ public class NotificationServiceImpl implements NotificationService {
         });
     }
 
+
+
     private String getProperty(Object obj, String propertyName) {
         if (obj == null) return "";
         try {
@@ -305,35 +481,31 @@ public class NotificationServiceImpl implements NotificationService {
             } else if (obj instanceof ApprovalRequestEntity request) {
                 if ("description".equals(propertyName)) return request.getDescription();
                 if ("requesterUsername".equals(propertyName)) return request.getRequesterUsername();
-            }
-            else if (obj instanceof DepartmentEntity department) {
+            } else if (obj instanceof DepartmentEntity department) {
                 if ("name".equals(propertyName)) return department.getName();
             }
+            // === BỔ SUNG HỖ TRỢ CHO PROJECT VÀ TASK ===
+            else if (obj instanceof ProjectEntity project) {
+                if ("name".equals(propertyName)) return project.getName();
+                if ("code".equals(propertyName)) return project.getCode();
+                if ("type".equals(propertyName)) return project.getType();
+            } else if (obj instanceof TaskEntity task) {
+                if ("title".equals(propertyName)) return task.getTitle();
+                if ("description".equals(propertyName)) return task.getDescription() != null ? task.getDescription() : "";
+                if ("status".equals(propertyName)) return TaskEnum.Status.getDescriptionByCode(task.getStatus());
+                if ("statusCode".equals(propertyName)) return task.getStatus() != null ? task.getStatus().toString() : "";
+                if ("requestStatus".equals(propertyName)) return TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus());
+                if ("requestStatusCode".equals(propertyName)) return task.getRequestStatus() != null ? task.getRequestStatus().toString() : "";
+                if ("content".equals(propertyName)) return task.getContent() != null ? task.getContent() : "";
+                if ("note".equals(propertyName)) return task.getNote() != null ? task.getNote() : "";
+                if ("heading".equals(propertyName)) return task.getHeading() != null ? task.getHeading().toString() : "";
+            }
+            // === KẾT THÚC BỔ SUNG ===
             return "";
         } catch (Exception e) {
             log.error("Error getting property '{}' from object of type {}", propertyName, obj.getClass().getSimpleName(), e);
             return "";
         }
-    }
-
-    private JsonNode createNavigationPayload(String eventType, NotificationContext context) {
-        ObjectNode payload = CommonUtils.MAPPER.createObjectNode();
-        ObjectNode params = CommonUtils.MAPPER.createObjectNode();
-        if ("RoleAssignedEvent".equals(eventType)) {
-            payload.put("action", "VIEW_USER_PROFILE");
-            params.put("userId", context.getTargetUser().getId());
-            payload.set("params", params);
-            return payload;
-        } else if ("ApprovalRequestCreatedEvent".equals(eventType) || "ApprovalExecutedEvent".equals(eventType)) {
-            Object requestObj = context.getAdditionalData().get("request");
-            if (requestObj instanceof ApprovalRequestEntity request) {
-                payload.put("action", "VIEW_APPROVAL_DETAIL");
-                params.put("requestId", request.getId());
-                payload.set("params", params);
-                return payload;
-            }
-        }
-        return null;
     }
 
     private Set<UserEntity> findRecipientsFromCriteria(JsonNode criteria) {
@@ -363,10 +535,8 @@ public class NotificationServiceImpl implements NotificationService {
     private NotificationDTO.NotificationItem mapObjectArrayToNotificationItem(Object[] row) {
         try {
             Integer notificationId = ((Number) row[0]).intValue();
-
             Number statusIdNumber = (Number) row[1];
             Long statusId = (statusIdNumber != null) ? statusIdNumber.longValue() : null;
-
             String title = (String) row[2];
             String content = (String) row[3];
             String url = (String) row[4];
@@ -379,10 +549,7 @@ public class NotificationServiceImpl implements NotificationService {
                 }
             }
             LocalDateTime createdAt = ((Timestamp) row[6]).toLocalDateTime();
-            boolean isRead = (Boolean) row[7];
-
-            // Dùng statusId nếu nó tồn tại (đối với thông báo TARGETED),
-            // ngược lại dùng notificationId (đối với thông báo BROADCAST).
+            boolean isRead = (Boolean) row[7]; // Lấy trạng thái isRead gốc từ DB
             Long interactiveId = (statusId != null) ? statusId : notificationId.longValue();
 
             return NotificationDTO.NotificationItem.builder()
@@ -391,7 +558,7 @@ public class NotificationServiceImpl implements NotificationService {
                     .content(content)
                     .url(url)
                     .navigationPayload(navigationPayload)
-                    .isRead(isRead)
+                    .isRead(isRead) // Trả về trạng thái isRead gốc
                     .createdAt(createdAt)
                     .build();
         } catch (Exception e) {
@@ -402,17 +569,93 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     @Transactional
-    public void updateNotification(Integer notificationId, NotificationDTO.UpdateNotificationRequest request) {
+    public void deleteNotificationForAdmin(Integer notificationId) {
         NotificationEntity notification = notificationRepo.findById(notificationId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy thông báo với ID: " + notificationId));
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy thông báo."));
 
-        notification.setTitle(request.getTitle());
-        notification.setContent(request.getContent());
-        notification.setUrl(request.getUrl());
-        notification.setNavigationPayload(request.getNavigationPayload());
+        if (Boolean.TRUE.equals(notification.getIsDeleted())) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Thông báo đã bị xóa trước đó");
+        }
+
+        notification.setIsDeleted(true);
         notification.setUpdatedAt(LocalDateTime.now());
         notification.setUpdatedBy(CommonUtils.getCurrentUserName());
-
         notificationRepo.save(notification);
+        log.info("Admin {} has soft-deleted notification with ID: {}", CommonUtils.getCurrentUserName(), notificationId);
+    }
+
+    @Override
+    public PaginatedResponse<NotificationDTO.NotificationItem> searchAllNotifications(NotificationDTO.AdminNotificationFilterRequest filter) {
+        // 1. Tạo Pageable
+        Sort sort = Sort.by(Sort.Direction.fromString(filter.getSortDir()), filter.getSortBy());
+        Pageable pageable = PageRequest.of(filter.getPage(), filter.getSize(), sort);
+
+        // 2. Xây dựng Specification
+        Specification<NotificationEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            // Lọc theo searchTerm
+            if (filter.searchTerm() != null && !filter.searchTerm().isBlank()) {
+                String likePattern = "%" + filter.searchTerm().toLowerCase() + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("title")), likePattern),
+                        cb.like(cb.lower(root.get("content")), likePattern)
+                ));
+            }
+
+            // Lọc theo loại thông báo
+            if (filter.notificationType() != null && !filter.notificationType().isBlank()) {
+                predicates.add(cb.equal(root.get("notificationType"), filter.notificationType()));
+            }
+
+            // Lọc theo trạng thái xóa
+            if (filter.isDeleted() != null) {
+                predicates.add(cb.equal(root.get("isDeleted"), filter.isDeleted()));
+            }
+
+            // Lọc theo ngày tạo
+            if (filter.createdAtFrom() != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), filter.createdAtFrom().atStartOfDay()));
+            }
+            if (filter.createdAtTo() != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), filter.createdAtTo().atTime(LocalTime.MAX)));
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        // 3. Truy vấn và lấy kết quả
+        Page<NotificationEntity> page = notificationRepo.findAll(spec, pageable);
+
+        // 4. Map kết quả sang DTO
+        List<NotificationDTO.NotificationItem> dtoList = page.getContent().stream()
+                .map(this::mapEntityToNotificationItem)
+                .collect(Collectors.toList());
+
+        return new PaginatedResponse<>(
+                dtoList,
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages()
+        );
+    }
+
+    /**
+     * Helper method mới để map từ NotificationEntity sang NotificationItem DTO.
+     * Cần thiết cho API của admin.
+     */
+    private NotificationDTO.NotificationItem mapEntityToNotificationItem(NotificationEntity entity) {
+        return NotificationDTO.NotificationItem.builder()
+                .id(entity.getId().longValue()) // Chuyển đổi Integer sang Long
+                .title(entity.getTitle())
+                .content(entity.getContent())
+                .url(entity.getUrl())
+                .navigationPayload(entity.getNavigationPayload())
+                .createdAt(entity.getCreatedAt())
+                // Đối với admin view, không có khái niệm "đã đọc" cá nhân
+                // nên có thể để mặc định là true hoặc false tùy theo yêu cầu hiển thị.
+                .isRead(true)
+                .build();
     }
 }

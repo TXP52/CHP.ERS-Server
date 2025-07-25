@@ -146,8 +146,12 @@ public class CompanyServiceImpl implements CompanyService {
     }
 
 
-    @Transactional
     @Override
+    @Transactional(noRollbackFor = ApprovalPendingException.class)
+    @RequiresApproval(
+            resourceCode = "COMPANY",
+            descriptionTemplate = "Yêu cầu vô hiệu hóa công ty",
+            targetMethodName = "disableCompany")
     public void disableCompany(Integer id) {
         CompanyEntity company = companyRepo.findByIdAndIsDeletedFalse(id);
         if (company == null) {
