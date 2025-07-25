@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 
 public interface DepartmentService {
-    Integer createDepartment(DepartmentDTO.CreateDepartmentRequest dto);
+    Integer createDepartment(DepartmentDTO.CreateDepartmentPayload dto);
     void updateDepartment(Integer id, DepartmentDTO.UpdateDepartmentRequest dto);  // thêm param id
     void disableDepartment(Integer id);
     DepartmentDTO.DepartmentDetail getDepartmentDetail(Integer id);

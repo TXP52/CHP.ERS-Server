@@ -23,6 +23,15 @@ public class DepartmentDTO {
             LocalDate establishedDate
     ) {}
 
+    public record CreateDepartmentPayload(
+            Integer departmentHeadId,
+            String departmentCode,
+            String name,
+            String description,
+            LocalDate establishedDate,
+            String departmentHeadName
+    ) {}
+
 
     /*---------- Update Request (bỏ id) ----------*/
     public record UpdateDepartmentRequest(
