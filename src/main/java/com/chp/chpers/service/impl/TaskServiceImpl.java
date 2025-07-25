@@ -7,6 +7,7 @@ import com.chp.chpers.common.constant.UserTaskEnum;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.event.approval.ApprovalRejectedEvent;
 import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
+import com.chp.chpers.common.event.task.*;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.common.util.CommonUtil;
@@ -324,6 +325,15 @@ public class TaskServiceImpl implements TaskService {
 
         TaskEntity savedTask = taskRepository.save(task);
 
+        applicationEventPublisher.publishEvent(new TaskCreatedEvent(
+                this,
+                savedTask.getId(),
+                savedTask.getTitle(),
+                savedTask.getProjects().getId(),
+                (request.assigneeId() != null && !request.assigneeId().isEmpty()) ? request.assigneeId().get(0) : null,
+                CommonUtils.getCurrentUserName()
+        ));
+
         return getTaskDetail(savedTask.getId());
     }
 
@@ -386,6 +396,17 @@ public class TaskServiceImpl implements TaskService {
                     ? (ArrayNode) task.getHistory() : CommonUtils.MAPPER.createArrayNode();
             history.add(historyEntry);
             task.setHistory(history);
+
+            List<String> updatedFields = StreamSupport.stream(delta.spliterator(), false)
+                    .map(jsonNode -> jsonNode.get("field").asText())
+                    .collect(Collectors.toList());
+            applicationEventPublisher.publishEvent(new TaskInfoUpdatedEvent(
+                    this,
+                    task.getId(),
+                    updatedFields,
+                    CommonUtils.getCurrentUserName(),
+                    task.getProjects().getId()
+            ));
 
             taskRepository.save(task);
         } else {
@@ -452,6 +473,14 @@ public class TaskServiceImpl implements TaskService {
 
         taskRepository.saveAll(detailedTaskMap.values());
 
+        applicationEventPublisher.publishEvent(new TaskDeletedEvent(
+                this,
+                id,
+                taskDelete.getTitle(),
+                taskDelete.getProjects().getId(),
+                CommonUtils.getCurrentUserName()
+        ));
+
     }
 
     // Ghi log thay đổi phân công người dùng
@@ -515,6 +544,20 @@ public class TaskServiceImpl implements TaskService {
             task.setUpdatedBy(CommonUtils.getCurrentUserName());
 
             taskRepository.save(task);
+
+            String actorUsername = CommonUtils.getCurrentUserName();
+            String roleName = getRoleName(request.role());
+            usersToActuallyAdd.forEach(userId ->
+                    applicationEventPublisher.publishEvent(new TaskAssignmentChangedEvent(
+                            this,
+                            request.taskId(),
+                            userId,
+                            roleName,
+                            actorUsername,
+                            TaskAssignmentChangedEvent.ChangeType.ASSIGNED,
+                            task.getProjects().getId()
+                    ))
+            );
         }
     }
 
@@ -566,6 +609,20 @@ public class TaskServiceImpl implements TaskService {
         task.setUpdatedBy(CommonUtils.getCurrentUserName());
 
         taskRepository.save(task);
+
+        String actorUsername = CommonUtils.getCurrentUserName();
+        String roleName = getRoleName(request.role());
+        assignmentsToRemove.forEach(assignment ->
+                applicationEventPublisher.publishEvent(new TaskAssignmentChangedEvent(
+                        this,
+                        request.taskId(),
+                        assignment.getUsers().getId(),
+                        roleName,
+                        actorUsername,
+                        TaskAssignmentChangedEvent.ChangeType.REMOVED,
+                        task.getProjects().getId()
+                ))
+        );
     }
 
     // Phục hồi task đã xóa
@@ -835,6 +892,9 @@ public class TaskServiceImpl implements TaskService {
         TaskEntity task = taskRepository.findByIdWithDetails(taskId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
 
+        String oldStatusDesc = TaskEnum.Status.getDescriptionByCode(task.getStatus());
+
+
         // Nếu trạng thái mới là COMPLETED, kích hoạt luồng phê duyệt
         if (request.newStatus().equals(TaskEnum.Status.COMPLETED.getCode())) {
             // Logic tạo yêu cầu phê duyệt (đã hoàn thiện ở các bước trước)
@@ -857,6 +917,17 @@ public class TaskServiceImpl implements TaskService {
             saveHistory(task, "Gửi yêu cầu hoàn thành công việc", beforeSnapshot);
 
             applicationEventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
+
+            String newStatusDesc = TaskEnum.Status.getDescriptionByCode(request.newStatus());
+            applicationEventPublisher.publishEvent(new TaskStatusChangedEvent(
+                    this,
+                    taskId,
+                    oldStatusDesc,
+                    newStatusDesc,
+                    null, // completionPercentage chưa dùng
+                    CommonUtils.getCurrentUserName(),
+                    task.getProjects().getId()
+            ));
             throw new ApprovalPendingException(savedRequest.getId());
 
         } else {
