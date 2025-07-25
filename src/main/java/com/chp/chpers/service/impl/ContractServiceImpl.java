@@ -2,7 +2,6 @@ package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.event.cache.UserContextChangedEvent;
-import com.chp.chpers.common.event.user.ContractCreatedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.ContractsDTO;
 import com.chp.chpers.entity.CompanyEntity;
@@ -23,15 +22,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile; // Thêm import
 
 import java.io.IOException; // Thêm import
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.function.BiConsumer; // Thêm import
 
@@ -114,8 +110,6 @@ public class ContractServiceImpl implements ContractService {
             }
         }
         eventPublisher.publishEvent(new UserContextChangedEvent(this, savedContract.getUser().getId()));
-        eventPublisher.publishEvent(new ContractCreatedEvent(this, savedContract.getId(), CommonUtils.getCurrentUserName()));
-
         return savedContract.getId();
     }
 
@@ -270,27 +264,6 @@ public class ContractServiceImpl implements ContractService {
                         ec.getCompany().getName()
                 )).toList();
         return new ContractsDTO.ContractListResponse(items);
-    }
-
-    @Scheduled(cron = "0 0 8 * * *") // Chạy vào 8h sáng mỗi ngày
-    @Transactional
-    public void checkAndNotifyExpiringContracts() {
-        LocalDate today = LocalDate.now();
-
-        // Các mốc ngày cần kiểm tra
-        LocalDate sixtyDaysFromNow = today.plusDays(60);
-        LocalDate thirtyDaysFromNow = today.plusDays(30);
-        LocalDate sevenDaysFromNow = today.plusDays(7);
-
-        List<EmployeeContractEntity> expiringContracts = contractRepo.findContractsExpiringBetween(today, sixtyDaysFromNow);
-
-        for (EmployeeContractEntity contract : expiringContracts) {
-            long daysUntilExpiry = ChronoUnit.DAYS.between(today, contract.getExpiryDate());
-
-            if (daysUntilExpiry == 60 || daysUntilExpiry == 30 || daysUntilExpiry == 7) {
-                eventPublisher.publishEvent(new com.chp.chpers.common.event.user.ContractExpiringEvent(this, contract.getId(), daysUntilExpiry));
-            }
-        }
     }
 
     /* ------- helper -------- */

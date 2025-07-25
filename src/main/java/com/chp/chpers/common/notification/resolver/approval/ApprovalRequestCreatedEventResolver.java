@@ -12,17 +12,12 @@ import org.springframework.stereotype.Component;
 import java.util.Map;
 import java.util.Optional;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-
-
 @Component
 @RequiredArgsConstructor
 public class ApprovalRequestCreatedEventResolver implements NotificationEventContextResolver<ApprovalRequestCreatedEvent> {
 
     private final ApprovalRequestRepository approvalRepo;
     private final UserRepository userRepo;
-    private final ObjectMapper objectMapper; // Có thể inject ObjectMapper
 
     @Override
     public boolean supports(ApplicationEvent event) {
@@ -34,17 +29,9 @@ public class ApprovalRequestCreatedEventResolver implements NotificationEventCon
         return approvalRepo.findByIdWithAssigneeRoles(event.getRequestId())
                 .map(request -> {
                     UserEntity requester = userRepo.findById(request.getRequesterId()).orElse(null);
-
-                    ObjectNode payload = objectMapper.createObjectNode();
-                    ObjectNode params = objectMapper.createObjectNode();
-                    payload.put("action", "VIEW_APPROVAL_DETAIL");
-                    params.put("requestId", request.getId());
-                    payload.set("params", params);
-
                     return NotificationContext.builder()
                             .actor(requester)
                             .additionalData(Map.of("request", request))
-                            .navigationPayload(payload) // <-- Gán payload vào context
                             .build();
                 });
     }

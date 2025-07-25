@@ -4,9 +4,7 @@ import com.chp.chpers.common.constant.CertificateTypeEnum;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.event.user.UserProfileUpdatedEvent;
 import com.chp.chpers.common.exception.APIException;
-import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.common.util.CommonUtil;
-import com.chp.chpers.config.approval.RequiresApproval;
 import com.chp.chpers.dto.FilterOptionsDTO;
 import com.chp.chpers.dto.UserSearchRequestDTO;
 import com.chp.chpers.dto.UsersDTO;
@@ -18,7 +16,7 @@ import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.criteria.*;
-import org.springframework.transaction.annotation.Transactional;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -216,6 +214,9 @@ public class UserServiceImpl implements UserService {
         );
     }
 
+
+
+
     @Override
     public PaginatedResponse<UsersDTO.UserListDTO> getUserList(
             Integer roleId,
@@ -316,12 +317,8 @@ public class UserServiceImpl implements UserService {
         );
     }
 
-    @Transactional(noRollbackFor = ApprovalPendingException.class)
+    @Transactional
     @Override
-    @RequiresApproval(
-            resourceCode = "USER",
-            descriptionTemplate = "Yêu cầu cập nhật thông tin nhân viên mới",
-            targetMethodName = "updateUser")
     public void updateUser(Integer userId, UsersDTO.UserInfoDTO dto) {
 
         UserEntity user = userRepository.findById(userId)
@@ -363,12 +360,7 @@ public class UserServiceImpl implements UserService {
 
 
     // Cập nhật thông tin hợp đồng của người dùng
-    @Transactional(noRollbackFor = ApprovalPendingException.class)
     @Override
-    @RequiresApproval(
-            resourceCode = "USER",
-            descriptionTemplate = "Yêu cầu cập nhật hợp đồng nhân viên",
-            targetMethodName = "updateUserContract")
     public void updateUserContract(Integer userId, UsersDTO.EmployeeContractDTO employeeContractDTO) {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID " + userId));

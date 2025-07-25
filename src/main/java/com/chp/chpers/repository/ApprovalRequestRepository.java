@@ -146,20 +146,24 @@ public interface ApprovalRequestRepository extends JpaRepository<ApprovalRequest
     );
 
     /**
-     * Đếm số lượng yêu cầu theo người được giao, trạng thái và dự án.
-     *
-     * @param assigneeId ID của người được giao.
-     * @param status     Trạng thái của yêu cầu.
-     * @param projectId  ID của dự án.
-     * @return Số lượng yêu cầu phù hợp.
+     * Lấy tất cả yêu cầu phê duyệt trong một dự án cho quản lý.
      */
     @Query(value = """
-        SELECT COUNT(*) FROM approval_requests ar
-        WHERE ar.assignee_id = :assigneeId
-        AND ar.status = :status
-        AND (
+        SELECT * FROM approval_requests ar
+        WHERE
             (ar.request_type = 'TASK' AND CAST(ar.payload ->> 'taskId' AS INTEGER) IN (SELECT t.id FROM tasks t WHERE t.projects_id = :projectId))
-        )
-    """, nativeQuery = true)
-    long countByAssigneeIdAndStatusAndProject(@Param("assigneeId") Integer assigneeId, @Param("status") Integer status, @Param("projectId") Integer projectId);
+        AND
+            (:status IS NULL OR ar.status = :status)
+        AND
+            (:requestType IS NULL OR ar.request_type = :requestType)
+        AND
+            (:searchTerm IS NULL OR (LOWER(ar.requester_username) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR LOWER(ar.description) LIKE LOWER(CONCAT('%', :searchTerm, '%'))))
+        """, nativeQuery = true)
+    Page<ApprovalRequestEntity> findApprovalsForManagerByProjectNative(
+            @Param("projectId") Integer projectId,
+            @Param("status") Integer status,
+            @Param("requestType") String requestType,
+            @Param("searchTerm") String searchTerm,
+            Pageable pageable
+    );
 }

@@ -7,8 +7,6 @@ import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.CompanyRepository;
 import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.util.NotificationContext;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.stereotype.Component;
@@ -22,7 +20,6 @@ public class CompanyCreatedEventResolver implements NotificationEventContextReso
 
     private final UserRepository userRepo;
     private final CompanyRepository companyRepo;
-    private final ObjectMapper objectMapper;
 
     @Override
     public boolean supports(ApplicationEvent event) {
@@ -38,18 +35,9 @@ public class CompanyCreatedEventResolver implements NotificationEventContextReso
             return Optional.empty();
         }
 
-        // --- Tạo navigationPayload ---
-        ObjectNode payload = objectMapper.createObjectNode();
-        ObjectNode params = objectMapper.createObjectNode();
-        payload.put("action", "VIEW_COMPANY_DETAIL");
-        params.put("companyId", companyOpt.get().getId());
-        payload.set("params", params);
-        // --- Kết thúc tạo navigationPayload ---
-
         return Optional.of(NotificationContext.builder()
                 .actor(actorOpt.get())
                 .additionalData(Map.of("company", companyOpt.get()))
-                .navigationPayload(payload) // <-- Gán payload
                 .build());
     }
 }

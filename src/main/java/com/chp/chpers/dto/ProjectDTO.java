@@ -46,6 +46,9 @@ public class ProjectDTO {
             @NotBlank(message = "Mô tả dự án không được để trống")
             String description,
 
+            @NotBlank(message = "Mã dự án không được để trống")
+            String code,
+
             @NotNull(message = "Quản lý dự án không được để trống")
             Integer projectManagerId,
 
@@ -118,31 +121,9 @@ public class ProjectDTO {
             String parentName
     ) {}
 
-    /*---------- List Item for project of current user----------*/
-    public record ProjectListOfCurrentUserItem(
-            Integer id,
-            String name,
-            String code,
-            DepartmentDTO.DepartmentListItem departmentName,
-            String companyName,
-            UsersDTO.UserSearchItemDTO projectManager,
-            LocalDate startDate,
-            LocalDate endDate,
-            Boolean isDeleted,
-            Integer parentId,
-            String parentName,
-            Long taskCount,
-            Long requestCount
-    ) {}
-
     /*---------- List Response ----------*/
     public record ProjectListResponse(
             List<ProjectDTO.ProjectListItem> projects
-    ) {}
-
-    /*---------- List Response for project of current user----------*/
-    public record ProjectListOfCurrentUserResponse(
-            List<ProjectDTO.ProjectListOfCurrentUserItem> projects
     ) {}
 
     /*---------- Assign Employee Request ----------*/
@@ -205,10 +186,5 @@ public class ProjectDTO {
             String projectCode,
             TaskStatusSummaryDTO taskSummary,
             List<UserContributionDTO> userContributions
-    ) {}
-
-    /*---------- User Total Task Count DTO ----------*/
-    public record UserTotalTaskCountDTO(
-            long totalTaskCount
     ) {}
 }

@@ -5,8 +5,6 @@ import com.chp.chpers.common.notification.NotificationEventContextResolver;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.util.NotificationContext;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.stereotype.Component;
@@ -18,7 +16,6 @@ import java.util.Optional;
 public class UserProfileUpdatedEventResolver implements NotificationEventContextResolver<UserProfileUpdatedEvent> {
 
     private final UserRepository userRepo;
-    private final ObjectMapper objectMapper;
 
     @Override
     public boolean supports(ApplicationEvent event) {
@@ -27,25 +24,17 @@ public class UserProfileUpdatedEventResolver implements NotificationEventContext
 
     @Override
     public Optional<NotificationContext> resolve(UserProfileUpdatedEvent event) {
+        // Lấy đầy đủ thông tin từ các ID trong event
         UserEntity targetUser = userRepo.findById(event.getUpdatedUserId()).orElse(null);
         UserEntity actor = userRepo.findOneByUsername(event.getActorUsername()).orElse(null);
 
         if (targetUser == null || actor == null) {
-            return Optional.empty();
+            return Optional.empty(); // Không tạo context nếu thiếu thông tin
         }
-
-        // --- Tạo navigationPayload ---
-        ObjectNode payload = objectMapper.createObjectNode();
-        ObjectNode params = objectMapper.createObjectNode();
-        payload.put("action", "VIEW_USER_PROFILE");
-        params.put("userId", targetUser.getId());
-        payload.set("params", params);
-        // --- Kết thúc tạo navigationPayload ---
 
         return Optional.of(NotificationContext.builder()
                 .actor(actor)
                 .targetUser(targetUser)
-                .navigationPayload(payload) // <-- Gán payload vào context
                 .build());
     }
 }

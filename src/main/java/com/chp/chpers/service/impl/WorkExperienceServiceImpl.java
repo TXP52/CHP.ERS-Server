@@ -2,7 +2,6 @@ package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum; //
 import com.chp.chpers.common.exception.APIException; //
-import com.chp.chpers.config.approval.RequiresApproval;
 import com.chp.chpers.dto.WorkExperienceDTO;
 import com.chp.chpers.entity.CompanyCategoryEntity;
 import com.chp.chpers.entity.UserEntity;
@@ -62,10 +61,6 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
 
     @Override
     @Transactional
-    @RequiresApproval(
-            resourceCode = "WORK_EXPERIENCE",
-            descriptionTemplate = "Yêu thêm kinh nghiệm làm việc cho nhân viên",
-            targetMethodName = "addWorkExperience")
     public Integer addWorkExperience(WorkExperienceDTO.CreateWorkExperienceRequest request) {
         UserEntity user = userRepo.findById(request.userId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy User ID: " + request.userId())); //
@@ -98,10 +93,6 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
 
     @Override
     @Transactional
-    @RequiresApproval(
-            resourceCode = "WORK_EXPERIENCE",
-            descriptionTemplate = "Yêu cập nhật kinh nghiệm làm việc cho nhân viên",
-            targetMethodName = "updateWorkExperience")
     public void updateWorkExperience(Integer workExperienceId, WorkExperienceDTO.UpdateWorkExperienceRequest request) {
         WorkExperienceEntity workExperience = workExperienceRepo.findById(workExperienceId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy WorkExperience ID: " + workExperienceId)); //

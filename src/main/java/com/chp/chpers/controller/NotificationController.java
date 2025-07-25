@@ -26,22 +26,16 @@ public class NotificationController {
 
     @GetMapping
     @Operation(summary = "Lấy danh sách thông báo cho người dùng hiện tại")
+    // Không cần quyền cụ thể, vì service đã tự lọc theo ID của người dùng đăng nhập
     public ResponseEntity<APIResponse<PaginatedResponse<NotificationDTO.NotificationItem>>> getMyNotifications(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) String readStatus) {
+            @RequestParam(defaultValue = "10") int size) {
 
         Integer currentUserId = CommonUtils.getCurrentUserId();
-        Pageable pageable = PageRequest.of(page, size);
+        // Sắp xếp mặc định theo thời gian tạo mới nhất
+        Pageable pageable = PageRequest.of(page, size, Sort.by("created_at").descending());
 
-        Boolean readStatusFilter = null;
-        if ("read".equalsIgnoreCase(readStatus)) {
-            readStatusFilter = true;
-        } else if ("unread".equalsIgnoreCase(readStatus)) {
-            readStatusFilter = false;
-        }
-
-        PaginatedResponse<NotificationDTO.NotificationItem> response = notificationService.getNotificationsForUser(currentUserId, readStatusFilter, pageable);
+        PaginatedResponse<NotificationDTO.NotificationItem> response = notificationService.getNotificationsForUser(currentUserId, pageable);
         return APIResponse.build(response);
     }
 
@@ -51,25 +45,7 @@ public class NotificationController {
     public ResponseEntity<APIResponse<Void>> markAsRead(@PathVariable Long id) {
         Integer currentUserId = CommonUtils.getCurrentUserId();
         notificationService.markAsRead(currentUserId, id);
-        return APIResponse.build(null, "Thông báo đã được đánh dấu là đã đọc.");
-    }
-
-    @PostMapping("/mark-as-read")
-    @Operation(summary = "Đánh dấu một hoặc nhiều thông báo là đã đọc")
-    public ResponseEntity<APIResponse<Void>> markAsRead(
-            @Valid @RequestBody NotificationDTO.MarkAsReadRequest request) {
-        Integer currentUserId = CommonUtils.getCurrentUserId();
-        notificationService.markAsReadBatch(currentUserId, request.ids());
-
-        return APIResponse.build(null, "Các thông báo đã được đánh dấu là đã đọc.");
-    }
-
-    @PostMapping("/mark-all-as-read")
-    @Operation(summary = "Đánh dấu tất cả thông báo là đã đọc")
-    public ResponseEntity<APIResponse<Void>> markAllAsRead() {
-        Integer currentUserId = CommonUtils.getCurrentUserId();
-        notificationService.markAllAsRead(currentUserId);
-        return APIResponse.build(null, "Tất cả thông báo đã được đánh dấu là đã đọc.");
+        return APIResponse.build(null);
     }
 
     @GetMapping("/unread-count")
@@ -99,23 +75,4 @@ public class NotificationController {
         notificationService.updateNotification(id, request);
         return APIResponse.build(null, "Cập nhật thông báo thành công.");
     }
-
-    @DeleteMapping("/{id}")
-    @Operation(summary = "Xóa một thông báo")
-    @NotificationPermissions.CanDelete
-    public ResponseEntity<APIResponse<Void>> deleteNotificationForAdmin(@PathVariable Integer id) {
-        notificationService.deleteNotificationForAdmin(id);
-        return APIResponse.build(null, "Xóa thông báo thành công.");
-    }
-
-    @GetMapping("/all")
-    @Operation(summary = "Lấy danh sách tất cả thông báo trong hệ thống (dành cho Admin)")
-    @NotificationPermissions.CanRead
-    public ResponseEntity<APIResponse<PaginatedResponse<NotificationDTO.NotificationItem>>> searchAllNotifications(
-            @Valid @ModelAttribute NotificationDTO.AdminNotificationFilterRequest filter) {
-        PaginatedResponse<NotificationDTO.NotificationItem> response = notificationService.searchAllNotifications(filter);
-        return APIResponse.build(response);
-    }
-
-
 }

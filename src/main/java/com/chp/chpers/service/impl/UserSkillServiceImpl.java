@@ -1,7 +1,6 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
-import com.chp.chpers.common.event.user.UserSkillVerifiedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.dto.UserSkillDTO;
 import com.chp.chpers.entity.UserEntity;
@@ -17,7 +16,6 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 
@@ -32,7 +30,6 @@ public class UserSkillServiceImpl implements UserSkillService {
     private final UserSkillRepository userSkillRepo;
     private final UserRepository userRepo;
     private final SkillRepository skillRepo;
-    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -110,11 +107,6 @@ public class UserSkillServiceImpl implements UserSkillService {
         us.setUpdatedAt(LocalDateTime.now());
         us.setUpdatedBy(CommonUtils.getCurrentUserName());
         userSkillRepo.save(us);
-        boolean wasVerified = us.getIsVerified() != null && us.getIsVerified();
-
-        if (dto.isVerified() && !wasVerified) {
-            eventPublisher.publishEvent(new UserSkillVerifiedEvent(this, id, CommonUtils.getCurrentUserName()));
-        }
     }
 
     @Override

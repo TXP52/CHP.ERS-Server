@@ -30,12 +30,6 @@ public class NotificationPermissions implements PermissionAnnotations {
     @PreAuthorize("@perm.check('" + NOTIFICATION_RESOURCE + "', T(com.chp.chpers.common.constant.OpEnum).UPDATE)")
     public @interface CanUpdate {}
 
-    @Target(ElementType.METHOD)
-    @Retention(RetentionPolicy.RUNTIME)
-    @Documented
-    @PreAuthorize("@perm.check('" + NOTIFICATION_RESOURCE + "', T(com.chp.chpers.common.constant.OpEnum).DELETE)")
-    public @interface CanDelete {}
-
     // ========== NOTIFICATION_TEMPLATE (Quản lý mẫu thông báo) ==========
     private static final String TEMPLATE_RESOURCE = "NOTIFICATION_TEMPLATE";
 
