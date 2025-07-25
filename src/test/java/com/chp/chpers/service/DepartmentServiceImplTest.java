@@ -3,6 +3,7 @@ package com.chp.chpers.service;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.event.cache.UserContextChangedEvent;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.entity.DepartmentEntity;
 import com.chp.chpers.entity.UserEntity;
@@ -53,6 +54,7 @@ class DepartmentServiceImplTest {
     private DepartmentEntity department;
     private DepartmentDTO.CreateDepartmentRequest createRequest;
     private DepartmentDTO.UpdateDepartmentRequest updateRequest;
+    private DepartmentDTO.CreateDepartmentPayload createRequestPayload;
 
     @BeforeEach
     void setUp() {
@@ -81,6 +83,15 @@ class DepartmentServiceImplTest {
                 LocalDate.now()
         );
 
+        createRequestPayload = new DepartmentDTO.CreateDepartmentPayload(
+                createRequest.departmentHeadId(),
+                createRequest.departmentCode(),
+                createRequest.name(),
+                createRequest.description(),
+                createRequest.establishedDate(),
+                CommonUtil.generateFullName(departmentHead.getUserInfo())
+        );
+
         updateRequest = new DepartmentDTO.UpdateDepartmentRequest(
                 departmentHead.getId(),
                 "TECH_UPDATED",
@@ -106,7 +117,7 @@ class DepartmentServiceImplTest {
                 return savedDept;
             });
 
-            Integer newDeptId = departmentService.createDepartment(createRequest);
+            Integer newDeptId = departmentService.createDepartment(createRequestPayload);
 
             assertNotNull(newDeptId);
             assertEquals(102, newDeptId);
@@ -127,7 +138,7 @@ class DepartmentServiceImplTest {
         when(userRepo.findById(anyInt())).thenReturn(Optional.empty());
 
         APIException exception = assertThrows(APIException.class,
-                () -> departmentService.createDepartment(createRequest));
+                () -> departmentService.createDepartment(createRequestPayload));
 
         assertEquals(ErrorEnum.RESOURCE_NOT_FOUND.getCode(), exception.getErrorCode());
         assertEquals("Tài nguyên không tồn tại", exception.getMessage());

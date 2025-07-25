@@ -1,8 +1,14 @@
 package com.chp.chpers.controller;
 
+import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.dto.APIResponse;
+import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.security.authz.annotations.resources.DepartmentPermissions; // Import mới
 import com.chp.chpers.dto.DepartmentDTO;
+import com.chp.chpers.entity.DepartmentEntity;
+import com.chp.chpers.entity.UserEntity;
+import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.DepartmentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,15 +24,34 @@ import org.springframework.web.bind.annotation.*;
 public class DepartmentController {
 
     private final DepartmentService departmentService;
+    private final UserRepository userRepo;
 
     @PostMapping
     @Operation(summary = "Tạo mới phòng ban (Yêu cầu chờ phê duyệt)")
     @DepartmentPermissions.CanCreate
     public ResponseEntity<APIResponse<Integer>> createDepartment(
             @Valid @RequestBody DepartmentDTO.CreateDepartmentRequest req) {
-        Integer id = departmentService.createDepartment(req);
+
+
+        UserEntity head = userRepo.findById(req.departmentHeadId())
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy người dùng với ID: " + req.departmentHeadId()));
+        String headName = CommonUtil.generateFullName(head.getUserInfo());
+
+        var payload = new DepartmentDTO.CreateDepartmentPayload(
+                req.departmentHeadId(),
+                req.departmentCode(),
+                req.name(),
+                req.description(),
+                req.establishedDate(),
+                headName // Thêm tên trưởng phòng
+        );
+
+        Integer id = departmentService.createDepartment(payload);
+
         return APIResponse.build(id, "Tạo phòng ban thành công.");
     }
+
 
     @PutMapping("/{id}")
     @Operation(summary = "Cập nhật thông tin phòng ban")
