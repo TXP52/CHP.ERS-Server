@@ -162,4 +162,26 @@ public interface ApprovalRequestRepository extends JpaRepository<ApprovalRequest
         )
     """, nativeQuery = true)
     long countByAssigneeIdAndStatusAndProject(@Param("assigneeId") Integer assigneeId, @Param("status") Integer status, @Param("projectId") Integer projectId);
+
+    /**
+     * Lấy tất cả yêu cầu phê duyệt trong một dự án cho quản lý.
+     */
+    @Query(value = """
+        SELECT * FROM approval_requests ar
+        WHERE
+            (ar.request_type = 'TASK' AND CAST(ar.payload ->> 'taskId' AS INTEGER) IN (SELECT t.id FROM tasks t WHERE t.projects_id = :projectId))
+        AND
+            (:status IS NULL OR ar.status = :status)
+        AND
+            (:requestType IS NULL OR ar.request_type = :requestType)
+        AND
+            (:searchTerm IS NULL OR (LOWER(ar.requester_username) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR LOWER(ar.description) LIKE LOWER(CONCAT('%', :searchTerm, '%'))))
+        """, nativeQuery = true)
+    Page<ApprovalRequestEntity> findApprovalsForManagerByProjectNative(
+            @Param("projectId") Integer projectId,
+            @Param("status") Integer status,
+            @Param("requestType") String requestType,
+            @Param("searchTerm") String searchTerm,
+            Pageable pageable
+    );
 }
