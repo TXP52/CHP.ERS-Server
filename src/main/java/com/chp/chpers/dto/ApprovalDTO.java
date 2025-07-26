@@ -173,6 +173,26 @@ public class ApprovalDTO {
     }
 
     /**
+     * DTO để lọc danh sách các yêu cầu đã được tôi xử lý (phê duyệt/từ chối).
+     */
+    public record MyProcessedRequestsFilter(
+            Integer status,     // Lọc theo trạng thái (APPROVED, REJECTED)
+            String requestType, // Lọc theo loại
+            String searchTerm,  // Tìm kiếm theo mô tả
+
+            // Phân trang & Sắp xếp
+            Integer page,
+            Integer size,
+            String sortBy,
+            String sortDir
+    ) {
+        public Integer page() { return (page == null || page < 0) ? 0 : page; }
+        public Integer size() { return (size == null || size <= 0) ? 10 : size; }
+        public String sortBy() { return (sortBy == null || sortBy.isBlank()) ? "processedAt" : sortBy; }
+        public String sortDir() { return (sortDir == null || sortDir.isBlank()) ? "desc" : sortDir; }
+    }
+
+    /**
      * DTO để lọc danh sách "Yêu cầu phê duyệt của tôi trong dự án".
      * Dùng để lấy các yêu cầu phê duyệt liên quan đến một dự án cụ thể.
      */
