@@ -669,6 +669,13 @@ public class NotificationServiceImpl implements NotificationService {
         Specification<NotificationEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
+            // <<< BẮT ĐẦU THAY ĐỔI >>>
+            // Lọc các thông báo thủ công (không có template_id)
+            if (Boolean.TRUE.equals(filter.isManualOnly())) {
+                predicates.add(cb.isNull(root.get("template")));
+            }
+            // <<< KẾT THÚC THAY ĐỔI >>>
+
             // Lọc theo searchTerm
             if (filter.searchTerm() != null && !filter.searchTerm().isBlank()) {
                 String likePattern = "%" + filter.searchTerm().toLowerCase() + "%";

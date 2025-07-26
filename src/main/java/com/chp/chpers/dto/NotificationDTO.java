@@ -103,6 +103,7 @@ public class NotificationDTO {
             LocalDate createdAtFrom, // Lọc theo ngày tạo
             LocalDate createdAtTo,
             Boolean isDeleted,       // Lọc theo trạng thái đã xóa
+            Boolean isManualOnly,    // <-- THÊM TRƯỜNG MỚI ĐỂ LỌC
 
             // Phân trang và Sắp xếp
             Integer page,
