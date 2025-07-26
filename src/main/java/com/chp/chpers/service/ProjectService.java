@@ -7,7 +7,7 @@ import com.chp.chpers.model.PaginatedResponse;
 import java.util.List;
 
 public interface ProjectService {
-    Integer createProject(ProjectDTO.CreateProjectRequest dto);
+    Integer createProject(ProjectDTO.CreateProjectPayload dto);
     void updateProject(Integer id, ProjectDTO.UpdateProjectRequest dto);
     void disableProject(Integer id);
     void restoreProject(Integer id);

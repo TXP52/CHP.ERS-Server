@@ -211,4 +211,25 @@ public class ProjectDTO {
     public record UserTotalTaskCountDTO(
             long totalTaskCount
     ) {}
+
+    public record CreateProjectPayload(
+            String name,
+            String description,
+            Integer projectManagerId,
+            String projectManagerName,
+            LocalDate startDate,
+            LocalDate endDate,
+            String type,
+            String fundingSource,
+            String investorName,
+            Integer departmentsId,
+            String departmentName,
+            Integer companiesId,
+            String companyName,
+            String linkFolder,
+            LocalDate estimatedStartDate,
+            LocalDate estimatedEndDate,
+            LocalDate warrantyEndDate,
+            Integer parentId
+    ) {}
 }
