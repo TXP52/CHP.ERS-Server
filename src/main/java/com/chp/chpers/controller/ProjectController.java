@@ -4,10 +4,17 @@ package com.chp.chpers.controller;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.ProjectDTO;
+import com.chp.chpers.entity.CompanyEntity;
+import com.chp.chpers.entity.DepartmentEntity;
+import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.model.PaginatedResponse;
+import com.chp.chpers.repository.CompanyRepository;
+import com.chp.chpers.repository.DepartmentRepository;
+import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.ProjectService;
 import com.chp.chpers.util.CommonUtils;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,6 +32,9 @@ import org.springframework.web.bind.annotation.*;
 public class ProjectController {
 
     private final ProjectService projectService;
+    private final DepartmentRepository departmentRepo;
+    private final CompanyRepository companyRepo;
+    private final UserRepository userRepo;
 
     /*---------- 1. Tạo dự án ----------*/
     @PostMapping
@@ -32,10 +42,42 @@ public class ProjectController {
     public ResponseEntity<APIResponse<Integer>> createProject(
             @Valid @RequestBody ProjectDTO.CreateProjectRequest req) {
 
-        Integer id = projectService.createProject(req);
+        // --- BẮT ĐẦU LOGIC MỚI: VALIDATE VÀ TẠO PAYLOAD ---
+        UserEntity projectManager = userRepo.findById(req.projectManagerId())
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy projectManagerId: " + req.projectManagerId()));
+
+        DepartmentEntity department = null;
+        if (req.departmentsId() != null) {
+            department = departmentRepo.findByIdAndIsDeletedFalse(req.departmentsId());
+            if (department == null) {
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban với ID: " + req.departmentsId());
+            }
+        }
+
+        CompanyEntity company = null;
+        if (req.companiesId() != null) {
+            company = companyRepo.findByIdAndIsDeletedFalse(req.companiesId());
+            if (company == null) {
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công ty với ID: " + req.companiesId());
+            }
+        }
+
+        var payload = new ProjectDTO.CreateProjectPayload(
+                req.name(), req.description(),
+                req.projectManagerId(), CommonUtil.generateFullName(projectManager.getUserInfo()),
+                req.startDate(), req.endDate(), req.type(),
+                req.fundingSource(), req.investorName(),
+                req.departmentsId(), department != null ? department.getName() : null,
+                req.companiesId(), company != null ? company.getName() : null,
+                req.linkFolder(), req.estimatedStartDate(), req.estimatedEndDate(),
+                req.warrantyEndDate(), req.parentId()
+        );
+        // --- KẾT THÚC LOGIC MỚI ---
+
+        Integer id = projectService.createProject(payload);
         APIResponse<Integer> resp = new APIResponse<>();
         resp.setSuccess(true);
-        resp.setMessage("Tạo phòng dự án thành công");
+        resp.setMessage("Tạo dự án thành công");
         resp.setData(id);
         return ResponseEntity.ok(resp);
     }
