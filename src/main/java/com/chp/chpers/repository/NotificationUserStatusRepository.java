@@ -35,4 +35,7 @@ public interface NotificationUserStatusRepository extends JpaRepository<Notifica
     @Modifying
     @Query("UPDATE NotificationUserStatusEntity nus SET nus.isRead = true, nus.readAt = CURRENT_TIMESTAMP WHERE nus.user.id = :userId AND nus.isRead = false")
     void markAllAsReadForUser(@Param("userId") Integer userId);
+
+    List<NotificationUserStatusEntity> findAllByNotification_Id(Integer notificationId);
+
 }
