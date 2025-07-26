@@ -125,7 +125,11 @@ public class CommonUtils {
     public static ObjectNode toContractSnapshot(EmployeeContractEntity ec){
         ObjectNode n = MAPPER.createObjectNode();
         n.put("contractNo", ec.getContractNo());
-        n.put("contractType", ec.getContractType());
+        if (ec.getContractType() != null) {
+            n.put("contractType", ec.getContractType());
+        } else {
+            n.putNull("contractType");
+        }
         n.put("effectiveDate", ec.getEffectiveDate()!=null?ec.getEffectiveDate().toString():null);
         n.put("expiryDate",    ec.getExpiryDate()!=null?ec.getExpiryDate().toString():null);
         n.put("signDate",      ec.getSignDate()!=null?ec.getSignDate().toString():null);
