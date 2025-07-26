@@ -12,7 +12,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -104,7 +103,6 @@ public class ApprovalController {
 
     @GetMapping("/my-submitted-requests/project")
     @Operation(summary = "Lấy danh sách yêu cầu phê duyệt của tôi trong một dự án cụ thể")
-    @PreAuthorize("@permTask.checkIsProjectMember(#filter.projectId)")
     public ResponseEntity<APIResponse<ApprovalDTO.MySubmittedRequestsByProjectResponse>> getMySubmittedRequestsByProject(
             @Valid @ModelAttribute ApprovalDTO.MySubmittedRequestsByProjectFilter filter) {
         ApprovalDTO.MySubmittedRequestsByProjectResponse response = approvalService.getMySubmittedRequestsByProject(filter);
@@ -113,7 +111,6 @@ public class ApprovalController {
 
     @GetMapping("/my-approvals/project")
     @Operation(summary = "Lấy danh sách các yêu cầu đang chờ tôi duyệt trong một dự án (có thể lọc theo trạng thái)")
-    @PreAuthorize("@permTask.checkIsProjectMember(#filter.projectId)")
     public ResponseEntity<APIResponse<ApprovalDTO.MyApprovalsByProjectResponse>> getApprovalsForMeByProject(
             @Valid @ModelAttribute ApprovalDTO.MyApprovalsByProjectFilter filter) {
         ApprovalDTO.MyApprovalsByProjectResponse response = approvalService.getApprovalsForMeByProject(filter);

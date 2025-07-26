@@ -456,8 +456,8 @@ public class ApprovalServiceImpl implements ApprovalService {
                 ApprovalStatusEnum.PENDING.getCode()
         );
 
-        List<ApprovalDTO.ApprovalRequestListItem> dtoList = pageResult.getContent().stream()
-                .map(this::toListItemDto)
+        List<ApprovalDTO.ApprovalTaskRequestListItem> dtoList = pageResult.getContent().stream()
+                .map(this::toTaskListItemDto)
                 .collect(Collectors.toList());
 
         return new ApprovalDTO.MySubmittedRequestsByProjectResponse(dtoList, pendingCount);
@@ -498,13 +498,38 @@ public class ApprovalServiceImpl implements ApprovalService {
                 filter.projectId()
         );
 
-        List<ApprovalDTO.ApprovalRequestListItem> dtoList = pageResult.getContent().stream()
-                .map(this::toListItemDto)
+        List<ApprovalDTO.ApprovalTaskRequestListItem> dtoList = pageResult.getContent().stream()
+                .map(this::toTaskListItemDto)
                 .collect(Collectors.toList());
 
         return new ApprovalDTO.MyApprovalsByProjectResponse(
                 dtoList,
                 pendingCount
+        );
+    }
+
+    private ApprovalDTO.ApprovalTaskRequestListItem toTaskListItemDto(ApprovalRequestEntity entity) {
+        if (entity == null) {
+            return null;
+        }
+
+        Integer taskId = null;
+        if ("TASK".equals(entity.getRequestType())) {
+            JsonNode payload = entity.getPayload();
+            if (payload != null && payload.has("taskId")) {
+                taskId = payload.get("taskId").asInt();
+            }
+        }
+
+        return new ApprovalDTO.ApprovalTaskRequestListItem(
+                entity.getId(),
+                entity.getRequestType(),
+                entity.getDescription(),
+                entity.getStatus(),
+                entity.getRequesterUsername(),
+                entity.getCreatedAt(),
+                entity.getNotes(),
+                taskId
         );
     }
 }
