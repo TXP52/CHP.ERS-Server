@@ -104,7 +104,16 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     @Transactional
     public void createManualNotification(NotificationDTO.ManualCreateRequest request) {
-        Set<UserEntity> recipients = findRecipientsFromCriteria(request.getRecipientCriteria());
+        // Sử dụng hàm helper đã được cập nhật
+        Set<UserEntity> recipients = findRecipientsForManualNotification(
+                request.getUserIds(),
+                request.getRoleIds(),
+                request.getDepartmentIds(),
+                request.getCompanyIds(),
+                request.getProjectIds(),
+                request.getSendToAll()
+        );
+
         if (recipients.isEmpty()) {
             log.warn("Manual notification has no recipients. Aborting.");
             return;
@@ -138,6 +147,86 @@ public class NotificationServiceImpl implements NotificationService {
             userStatusRepo.saveAll(statuses);
         }
     }
+
+    @Override
+    @Transactional
+    public void updateNotification(Integer notificationId, NotificationDTO.UpdateNotificationRequest request) {
+        NotificationEntity notification = notificationRepo.findById(notificationId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy thông báo với ID: " + notificationId));
+
+        notification.setTitle(request.getTitle());
+        notification.setContent(request.getContent());
+        notification.setUrl(request.getUrl());
+        notification.setNavigationPayload(request.getNavigationPayload());
+        notification.setUpdatedAt(LocalDateTime.now());
+        notification.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+        if (request.getUserIds() != null || request.getRoleIds() != null || request.getDepartmentIds() != null || request.getCompanyIds() != null || request.getProjectIds() != null || request.getSendToAll() != null) {
+            log.info("Updating recipients for notification ID: {}", notificationId);
+
+            Set<UserEntity> newRecipients = findRecipientsForManualNotification(
+                    request.getUserIds(),
+                    request.getRoleIds(),
+                    request.getDepartmentIds(),
+                    request.getCompanyIds(),
+                    request.getProjectIds(),
+                    request.getSendToAll()
+            );
+
+            if ("TARGETED".equals(notification.getNotificationType())) {
+                userStatusRepo.deleteAllInBatch(userStatusRepo.findAllByNotification_Id(notificationId));
+            }
+
+            boolean isNewBroadcast = newRecipients.size() > 20;
+
+            if (isNewBroadcast) {
+                notification.setNotificationType("BROADCAST");
+            } else {
+                notification.setNotificationType("TARGETED");
+                if (!newRecipients.isEmpty()) {
+                    List<NotificationUserStatusEntity> statuses = newRecipients.stream().map(user ->
+                            NotificationUserStatusEntity.builder()
+                                    .user(user)
+                                    .notification(notification)
+                                    .isRead(false)
+                                    .createdAt(LocalDateTime.now())
+                                    .build()
+                    ).collect(Collectors.toList());
+                    userStatusRepo.saveAll(statuses);
+                }
+            }
+        }
+
+        notificationRepo.save(notification);
+    }
+
+    private Set<UserEntity> findRecipientsForManualNotification(List<Integer> userIds, List<Integer> roleIds, List<Integer> departmentIds, List<Integer> companyIds, List<Integer> projectIds, Boolean sendToAll) {
+        Set<UserEntity> recipients = new HashSet<>();
+
+        if (Boolean.TRUE.equals(sendToAll)) {
+            recipients.addAll(userRepo.findAll());
+            return recipients.stream().filter(u -> !Boolean.TRUE.equals(u.getIsDeleted())).collect(Collectors.toSet());
+        }
+
+        if (userIds != null && !userIds.isEmpty()) {
+            recipients.addAll(userRepo.findAllById(userIds));
+        }
+        if (roleIds != null && !roleIds.isEmpty()) {
+            recipients.addAll(userRepo.findByRoles_IdInAndIsDeletedFalse(new HashSet<>(roleIds)));
+        }
+        if (departmentIds != null && !departmentIds.isEmpty()) {
+            recipients.addAll(userRepo.findAllByDepartment_IdInAndIsDeletedFalse(new HashSet<>(departmentIds)));
+        }
+        if (companyIds != null && !companyIds.isEmpty()) {
+            recipients.addAll(userRepo.findByCompanyIds(new HashSet<>(companyIds)));
+        }
+        if (projectIds != null && !projectIds.isEmpty()) {
+            recipients.addAll(userRepo.findByProjectIds(new HashSet<>(projectIds)));
+        }
+
+        return recipients.stream().filter(u -> !Boolean.TRUE.equals(u.getIsDeleted())).collect(Collectors.toSet());
+    }
+
 
     @Override
     @Transactional
@@ -333,21 +422,7 @@ public class NotificationServiceImpl implements NotificationService {
         return unreadTargeted + (totalBroadcast - readBroadcast);
     }
 
-    @Override
-    @Transactional
-    public void updateNotification(Integer notificationId, NotificationDTO.UpdateNotificationRequest request) {
-        NotificationEntity notification = notificationRepo.findById(notificationId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy thông báo với ID: " + notificationId));
 
-        notification.setTitle(request.getTitle());
-        notification.setContent(request.getContent());
-        notification.setUrl(request.getUrl());
-        notification.setNavigationPayload(request.getNavigationPayload());
-        notification.setUpdatedAt(LocalDateTime.now());
-        notification.setUpdatedBy(CommonUtils.getCurrentUserName());
-
-        notificationRepo.save(notification);
-    }
 
     // ================== HELPER METHODS (PRIVATE) ==================
 
@@ -593,6 +668,13 @@ public class NotificationServiceImpl implements NotificationService {
         // 2. Xây dựng Specification
         Specification<NotificationEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+
+            // <<< BẮT ĐẦU THAY ĐỔI >>>
+            // Lọc các thông báo thủ công (không có template_id)
+            if (Boolean.TRUE.equals(filter.isManualOnly())) {
+                predicates.add(cb.isNull(root.get("template")));
+            }
+            // <<< KẾT THÚC THAY ĐỔI >>>
 
             // Lọc theo searchTerm
             if (filter.searchTerm() != null && !filter.searchTerm().isBlank()) {

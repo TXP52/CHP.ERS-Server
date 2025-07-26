@@ -20,7 +20,8 @@ public class ApprovalDTO {
             String description,
             Integer status,
             String requesterUsername,
-            LocalDateTime createdAt
+            LocalDateTime createdAt,
+            String reason
     ) {}
 
     /**

@@ -291,9 +291,11 @@ public class ApprovalServiceImpl implements ApprovalService {
                 entity.getDescription(),
                 entity.getStatus(),
                 entity.getRequesterUsername(),
-                entity.getCreatedAt()
+                entity.getCreatedAt(),
+                entity.getNotes()
         );
     }
+
 
     private ApprovalDTO.ApprovalRequestDetail toDetailDto(ApprovalRequestEntity entity) {
         if (entity == null) {
