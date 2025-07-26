@@ -24,7 +24,6 @@ public class ApprovalController {
 
     @GetMapping("/pending")
     @Operation(summary = "Lấy danh sách các yêu cầu đang chờ tôi duyệt")
-    @ApprovalPermissions.CanRead
     public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalRequestListItem>>> getMyPendingRequests(
             @Valid ApprovalDTO.MyPendingApprovalsFilter filter) {
 
@@ -54,7 +53,6 @@ public class ApprovalController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Lấy chi tiết một yêu cầu phê duyệt")
-    @ApprovalPermissions.CanRead
     public ResponseEntity<APIResponse<ApprovalDTO.ApprovalRequestDetail>> getRequestDetail(@PathVariable Long id) {
         ApprovalDTO.ApprovalRequestDetail detail = approvalService.getRequestDetail(id);
         return APIResponse.build(detail);
@@ -65,6 +63,7 @@ public class ApprovalController {
     public ResponseEntity<APIResponse<String>> updateRequest(
             @PathVariable Long id,
             @Valid @RequestBody ApprovalDTO.UpdateRequest updateDto) {
+        // Logic kiểm tra người gửi đã có trong service, không cần gán quyền ở đây
         approvalService.updateRequest(id, updateDto);
         return APIResponse.build("Yêu cầu đã được cập nhật thành công.");
     }
@@ -77,7 +76,6 @@ public class ApprovalController {
     }
 
     @PostMapping("/{id}/reject")
-    @ApprovalPermissions.CanApprove
     public ResponseEntity<APIResponse<String>> rejectRequest(
             @PathVariable Long id,
             @Valid @RequestBody ApprovalDTO.RejectionRequest rejectionDto) {
