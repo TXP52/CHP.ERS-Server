@@ -1,10 +1,13 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-247c2deb06ad52226cef50be989619b3bf3b1415/src/main/java/com/chp/chpers/service/impl/ApprovalServiceImpl.java
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ApprovalStatusEnum;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.event.approval.ApprovalRejectedEvent;
+import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.dto.ApprovalDTO;
 import com.chp.chpers.entity.*;
 import com.chp.chpers.model.PaginatedResponse;
@@ -111,6 +114,46 @@ public class ApprovalServiceImpl implements ApprovalService {
             if (filter.status() != null) {
                 predicates.add(cb.equal(root.get("status"), filter.status()));
             }
+            if (filter.requestType() != null && !filter.requestType().isBlank()) {
+                predicates.add(cb.equal(root.get("requestType"), filter.requestType()));
+            }
+            if (filter.searchTerm() != null && !filter.searchTerm().isBlank()) {
+                predicates.add(cb.like(cb.lower(root.get("description")), "%" + filter.searchTerm().toLowerCase() + "%"));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Page<ApprovalRequestEntity> page = approvalRepo.findAll(spec, pageable);
+
+        return new PaginatedResponse<>(
+                page.getContent().stream().map(this::toListItemDto).collect(Collectors.toList()),
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages()
+        );
+    }
+
+    @Override
+    public PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getMyProcessedRequests(ApprovalDTO.MyProcessedRequestsFilter filter) {
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+
+        Sort sort = Sort.by(Sort.Direction.fromString(filter.sortDir()), filter.sortBy());
+        Pageable pageable = PageRequest.of(filter.page(), filter.size(), sort);
+
+        Specification<ApprovalRequestEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            // Lọc theo người đã xử lý là user hiện tại
+            predicates.add(cb.equal(root.get("processedById"), currentUserId));
+
+            // Lọc theo trạng thái (có thể là APPROVED hoặc REJECTED)
+            if (filter.status() != null) {
+                predicates.add(cb.equal(root.get("status"), filter.status()));
+            } else {
+                // Mặc định lấy cả 2 nếu không chỉ định
+                predicates.add(root.get("status").in(ApprovalStatusEnum.APPROVED.getCode(), ApprovalStatusEnum.REJECTED.getCode()));
+            }
+
             if (filter.requestType() != null && !filter.requestType().isBlank()) {
                 predicates.add(cb.equal(root.get("requestType"), filter.requestType()));
             }
@@ -248,9 +291,11 @@ public class ApprovalServiceImpl implements ApprovalService {
                 entity.getDescription(),
                 entity.getStatus(),
                 entity.getRequesterUsername(),
-                entity.getCreatedAt()
+                entity.getCreatedAt(),
+                entity.getNotes()
         );
     }
+
 
     private ApprovalDTO.ApprovalRequestDetail toDetailDto(ApprovalRequestEntity entity) {
         if (entity == null) {

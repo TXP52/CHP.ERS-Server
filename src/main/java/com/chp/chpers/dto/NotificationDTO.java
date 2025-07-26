@@ -27,17 +27,6 @@ public class NotificationDTO {
         private LocalDateTime createdAt;
     }
 
-    // DTO để tạo thông báo thủ công
-    @Getter @Setter
-    public static class ManualCreateRequest {
-        @NotBlank
-        private String title;
-        private String content;
-        private String url;
-        private JsonNode navigationPayload;
-        @NotNull
-        private JsonNode recipientCriteria;
-    }
 
     @Getter @Setter @Builder
     public static class NotificationListItemForAdmin {
@@ -50,15 +39,6 @@ public class NotificationDTO {
         private Boolean isDeleted;
     }
 
-    // DTO để cập nhật thông báo
-    @Getter @Setter
-    public static class UpdateNotificationRequest {
-        @NotBlank(message = "Tiêu đề không được để trống")
-        private String title;
-        private String content;
-        private String url;
-        private JsonNode navigationPayload;
-    }
 
     // =================== DTOs FOR ADMIN ===================
 
@@ -123,6 +103,7 @@ public class NotificationDTO {
             LocalDate createdAtFrom, // Lọc theo ngày tạo
             LocalDate createdAtTo,
             Boolean isDeleted,       // Lọc theo trạng thái đã xóa
+            Boolean isManualOnly,    // <-- THÊM TRƯỜNG MỚI ĐỂ LỌC
 
             // Phân trang và Sắp xếp
             Integer page,
@@ -134,5 +115,39 @@ public class NotificationDTO {
         public int getSize() { return (size == null || size <= 0) ? 10 : size; }
         public String getSortBy() { return (sortBy == null || sortBy.isBlank()) ? "createdAt" : sortBy; }
         public String getSortDir() { return (sortDir == null || sortDir.isBlank()) ? "desc" : sortDir; }
+    }
+
+    // DTO để tạo thông báo thủ công
+    @Getter @Setter
+    public static class ManualCreateRequest {
+        @NotBlank(message = "Tiêu đề không được để trống")
+        private String title;
+        private String content;
+        private String url;
+        private JsonNode navigationPayload;
+
+        private List<Integer> userIds;
+        private List<Integer> roleIds;
+        private List<Integer> departmentIds;
+        private List<Integer> companyIds;
+        private List<Integer> projectIds;
+        private Boolean sendToAll;
+    }
+
+    // DTO để cập nhật thông báo
+    @Getter @Setter
+    public static class UpdateNotificationRequest {
+        @NotBlank(message = "Tiêu đề không được để trống")
+        private String title;
+        private String content;
+        private String url;
+        private JsonNode navigationPayload;
+
+        private List<Integer> userIds;
+        private List<Integer> roleIds;
+        private List<Integer> departmentIds;
+        private List<Integer> companyIds;
+        private List<Integer> projectIds;
+        private Boolean sendToAll;
     }
 }
