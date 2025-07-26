@@ -1,6 +1,7 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.constant.TaskEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.dto.NotificationDTO;
@@ -54,6 +55,7 @@ public class NotificationServiceImpl implements NotificationService {
     private final EmailTemplateService emailTemplateService;
     private final NotificationTemplateRepository templateRepository;
     private final EmployeeContractRepository contractRepo;
+    private final ProjectPermissionRepository projectPermissionRepo;
 
 
     /**
@@ -102,7 +104,16 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     @Transactional
     public void createManualNotification(NotificationDTO.ManualCreateRequest request) {
-        Set<UserEntity> recipients = findRecipientsFromCriteria(request.getRecipientCriteria());
+        // Sử dụng hàm helper đã được cập nhật
+        Set<UserEntity> recipients = findRecipientsForManualNotification(
+                request.getUserIds(),
+                request.getRoleIds(),
+                request.getDepartmentIds(),
+                request.getCompanyIds(),
+                request.getProjectIds(),
+                request.getSendToAll()
+        );
+
         if (recipients.isEmpty()) {
             log.warn("Manual notification has no recipients. Aborting.");
             return;
@@ -136,6 +147,86 @@ public class NotificationServiceImpl implements NotificationService {
             userStatusRepo.saveAll(statuses);
         }
     }
+
+    @Override
+    @Transactional
+    public void updateNotification(Integer notificationId, NotificationDTO.UpdateNotificationRequest request) {
+        NotificationEntity notification = notificationRepo.findById(notificationId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy thông báo với ID: " + notificationId));
+
+        notification.setTitle(request.getTitle());
+        notification.setContent(request.getContent());
+        notification.setUrl(request.getUrl());
+        notification.setNavigationPayload(request.getNavigationPayload());
+        notification.setUpdatedAt(LocalDateTime.now());
+        notification.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+        if (request.getUserIds() != null || request.getRoleIds() != null || request.getDepartmentIds() != null || request.getCompanyIds() != null || request.getProjectIds() != null || request.getSendToAll() != null) {
+            log.info("Updating recipients for notification ID: {}", notificationId);
+
+            Set<UserEntity> newRecipients = findRecipientsForManualNotification(
+                    request.getUserIds(),
+                    request.getRoleIds(),
+                    request.getDepartmentIds(),
+                    request.getCompanyIds(),
+                    request.getProjectIds(),
+                    request.getSendToAll()
+            );
+
+            if ("TARGETED".equals(notification.getNotificationType())) {
+                userStatusRepo.deleteAllInBatch(userStatusRepo.findAllByNotification_Id(notificationId));
+            }
+
+            boolean isNewBroadcast = newRecipients.size() > 20;
+
+            if (isNewBroadcast) {
+                notification.setNotificationType("BROADCAST");
+            } else {
+                notification.setNotificationType("TARGETED");
+                if (!newRecipients.isEmpty()) {
+                    List<NotificationUserStatusEntity> statuses = newRecipients.stream().map(user ->
+                            NotificationUserStatusEntity.builder()
+                                    .user(user)
+                                    .notification(notification)
+                                    .isRead(false)
+                                    .createdAt(LocalDateTime.now())
+                                    .build()
+                    ).collect(Collectors.toList());
+                    userStatusRepo.saveAll(statuses);
+                }
+            }
+        }
+
+        notificationRepo.save(notification);
+    }
+
+    private Set<UserEntity> findRecipientsForManualNotification(List<Integer> userIds, List<Integer> roleIds, List<Integer> departmentIds, List<Integer> companyIds, List<Integer> projectIds, Boolean sendToAll) {
+        Set<UserEntity> recipients = new HashSet<>();
+
+        if (Boolean.TRUE.equals(sendToAll)) {
+            recipients.addAll(userRepo.findAll());
+            return recipients.stream().filter(u -> !Boolean.TRUE.equals(u.getIsDeleted())).collect(Collectors.toSet());
+        }
+
+        if (userIds != null && !userIds.isEmpty()) {
+            recipients.addAll(userRepo.findAllById(userIds));
+        }
+        if (roleIds != null && !roleIds.isEmpty()) {
+            recipients.addAll(userRepo.findByRoles_IdInAndIsDeletedFalse(new HashSet<>(roleIds)));
+        }
+        if (departmentIds != null && !departmentIds.isEmpty()) {
+            recipients.addAll(userRepo.findAllByDepartment_IdInAndIsDeletedFalse(new HashSet<>(departmentIds)));
+        }
+        if (companyIds != null && !companyIds.isEmpty()) {
+            recipients.addAll(userRepo.findByCompanyIds(new HashSet<>(companyIds)));
+        }
+        if (projectIds != null && !projectIds.isEmpty()) {
+            recipients.addAll(userRepo.findByProjectIds(new HashSet<>(projectIds)));
+        }
+
+        return recipients.stream().filter(u -> !Boolean.TRUE.equals(u.getIsDeleted())).collect(Collectors.toSet());
+    }
+
 
     @Override
     @Transactional
@@ -331,21 +422,7 @@ public class NotificationServiceImpl implements NotificationService {
         return unreadTargeted + (totalBroadcast - readBroadcast);
     }
 
-    @Override
-    @Transactional
-    public void updateNotification(Integer notificationId, NotificationDTO.UpdateNotificationRequest request) {
-        NotificationEntity notification = notificationRepo.findById(notificationId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy thông báo với ID: " + notificationId));
 
-        notification.setTitle(request.getTitle());
-        notification.setContent(request.getContent());
-        notification.setUrl(request.getUrl());
-        notification.setNavigationPayload(request.getNavigationPayload());
-        notification.setUpdatedAt(LocalDateTime.now());
-        notification.setUpdatedBy(CommonUtils.getCurrentUserName());
-
-        notificationRepo.save(notification);
-    }
 
     // ================== HELPER METHODS (PRIVATE) ==================
 
@@ -428,6 +505,16 @@ public class NotificationServiceImpl implements NotificationService {
                             .collect(Collectors.toSet());
                 }
                 return Collections.emptySet();
+            // === BỔ SUNG CASE MỚI ===
+            case "ALL_PROJECT_MEMBERS":
+                Object projectObj = context.getAdditionalData().get("project");
+                if (projectObj instanceof ProjectEntity project) {
+                    return projectPermissionRepo.findAllMembersByProjectId(project.getId()).stream()
+                            .map(ProjectPermissionEntity::getUsers)
+                            .collect(Collectors.toSet());
+                }
+                return Collections.emptySet();
+            // =========================
             default:
                 log.warn("Unsupported recipient type in template: {}", recipientType);
                 return Collections.emptySet();
@@ -454,6 +541,8 @@ public class NotificationServiceImpl implements NotificationService {
         });
     }
 
+
+
     private String getProperty(Object obj, String propertyName) {
         if (obj == null) return "";
         try {
@@ -467,10 +556,26 @@ public class NotificationServiceImpl implements NotificationService {
             } else if (obj instanceof ApprovalRequestEntity request) {
                 if ("description".equals(propertyName)) return request.getDescription();
                 if ("requesterUsername".equals(propertyName)) return request.getRequesterUsername();
-            }
-            else if (obj instanceof DepartmentEntity department) {
+            } else if (obj instanceof DepartmentEntity department) {
                 if ("name".equals(propertyName)) return department.getName();
             }
+            // === BỔ SUNG HỖ TRỢ CHO PROJECT VÀ TASK ===
+            else if (obj instanceof ProjectEntity project) {
+                if ("name".equals(propertyName)) return project.getName();
+                if ("code".equals(propertyName)) return project.getCode();
+                if ("type".equals(propertyName)) return project.getType();
+            } else if (obj instanceof TaskEntity task) {
+                if ("title".equals(propertyName)) return task.getTitle();
+                if ("description".equals(propertyName)) return task.getDescription() != null ? task.getDescription() : "";
+                if ("status".equals(propertyName)) return TaskEnum.Status.getDescriptionByCode(task.getStatus());
+                if ("statusCode".equals(propertyName)) return task.getStatus() != null ? task.getStatus().toString() : "";
+                if ("requestStatus".equals(propertyName)) return TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus());
+                if ("requestStatusCode".equals(propertyName)) return task.getRequestStatus() != null ? task.getRequestStatus().toString() : "";
+                if ("content".equals(propertyName)) return task.getContent() != null ? task.getContent() : "";
+                if ("note".equals(propertyName)) return task.getNote() != null ? task.getNote() : "";
+                if ("heading".equals(propertyName)) return task.getHeading() != null ? task.getHeading().toString() : "";
+            }
+            // === KẾT THÚC BỔ SUNG ===
             return "";
         } catch (Exception e) {
             log.error("Error getting property '{}' from object of type {}", propertyName, obj.getClass().getSimpleName(), e);
@@ -563,6 +668,13 @@ public class NotificationServiceImpl implements NotificationService {
         // 2. Xây dựng Specification
         Specification<NotificationEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+
+            // <<< BẮT ĐẦU THAY ĐỔI >>>
+            // Lọc các thông báo thủ công (không có template_id)
+            if (Boolean.TRUE.equals(filter.isManualOnly())) {
+                predicates.add(cb.isNull(root.get("template")));
+            }
+            // <<< KẾT THÚC THAY ĐỔI >>>
 
             // Lọc theo searchTerm
             if (filter.searchTerm() != null && !filter.searchTerm().isBlank()) {

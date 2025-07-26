@@ -5,6 +5,9 @@ import com.chp.chpers.common.constant.TaskEnum;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.event.category.ProjectCreatedEvent;
 import com.chp.chpers.common.event.category.ProjectUpdatedEvent;
+import com.chp.chpers.common.event.project.ManagerAssignedToProjectEvent;
+import com.chp.chpers.common.event.project.ProjectInfoUpdatedEvent;
+import com.chp.chpers.common.event.project.ProjectMembershipChangedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.common.util.CommonUtil;
@@ -105,6 +108,14 @@ public class ProjectServiceImpl implements ProjectService {
                 null
         ));
 
+        eventPublisher.publishEvent(new ManagerAssignedToProjectEvent(
+                this,
+                savedProject.getId(),
+                savedProject.getName(),
+                projectManager.getId(),
+                CommonUtils.getCurrentUserName()
+        ));
+
 
         return savedProject.getId();
     }
@@ -190,6 +201,12 @@ public class ProjectServiceImpl implements ProjectService {
         projectUpdate.setUpdatedAt(LocalDateTime.now());
         projectUpdate.setUpdatedBy(CommonUtils.getCurrentUserName());
         projectRepo.save(projectUpdate);
+
+        eventPublisher.publishEvent(new ProjectInfoUpdatedEvent(
+                this,
+                projectUpdate.getId(),
+                CommonUtils.getCurrentUserName()
+        ));
     }
 
     @Transactional(noRollbackFor = ApprovalPendingException.class)
@@ -1025,6 +1042,10 @@ public class ProjectServiceImpl implements ProjectService {
         newPermission.setCreatedBy(CommonUtils.getCurrentUserName());
 
         projectPermissionRepo.save(newPermission);
+        eventPublisher.publishEvent(new ProjectMembershipChangedEvent(
+                this, projectId, req.userId(), req.role(), CommonUtils.getCurrentUserName(),
+                ProjectMembershipChangedEvent.ChangeType.ADDED
+        ));
     }
 
     @Override
@@ -1118,6 +1139,10 @@ public class ProjectServiceImpl implements ProjectService {
         permission.setUpdatedAt(java.time.Instant.now());
         permission.setUpdatedBy(CommonUtils.getCurrentUserName());
         projectPermissionRepo.save(permission);
+        eventPublisher.publishEvent(new ProjectMembershipChangedEvent(
+                this, projectId, userId, null, CommonUtils.getCurrentUserName(),
+                ProjectMembershipChangedEvent.ChangeType.REMOVED
+        ));
     }
 
     @Override
@@ -1174,6 +1199,10 @@ public class ProjectServiceImpl implements ProjectService {
         permission.setUpdatedAt(java.time.Instant.now());
         permission.setUpdatedBy(CommonUtils.getCurrentUserName());
         projectPermissionRepo.save(permission);
+        eventPublisher.publishEvent(new ProjectMembershipChangedEvent(
+                this, projectId, userId, roleUpdate, CommonUtils.getCurrentUserName(),
+                ProjectMembershipChangedEvent.ChangeType.ROLE_UPDATED
+        ));
     }
 
     @Override

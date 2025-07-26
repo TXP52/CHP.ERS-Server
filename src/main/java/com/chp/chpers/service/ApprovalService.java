@@ -1,3 +1,4 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-247c2deb06ad52226cef50be989619b3bf3b1415/src/main/java/com/chp/chpers/service/ApprovalService.java
 package com.chp.chpers.service;
 
 import com.chp.chpers.dto.ApprovalDTO;
@@ -13,6 +14,10 @@ public interface ApprovalService {
 
     PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getRequestsByRequester(
             ApprovalDTO.MySubmittedApprovalsFilter filter
+    );
+
+    PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getMyProcessedRequests(
+            ApprovalDTO.MyProcessedRequestsFilter filter
     );
     /**
      * Lấy thông tin chi tiết của một yêu cầu phê duyệt.
