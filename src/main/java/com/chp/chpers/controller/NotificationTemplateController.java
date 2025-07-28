@@ -46,10 +46,10 @@ public class NotificationTemplateController {
     @Operation(summary = "Lấy danh sách tất cả các mẫu thông báo")
     @NotificationPermissions.CanReadTemplate
     public ResponseEntity<APIResponse<PaginatedResponse<NotificationDTO.TemplateListItem>>> getAllTemplates(
-                                                                                                             @RequestParam(defaultValue = "0") int page,
-                                                                                                             @RequestParam(defaultValue = "10") int size,
-                                                                                                             @RequestParam(defaultValue = "eventType") String sortBy,
-                                                                                                             @RequestParam(defaultValue = "asc") String sortDir
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "eventType") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir
     ) {
         return APIResponse.build(templateService.getAllTemplates(page, size, sortBy, sortDir));
     }

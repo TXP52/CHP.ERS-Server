@@ -14,9 +14,12 @@ import com.chp.chpers.util.CommonUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Nested;
+import jakarta.persistence.criteria.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -29,7 +32,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("UserServiceImpl Tests")
+@DisplayName("Kiểm tra UserServiceImpl")
 class UserServiceImplTest {
 
     @Mock
@@ -50,6 +53,8 @@ class UserServiceImplTest {
     private CertificateTagRepository tagRepository;
     @Mock
     private ProjectPermissionRepository projectPermissionRepository;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private UserServiceImpl userService;
@@ -158,10 +163,12 @@ class UserServiceImplTest {
             when(userRepository.findById(1)).thenReturn(Optional.of(user));
             when(userRepository.save(any(UserEntity.class))).thenReturn(user);
 
-            userService.updateUser(1, updateRequest);
+            assertDoesNotThrow(() -> userService.updateUser(1, updateRequest));
 
             ArgumentCaptor<UserEntity> userCaptor = ArgumentCaptor.forClass(UserEntity.class);
             verify(userRepository).save(userCaptor.capture());
+
+            verify(eventPublisher, times(1)).publishEvent(any());
 
             UserInfoEntity updatedInfo = userCaptor.getValue().getUserInfo();
             assertEquals("Jane", updatedInfo.getFirstName());
@@ -439,6 +446,4 @@ class UserServiceImplTest {
         // Xác minh `findAll` vẫn được gọi
         verify(userRepository, times(2)).findAll(any(Specification.class), any(Pageable.class));
     }
-
-
 }

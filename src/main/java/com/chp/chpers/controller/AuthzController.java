@@ -46,16 +46,16 @@ public class AuthzController {
         return APIResponse.build(updated);
     }
 
-     @DeleteMapping("/roles/{id}")
-     @Operation(summary = "Xóa vai trò")
-     @RolePermissions.CanDelete
-     public ResponseEntity<APIResponse<String>> deleteRole(@PathVariable Integer id) {
-         authzService.deleteRole(id);
-         APIResponse<String> resp = new APIResponse<>();
-         resp.setSuccess(true);
-         resp.setMessage("Xóa vai trò thành công");
-         return ResponseEntity.ok(resp);
-     }
+    @DeleteMapping("/roles/{id}")
+    @Operation(summary = "Xóa vai trò")
+    @RolePermissions.CanDelete
+    public ResponseEntity<APIResponse<String>> deleteRole(@PathVariable Integer id) {
+        authzService.deleteRole(id);
+        APIResponse<String> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Xóa vai trò thành công");
+        return ResponseEntity.ok(resp);
+    }
 
 
     @GetMapping("/roles")

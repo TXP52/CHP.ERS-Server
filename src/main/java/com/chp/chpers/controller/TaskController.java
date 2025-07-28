@@ -26,6 +26,7 @@ public class TaskController {
     /*----------  Tạo mới công việc trong dự án ----------*/
     @PostMapping
     @Operation(summary = "Tạo mới công việc trong dự án ")
+    @PreAuthorize("@permTask.checkIsProjectMember(#request.projectId)")
     public ResponseEntity<APIResponse<TaskDTO.TaskDetailDTO>> createTask(
             @Valid @RequestBody TaskDTO.CreateTaskRequest request
     ) {
@@ -42,6 +43,7 @@ public class TaskController {
     /*----------  Cập nhật công việc ----------*/
     @PutMapping("/{id}")
     @Operation(summary = "Cập nhật công việc")
+    @PreAuthorize("@permTask.checkTaskUpdatePermission(#id)")
     public ResponseEntity<APIResponse<Void>> updateTask(
             @PathVariable("id") Integer id,
             @Valid @RequestBody TaskDTO.UpdateTaskRequest request
@@ -58,6 +60,7 @@ public class TaskController {
     /*----------  Xóa (soft delete) công việc ----------*/
     @DeleteMapping("/{id}")
     @Operation(summary = "Xóa (soft delete) công việc")
+    @PreAuthorize("@permTask.checkTaskUpdatePermission(#id)")
     public ResponseEntity<APIResponse<String>> deleteTask(@PathVariable Integer id) {
         taskService.deleteTask(id);
         APIResponse<String> resp = new APIResponse<>();
@@ -79,6 +82,7 @@ public class TaskController {
     /*----------  Lấy danh sách công việc theo dự án ----------*/
     @GetMapping("/project/{projectId}/parentTasks")
     @Operation(summary = "Lấy danh sách các công việc gốc (không có cha) của một dự án")
+    @PreAuthorize("@permTask.checkIsProjectMember(#projectId)")
     public ResponseEntity<APIResponse<List<TaskDTO.TaskListByProjectDTO>>> getTopLevelTasks(
             @PathVariable Integer projectId,
             @RequestParam(name = "search", required = false) String search) {
@@ -89,6 +93,7 @@ public class TaskController {
     /*----------  Lấy danh sách công việc con của một công việc cha ----------*/
     @GetMapping("/parent/{parentId}/childrenTasks")
     @Operation(summary = "Lấy danh sách các công việc con của một công việc cha")
+    @PreAuthorize("@permTask.checkProjectMembershipByTaskId(#parentId)")
     public ResponseEntity<APIResponse<List<TaskDTO.TaskListByProjectDTO>>> getChildTasks(
             @PathVariable Integer parentId,
             @RequestParam(name = "search", required = false) String search) {
@@ -99,6 +104,7 @@ public class TaskController {
     //*----------  Lấy chi tiết công việc ----------*/
     @GetMapping("/{id}")
     @Operation(summary = "Lấy chi tiết công việc")
+    @PreAuthorize("@permTask.checkTaskUpdatePermission(#id)")
     public ResponseEntity<APIResponse<TaskDTO.TaskDetailDTO>> getTaskDetail(@PathVariable Integer id) {
         TaskDTO.TaskDetailDTO taskDetail = taskService.getTaskDetail(id);
         return APIResponse.build(taskDetail);
@@ -107,7 +113,7 @@ public class TaskController {
     /*----------  Gán người dùng vào công việc với một vai trò cụ thể ----------*/
     @PostMapping("/assignUserTask")
     @Operation(summary = "Gán một người dùng vào công việc với một vai trò cụ thể")
-    @PreAuthorize("@perm.checkTaskUpdatePermission(#request.taskId)")
+    @PreAuthorize("@permTask.checkTaskUpdatePermission(#request.taskId)")
     public ResponseEntity<APIResponse<Void>> assignUserToTask(
             @Valid @RequestBody TaskDTO.AssignUserToTaskRequest request) {
         taskService.assignUserToTask(request);
@@ -120,7 +126,7 @@ public class TaskController {
     /*----------  Gỡ một người dùng khỏi công việc ----------*/
     @DeleteMapping("/removeUserTask")
     @Operation(summary = "Gỡ một người dùng khỏi công việc")
-    @PreAuthorize("@perm.checkTaskUpdatePermission(#request.taskId)")
+    @PreAuthorize("@permTask.checkTaskUpdatePermission(#request.taskId)")
     public ResponseEntity<APIResponse<Void>> removeUserFromTask(
             @Valid @RequestBody TaskDTO.AssignUserToTaskRequest request) {
         taskService.removeUserFromTask(request);
@@ -133,6 +139,7 @@ public class TaskController {
     /*----------  Khôi phục một công việc đã bị xóa ----------*/
     @PutMapping("/{id}/restore")
     @Operation(summary = "Khôi phục một công việc đã bị xóa")
+    @PreAuthorize("@permTask.checkTaskUpdatePermission(#id)")
     public ResponseEntity<APIResponse<Void>> restoreTask(@PathVariable Integer id) {
         taskService.restoreTask(id);
         APIResponse<Void> resp = new APIResponse<>();
@@ -144,6 +151,7 @@ public class TaskController {
     //*----------  Cập nhật vị trí của một công việc (sắp xếp lại) ----------*/
     @PatchMapping("/positions")
     @Operation(summary = "Cập nhật vị trí của một công việc cha (chỉ sắp xếp lại vị trí)")
+    @PreAuthorize("@permTask.checkProjectMembershipByTaskId(#requests.get(0).taskId)")
     public ResponseEntity<APIResponse<Void>> updateTaskPositions(
             @Valid @RequestBody List<TaskDTO.UpdateTaskPositionRequest> requests) {
         taskService.updateTaskPosition(requests);
@@ -156,6 +164,7 @@ public class TaskController {
     //*----------  Cập nhật vị trí của một công việc con (sắp xếp lại vị trí và có thể chuyển sang cha khác) ----------*/
     @PatchMapping("/{taskId}/structure")
     @Operation(summary = "Thay đổi cấu trúc của một công việc con (sắp xếp lại vị trí và có thể chuyển sang cha khác)")
+    @PreAuthorize("@permTask.checkProjectMembershipByTaskId(#taskId)")
     public ResponseEntity<APIResponse<Void>> updateTaskStructure(
             @PathVariable Integer taskId,
             @Valid @RequestBody TaskDTO.UpdateTaskStructureRequest request) {
@@ -167,22 +176,22 @@ public class TaskController {
     }
 
     /*----------  Cập nhật heading của một công việc ----------*/
-    @PatchMapping("/{taskId}/heading")
-    @Operation(summary = "Cập nhật heading của một công việc")
-    public ResponseEntity<APIResponse<Void>> updateTaskHeading(
-            @PathVariable Integer taskId,
-            @RequestParam Integer heading) {
-        taskService.updateTaskHeading(taskId, heading);
-        APIResponse<Void> resp = new APIResponse<>();
-        resp.setSuccess(true);
-        resp.setMessage("Cập nhật heading công việc thành công.");
-        return ResponseEntity.ok(resp);
-    }
+//    @PatchMapping("/{taskId}/heading")
+//    @Operation(summary = "Cập nhật heading của một công việc")
+//    public ResponseEntity<APIResponse<Void>> updateTaskHeading(
+//            @PathVariable Integer taskId,
+//            @RequestParam Integer heading) {
+//        taskService.updateTaskHeading(taskId, heading);
+//        APIResponse<Void> resp = new APIResponse<>();
+//        resp.setSuccess(true);
+//        resp.setMessage("Cập nhật heading công việc thành công.");
+//        return ResponseEntity.ok(resp);
+//    }
 
     /*----------  Cập nhật 1 phần thông tin của một công việc ----------*/
     @PatchMapping("/{taskId}/part-information")
     @Operation(summary = "Cập nhật một phần thông tin của một công việc")
-    @PreAuthorize("@perm.checkTaskUpdatePermission(#taskId)")
+    @PreAuthorize("@permTask.checkTaskUpdatePermission(#taskId)")
     public ResponseEntity<APIResponse<Void>> updateTaskPartInformation(
             @PathVariable Integer taskId,
             @Valid @RequestBody TaskDTO.UpdateTaskPartInformationRequest request) {
@@ -196,6 +205,7 @@ public class TaskController {
     /*----------  Lọc danh sách công việc theo nhiều tiêu chí ----------*/
     @PostMapping("/filterTask")
     @Operation(summary = "Lọc danh sách công việc theo nhiều tiêu chí")
+    @PreAuthorize("@permTask.checkIsProjectMember(#filterRequest.projectId)")
     public ResponseEntity<APIResponse<PaginatedResponse<TaskDTO.TaskListByProjectDTO>>> filterTasks(
             @RequestBody TaskDTO.TaskFilterRequest filterRequest) {
         PaginatedResponse<TaskDTO.TaskListByProjectDTO> response = taskService.filterTasks(filterRequest);
@@ -204,7 +214,7 @@ public class TaskController {
 
     @PutMapping("/{taskId}/updateTaskStatus")
     @Operation(summary = "Cập nhật trạng thái của công việc (chỉ Assignee được phép)")
-    @PreAuthorize("@permTask.checkIsTaskAssignee(#taskId)")
+    @PreAuthorize("@permTask.checkTaskStatusUpdatePermission(#taskId)")
     public ResponseEntity<APIResponse<Void>> updateTaskStatus(
             @PathVariable Integer taskId,
             @Valid @RequestBody TaskDTO.UpdateTaskStatusRequest request) {

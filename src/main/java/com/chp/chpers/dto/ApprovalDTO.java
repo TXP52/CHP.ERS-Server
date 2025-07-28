@@ -214,7 +214,7 @@ public class ApprovalDTO {
      * Dùng để hiển thị danh sách các yêu cầu phê duyệt liên quan đến một dự án cụ thể.
      */
     public record MySubmittedRequestsByProjectResponse(
-            List<ApprovalRequestListItem> requests,
+            List<ApprovalTaskRequestListItem> requests,
             long pendingCount
     ) {}
 
@@ -222,14 +222,14 @@ public class ApprovalDTO {
      * DTO để lọc danh sách "Yêu cầu liên quan đến tôi (với vai trò người duyệt)" trong một dự án.
      */
     public record MyApprovalsByProjectFilter(
-             @NotNull Integer projectId,
-             Integer status,
-             String requestType,
-             String searchTerm,
-             Integer page,
-             Integer size,
-             String sortBy,
-             String sortDir
+            @NotNull Integer projectId,
+            Integer status,
+            String requestType,
+            String searchTerm,
+            Integer page,
+            Integer size,
+            String sortBy,
+            String sortDir
     ) {
     }
 
@@ -237,7 +237,22 @@ public class ApprovalDTO {
      * DTO để trả về danh sách các yêu cầu liên quan đến người duyệt trong dự án.
      */
     public record MyApprovalsByProjectResponse(
-            List<ApprovalRequestListItem> requests,
+            List<ApprovalTaskRequestListItem> requests,
             long pendingCount
+    ) {}
+
+    /**
+     * DTO để hiển thị danh sách các yêu cầu phê duyệt công việc.
+     * Dùng trong trang "Yêu cầu chờ tôi duyệt".
+     */
+    public record ApprovalTaskRequestListItem(
+            Long id,
+            String requestType,
+            String description,
+            Integer status,
+            String requesterUsername,
+            LocalDateTime createdAt,
+            String reason,
+            Integer taskId
     ) {}
 }
