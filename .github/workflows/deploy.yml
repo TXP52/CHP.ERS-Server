@@ -60,6 +60,7 @@ jobs:
           printf 'JWT_EXPIRATION: "1d"\n' >> env.yaml
           printf 'JWT_REFRESH_EXPIRATION: "7d"\n' >> env.yaml
           printf 'GOOGLE_CLIENT_ID: "${{ secrets.PROD_GOOGLE_CLIENT_ID }}"\n' >> env.yaml
+          printf 'GOOGLE_CLIENT_SECRET: "${{ secrets.GCP_GOOGLE_CLIENT_SECRET }}"\n' >> env.yaml
           printf 'GDRIVE_SHARED_DRIVE_ID: "${{ secrets.PROD_GDRIVE_ID }}"\n' >> env.yaml
           printf 'CHP_ERS_MAIL_SENDER: "${{ secrets.PROD_GMAIL_SENDER }}"\n' >> env.yaml
           printf 'SPRING_DATA_REDIS_HOST: "${{ secrets.PROD_REDIS_HOST }}"\n' >> env.yaml
@@ -73,6 +74,8 @@ jobs:
           # Ghi nội dung JSON, thêm 2 khoảng trắng thụt đầu dòng cho mỗi dòng
           printf '%s' "$GDRIVE_JSON_CONTENT" | sed 's/^/  /' >> env.yaml
 
+        timeout-minutes:
+        continue-on-error: false
       # DEPLOY SỬ DỤNG FILE MÔI TRƯỜNG
       - name: Deploy to Cloud Run
         run: |
