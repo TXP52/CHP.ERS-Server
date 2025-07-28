@@ -106,7 +106,7 @@ public class CommonUtils {
         return node;
     }
 
-    public static ObjectNode toRoleSnapshot(RoleEntity role){
+    public static ObjectNode toRoleSnapshot(RoleEntity role) {
         ObjectNode n = MAPPER.createObjectNode();
         if (role == null) return n;
         n.put("name", role.getName());
@@ -122,19 +122,19 @@ public class CommonUtils {
     }
 
 
-    public static ObjectNode toContractSnapshot(EmployeeContractEntity ec){
+    public static ObjectNode toContractSnapshot(EmployeeContractEntity ec) {
         ObjectNode n = MAPPER.createObjectNode();
         n.put("contractNo", ec.getContractNo());
         if (ec.getContractType() != null) {
-            n.put("contractType", ec.getContractType());
+            n.put("contractType", ec.getContractType().ordinal());
         } else {
             n.putNull("contractType");
         }
-        n.put("effectiveDate", ec.getEffectiveDate()!=null?ec.getEffectiveDate().toString():null);
-        n.put("expiryDate",    ec.getExpiryDate()!=null?ec.getExpiryDate().toString():null);
-        n.put("signDate",      ec.getSignDate()!=null?ec.getSignDate().toString():null);
+        n.put("effectiveDate", ec.getEffectiveDate() != null ? ec.getEffectiveDate().toString() : null);
+        n.put("expiryDate", ec.getExpiryDate() != null ? ec.getExpiryDate().toString() : null);
+        n.put("signDate", ec.getSignDate() != null ? ec.getSignDate().toString() : null);
         n.put("fileUrl", ec.getFileUrl());
-        n.put("companyId", ec.getCompany()!=null?ec.getCompany().getId():null);
+        n.put("companyId", ec.getCompany() != null ? ec.getCompany().getId() : null);
         n.put("updatedAt", LocalDateTime.now().toString());
         n.put("updatedBy", getCurrentUserName());
         n.put("version", ec.getVersion());
@@ -337,31 +337,32 @@ public class CommonUtils {
 
         return assignmentsNode;
     }
-        /**
-         * Tạo snapshot JSON của ProjectEntity (các field liên quan đến dự án)
-         */
-        public static ObjectNode toProjectSnapshot (ProjectEntity p){
-            ObjectNode node = MAPPER.createObjectNode();
 
-            node.put("name", p.getName());
-            node.put("code", p.getCode());
-            node.put("description", p.getDescription());
-            node.put("type", p.getType());
-            node.put("fundingSource", p.getFundingSource());
-            node.put("investorName", p.getInvestorName());
-            node.put("departmentsId", p.getDepartments() != null ? p.getDepartments().getId() : null);
-            node.put("companiesId", p.getCompanies() != null ? p.getCompanies().getId() : null);
-            node.put("linkFolder", p.getLinkFolder());
-            node.put("estimatedStartDate", p.getEstimatedStartDate() != null ? p.getEstimatedStartDate().toString() : null);
-            node.put("startDate", p.getStartDate() != null ? p.getStartDate().toString() : null);
-            node.put("estimatedEndDate", p.getEstimatedEndDate() != null ? p.getEstimatedEndDate().toString() : null);
-            node.put("endDate", p.getEndDate() != null ? p.getEndDate().toString() : null);
-            node.put("warrantyEndDate", p.getWarrantyEndDate() != null ? p.getWarrantyEndDate().toString() : null);
-            node.put("updatedAt", LocalDateTime.now().toString());
-            node.put("updatedBy", getCurrentUserName());
-            node.put("version", p.getVersion());
+    /**
+     * Tạo snapshot JSON của ProjectEntity (các field liên quan đến dự án)
+     */
+    public static ObjectNode toProjectSnapshot(ProjectEntity p) {
+        ObjectNode node = MAPPER.createObjectNode();
 
-            return node;
-        }
+        node.put("name", p.getName());
+        node.put("code", p.getCode());
+        node.put("description", p.getDescription());
+        node.put("type", p.getType());
+        node.put("fundingSource", p.getFundingSource());
+        node.put("investorName", p.getInvestorName());
+        node.put("departmentsId", p.getDepartments() != null ? p.getDepartments().getId() : null);
+        node.put("companiesId", p.getCompanies() != null ? p.getCompanies().getId() : null);
+        node.put("linkFolder", p.getLinkFolder());
+        node.put("estimatedStartDate", p.getEstimatedStartDate() != null ? p.getEstimatedStartDate().toString() : null);
+        node.put("startDate", p.getStartDate() != null ? p.getStartDate().toString() : null);
+        node.put("estimatedEndDate", p.getEstimatedEndDate() != null ? p.getEstimatedEndDate().toString() : null);
+        node.put("endDate", p.getEndDate() != null ? p.getEndDate().toString() : null);
+        node.put("warrantyEndDate", p.getWarrantyEndDate() != null ? p.getWarrantyEndDate().toString() : null);
+        node.put("updatedAt", LocalDateTime.now().toString());
+        node.put("updatedBy", getCurrentUserName());
+        node.put("version", p.getVersion());
+
+        return node;
+    }
 
 }

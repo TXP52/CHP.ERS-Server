@@ -11,10 +11,11 @@ public class TaskEnum {
     @AllArgsConstructor
     public enum Status {
         ASSIGNED(0, "Đã giao"),
-        IN_PROGRESS (1, "Đang tiến hành"),
-        COMPLETED(2,"Đã hoàn thành"),
-        ON_HOLD(3,"Đang trì hoãn"),
-        BEHIND_SCHEDULE(4, "Chậm tiến độ"),;
+        IN_PROGRESS(1, "Đang tiến hành"),
+        COMPLETED(2, "Đã hoàn thành"),
+        ON_HOLD(3, "Đang trì hoãn"),
+        BEHIND_SCHEDULE(4, "Chậm tiến độ"),
+        ;
 
         private final Integer code;
         private final String description;
@@ -27,6 +28,7 @@ public class TaskEnum {
                     .orElse("Không xác định");
         }
     }
+
     @Getter
     @AllArgsConstructor
     public enum RequestStatus {

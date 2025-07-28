@@ -1,5 +1,6 @@
 package com.chp.chpers.controller;
 
+import com.chp.chpers.common.constant.ContractTypeEnum;
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.security.authz.annotations.resources.UserContractPermissions; // Import mới
@@ -92,5 +93,25 @@ public class UserContractController {
             @RequestParam(defaultValue = "desc") String sortDir) {
         PaginatedResponse<ContractsDTO.ContractListItem> list = contractService.listByUser(userId, search, page, size, sortBy, sortDir);
         return APIResponse.build(list);
+    }
+
+    @GetMapping("/contracts/search")
+    @Operation(summary = "Tìm kiếm và lọc danh sách hợp đồng toàn bộ công ty")
+    @UserContractPermissions.CanRead
+    public ResponseEntity<APIResponse<PaginatedResponse<ContractsDTO.ContractManagementListItem>>> searchAllContracts(
+            @RequestParam(required = false) Integer userId,
+            @RequestParam(required = false) Integer companyId,
+            @RequestParam(required = false) ContractTypeEnum contractType,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String searchTerm,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "effectiveDate") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir
+    ) {
+        PaginatedResponse<ContractsDTO.ContractManagementListItem> result = contractService.searchAllContracts(
+                userId, companyId, contractType, status, searchTerm, page, size, sortBy, sortDir
+        );
+        return APIResponse.build(result);
     }
 }
