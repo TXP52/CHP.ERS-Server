@@ -5,9 +5,7 @@ import com.chp.chpers.common.constant.TaskEnum;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.event.category.ProjectCreatedEvent;
 import com.chp.chpers.common.event.category.ProjectUpdatedEvent;
-import com.chp.chpers.common.event.project.ManagerAssignedToProjectEvent;
-import com.chp.chpers.common.event.project.ProjectInfoUpdatedEvent;
-import com.chp.chpers.common.event.project.ProjectMembershipChangedEvent;
+import com.chp.chpers.common.event.project.*;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.common.util.CommonUtil;
@@ -64,23 +62,22 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     @RequiresApproval(
             resourceCode = "PROJECT",
-            descriptionTemplate = "Yêu cầu tạo dự án mới",
+            descriptionTemplate = "Yêu cầu tạo dự án '{{name}}' do '{{projectManagerName}}' quản lý",
             targetMethodName = "createProject")
-    public Integer createProject(ProjectDTO.CreateProjectRequest dto) {
-        // Tìm người dùng được chỉ định làm quản lý dự án.
+    public Integer createProject(ProjectDTO.CreateProjectPayload dto) { // <-- THAY ĐỔI Ở ĐÂY
         UserEntity projectManager = userRepo.findById(dto.projectManagerId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy projectManagerId: " + dto.projectManagerId()));
 
-        // Tạo và điền thông tin cho thực thể dự án mới.
         ProjectEntity project = new ProjectEntity();
-        copyCreateFields(dto, project);
+
+        copyCreateFieldsFromPayload(dto, project);
+
         project.setCode(generateProjectCode(dto.startDate()));
         project.setCreatedAt(LocalDateTime.now());
         project.setCreatedBy(CommonUtils.getCurrentUserName());
         project.setIsDeleted(false);
 
-        // Xử lý dự án cha
         if (dto.parentId() != null) {
             ProjectEntity parentProject = projectRepo.findByIdAndIsDeletedFalse(dto.parentId());
             if (parentProject == null) {
@@ -91,7 +88,8 @@ public class ProjectServiceImpl implements ProjectService {
 
         ProjectEntity savedProject = projectRepo.save(project);
 
-        // Tạo quyền mặc định cho quản lý dự án.
+
+        // 4. Tạo quyền mặc định cho quản lý dự án.
         ProjectPermissionEntity permission = new ProjectPermissionEntity();
         permission.setProjects(savedProject);
         permission.setUsers(projectManager);
@@ -100,6 +98,11 @@ public class ProjectServiceImpl implements ProjectService {
         permission.setCreatedAt(java.time.Instant.now());
         permission.setCreatedBy(CommonUtils.getCurrentUserName());
         projectPermissionRepo.save(permission);
+
+        // --- BẮT ĐẦU PHÁT CÁC SỰ KIỆN THÔNG BÁO ---
+        String actorUsername = CommonUtils.getCurrentUserName();
+
+        // Sự kiện cho Category Sync (đã có)
         eventPublisher.publishEvent(new ProjectCreatedEvent(
                 this,
                 savedProject.getId(),
@@ -108,13 +111,34 @@ public class ProjectServiceImpl implements ProjectService {
                 null
         ));
 
+        // Sự kiện thông báo cho Quản lý dự án được gán (đã có)
         eventPublisher.publishEvent(new ManagerAssignedToProjectEvent(
                 this,
                 savedProject.getId(),
                 savedProject.getName(),
                 projectManager.getId(),
-                CommonUtils.getCurrentUserName()
+                actorUsername
         ));
+
+        // Sự kiện thông báo cho Trưởng phòng ban được chỉ định (MỚI)
+        if (savedProject.getDepartments() != null) {
+            eventPublisher.publishEvent(new DepartmentAssignedToProjectEvent(
+                    this, savedProject.getId(), savedProject.getDepartments().getId(), actorUsername
+            ));
+        }
+
+        // Sự kiện thông báo cho Giám đốc công ty liên quan (MỚI)
+        if (savedProject.getCompanies() != null) {
+            eventPublisher.publishEvent(new CompanyAssignedToProjectEvent(
+                    this, savedProject.getId(), savedProject.getCompanies().getId(), actorUsername
+            ));
+        }
+
+        if (savedProject.getCompanies() != null) {
+            eventPublisher.publishEvent(new CompanyAssignedToProjectEvent(
+                    this, savedProject.getId(), savedProject.getCompanies().getId(), actorUsername
+            ));
+        }
 
 
         return savedProject.getId();
@@ -127,85 +151,73 @@ public class ProjectServiceImpl implements ProjectService {
             descriptionTemplate = "Yêu cầu cập nhật thông tin dự án",
             targetMethodName = "updateProject")
     public void updateProject(Integer id, ProjectDTO.UpdateProjectRequest dto) {
-        // Tìm dự án theo ID, đảm bảo dự án chưa bị xóa.
         ProjectEntity projectUpdate = projectRepo.findByIdAndIsDeletedFalse(id);
         if (projectUpdate == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id);
         }
 
-        // Chỉ xử lý cập nhật quản lý dự án nếu projectManagerId được cung cấp.
+        String actorUsername = CommonUtils.getCurrentUserName();
+        String oldName = projectUpdate.getName(); // Lưu lại tên cũ để dùng cho event
+
+        // --- KIỂM TRA VÀ GỬI THÔNG BÁO KHI CÓ THAY ĐỔI ---
+
+        // 1. Thông báo khi thay đổi Quản lý dự án
         if (dto.projectManagerId() != null) {
             var currentPMPermissionOpt = projectPermissionRepo.findAll().stream()
                     .filter(p -> p.getProjects().getId().equals(id) && "Project Manager".equalsIgnoreCase(p.getRole()) && !Boolean.TRUE.equals(p.getIsDeleted()))
                     .findFirst();
 
-            // Nếu PM đang được thay đổi, hoặc nếu trước đó chưa có PM.
             if (currentPMPermissionOpt.isEmpty() || !currentPMPermissionOpt.get().getUsers().getId().equals(dto.projectManagerId())) {
-                // Vô hiệu hóa quyền PM cũ nếu có.
                 currentPMPermissionOpt.ifPresent(permission -> {
                     permission.setIsDeleted(true);
-                    permission.setUpdatedAt(java.time.Instant.now());
-                    permission.setUpdatedBy(CommonUtils.getCurrentUserName());
                     projectPermissionRepo.save(permission);
                 });
+                UserEntity newProjectManager = userRepo.findById(dto.projectManagerId()).orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy projectManagerId: " + dto.projectManagerId()));
 
-                // Tìm người dùng PM mới.
-                UserEntity newProjectManager = userRepo.findById(dto.projectManagerId())
-                        .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
-                                "Không tìm thấy projectManagerId: " + dto.projectManagerId()));
+                ProjectPermissionEntity newPermission = projectPermissionRepo.findByProjects_IdAndUsers_IdAndIsDeletedFalse(id, dto.projectManagerId()).orElse(new ProjectPermissionEntity());
+                newPermission.setProjects(projectUpdate);
+                newPermission.setUsers(newProjectManager);
+                newPermission.setRole("Project Manager");
+                newPermission.setIsDeleted(false);
+                projectPermissionRepo.save(newPermission);
 
-                // Kiểm tra xem PM mới đã có quyền cho dự án này chưa.
-                var newPMPermissionOpt = projectPermissionRepo.findAll().stream()
-                        .filter(p -> p.getProjects().getId().equals(id) && p.getUsers().getId().equals(dto.projectManagerId()))
-                        .findFirst();
-
-                String oldName = projectUpdate.getName();
-
-                if (newPMPermissionOpt.isPresent()) {
-                    // Cập nhật quyền hiện có.
-                    ProjectPermissionEntity newPermission = newPMPermissionOpt.get();
-                    newPermission.setRole("Project Manager");
-                    newPermission.setIsDeleted(false);
-                    newPermission.setUpdatedAt(java.time.Instant.now());
-                    newPermission.setUpdatedBy(CommonUtils.getCurrentUserName());
-                    projectPermissionRepo.save(newPermission);
-                } else {
-                    // Tạo quyền mới.
-                    ProjectPermissionEntity permission = new ProjectPermissionEntity();
-                    permission.setProjects(projectUpdate);
-                    permission.setUsers(newProjectManager);
-                    permission.setRole("Project Manager");
-                    permission.setIsDeleted(false);
-                    permission.setCreatedAt(java.time.Instant.now());
-                    permission.setCreatedBy(CommonUtils.getCurrentUserName());
-                    projectPermissionRepo.save(permission);
-                }
-                eventPublisher.publishEvent(new ProjectUpdatedEvent(
-                        this,
-                        projectUpdate.getId(),
-                        oldName,
-                        projectUpdate.getName(),
-                        projectUpdate.getType(),
-                        null
-                ));
+                // Gửi thông báo cho PM mới
+                eventPublisher.publishEvent(new ManagerAssignedToProjectEvent(this, id, projectUpdate.getName(), dto.projectManagerId(), actorUsername));
             }
         }
 
-        // 1. Tạo một bản ghi (snapshot) của trạng thái hiện tại để theo dõi lịch sử.
+        // 2. <<< LOGIC MỚI: Thông báo khi thay đổi Phòng ban >>>
+        Integer oldDepartmentId = projectUpdate.getDepartments() != null ? projectUpdate.getDepartments().getId() : null;
+        if (dto.departmentsId() != null && !dto.departmentsId().equals(oldDepartmentId)) {
+            eventPublisher.publishEvent(new DepartmentAssignedToProjectEvent(this, id, dto.departmentsId(), actorUsername));
+        }
+
+        // 3. <<< LOGIC MỚI: Thông báo khi thay đổi Công ty >>>
+        Integer oldCompanyId = projectUpdate.getCompanies() != null ? projectUpdate.getCompanies().getId() : null;
+        if (dto.companiesId() != null && !dto.companiesId().equals(oldCompanyId)) {
+            eventPublisher.publishEvent(new CompanyAssignedToProjectEvent(this, id, dto.companiesId(), actorUsername));
+        }
+
+
+
+        // --- LOGIC CẬP NHẬT VÀ LƯU LỊCH SỬ ---
         ObjectNode oldSnap = CommonUtils.toProjectSnapshot(projectUpdate);
         ArrayNode newHistory = CommonUtils.appendHistory(projectUpdate.getHistory(), oldSnap);
         projectUpdate.setHistory(newHistory);
 
-        // 2. Sao chép các trường được cập nhật từ DTO sang thực thể.
         copyUpdateFields(dto, projectUpdate);
         projectUpdate.setUpdatedAt(LocalDateTime.now());
         projectUpdate.setUpdatedBy(CommonUtils.getCurrentUserName());
-        projectRepo.save(projectUpdate);
+
+        ProjectEntity savedProject = projectRepo.save(projectUpdate);
+
+        // --- PHÁT CÁC SỰ KIỆN SAU KHI LƯU ---
+        eventPublisher.publishEvent(new ProjectUpdatedEvent(
+                this, savedProject.getId(), oldName, savedProject.getName(), savedProject.getType(), null
+        ));
 
         eventPublisher.publishEvent(new ProjectInfoUpdatedEvent(
-                this,
-                projectUpdate.getId(),
-                CommonUtils.getCurrentUserName()
+                this, savedProject.getId(), actorUsername
         ));
     }
 
@@ -1284,5 +1296,38 @@ public class ProjectServiceImpl implements ProjectService {
                     userTaskCounts.getOrDefault(user.getId(), 0L)
             );
         }).collect(Collectors.toList());
+    }
+
+    private void copyCreateFieldsFromPayload(ProjectDTO.CreateProjectPayload src, ProjectEntity projectEntity) {
+        projectEntity.setName(src.name());
+        projectEntity.setDescription(src.description());
+        projectEntity.setStartDate(src.startDate());
+        projectEntity.setEndDate(src.endDate());
+        projectEntity.setType(src.type());
+        projectEntity.setFundingSource(src.fundingSource());
+        projectEntity.setInvestorName(src.investorName());
+        projectEntity.setLinkFolder(src.linkFolder());
+        projectEntity.setEstimatedStartDate(src.estimatedStartDate());
+        projectEntity.setEstimatedEndDate(src.estimatedEndDate());
+        projectEntity.setWarrantyEndDate(src.warrantyEndDate());
+
+        if (src.departmentsId() != null) {
+            DepartmentEntity department = departmentRepo.findByIdAndIsDeletedFalse(src.departmentsId());
+            if (department == null) {
+                // Lỗi này giờ đây rất khó xảy ra vì đã được validate ở controller,
+                // nhưng vẫn giữ lại để đảm bảo an toàn.
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban với ID: " + src.departmentsId());
+            }
+            projectEntity.setDepartments(department);
+        }
+
+        if (src.companiesId() != null) {
+            CompanyEntity company = companyRepo.findByIdAndIsDeletedFalse(src.companiesId());
+            if(company == null) {
+                // Lỗi này giờ đây rất khó xảy ra
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công ty với ID: " + src.companiesId());
+            }
+            projectEntity.setCompanies(company);
+        }
     }
 }

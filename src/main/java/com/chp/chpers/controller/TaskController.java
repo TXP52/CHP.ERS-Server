@@ -214,7 +214,7 @@ public class TaskController {
 
     @PutMapping("/{taskId}/updateTaskStatus")
     @Operation(summary = "Cập nhật trạng thái của công việc (chỉ Assignee được phép)")
-    @PreAuthorize("@permTask.checkIsTaskAssignee(#taskId)")
+    @PreAuthorize("@permTask.checkTaskStatusUpdatePermission(#taskId)")
     public ResponseEntity<APIResponse<Void>> updateTaskStatus(
             @PathVariable Integer taskId,
             @Valid @RequestBody TaskDTO.UpdateTaskStatusRequest request) {

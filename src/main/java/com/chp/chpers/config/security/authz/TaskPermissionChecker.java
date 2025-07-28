@@ -186,4 +186,33 @@ public class TaskPermissionChecker {
         return checkIsProjectMember(task.getProjects().getId());
     }
 
+    /**
+     * @param taskId ID của công việc cần kiểm tra.
+     * @return true nếu là Assignee hoặc Approver.
+     * @throws APIException nếu không phải.
+     */
+    public boolean checkTaskStatusUpdatePermission(Integer taskId) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof UserDetailsImpl)) {
+            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
+        }
+        Integer currentUserId = ((UserDetailsImpl) auth.getPrincipal()).getId();
+
+        boolean canUpdate = userTaskRepo.existsByTasks_IdAndUsers_IdAndRole(
+                taskId,
+                currentUserId,
+                UserTaskEnum.ASSIGNEE.getCode()
+        ) || userTaskRepo.existsByTasks_IdAndUsers_IdAndRole(
+                taskId,
+                currentUserId,
+                UserTaskEnum.APPROVER.getCode()
+        );
+
+        if (canUpdate) {
+            return true;
+        } else {
+            throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không phải là người được chỉ định hoặc người duyệt cho công việc này.");
+        }
+    }
+
 }

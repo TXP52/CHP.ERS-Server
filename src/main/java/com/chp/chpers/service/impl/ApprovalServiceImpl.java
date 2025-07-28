@@ -33,9 +33,14 @@ import org.springframework.transaction.annotation.Transactional;
 import jakarta.persistence.criteria.Predicate;
 
 import java.time.LocalTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 import java.time.LocalDateTime;
+import java.util.Collections; // Thêm import
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -47,7 +52,6 @@ public class ApprovalServiceImpl implements ApprovalService {
     private final RoleRepository roleRepo;
     private final ObjectMapper objectMapper;
     private final ApplicationEventPublisher eventPublisher;
-    private final ProjectPermissionRepository projectPermissionRepo;
 
     @Override
     public PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getPendingRequestsForCurrentUser(ApprovalDTO.MyPendingApprovalsFilter filter) {
@@ -452,8 +456,8 @@ public class ApprovalServiceImpl implements ApprovalService {
                 ApprovalStatusEnum.PENDING.getCode()
         );
 
-        List<ApprovalDTO.ApprovalRequestListItem> dtoList = pageResult.getContent().stream()
-                .map(this::toListItemDto)
+        List<ApprovalDTO.ApprovalTaskRequestListItem> dtoList = pageResult.getContent().stream()
+                .map(this::toTaskListItemDto)
                 .collect(Collectors.toList());
 
         return new ApprovalDTO.MySubmittedRequestsByProjectResponse(dtoList, pendingCount);
@@ -477,33 +481,16 @@ public class ApprovalServiceImpl implements ApprovalService {
         }
         Sort sort = Sort.by(Sort.Direction.fromString(sortDir), sortByField);
         Pageable pageable = PageRequest.of(page, size, sort);
-        Page<ApprovalRequestEntity> pageResult;
 
-        Optional<ProjectPermissionEntity> userPermission = projectPermissionRepo.findByProjects_IdAndUsers_IdAndIsDeletedFalse(filter.projectId(), currentUserId);
-
-        if (userPermission.isPresent() &&
-                ("Project Manager".equalsIgnoreCase(userPermission.get().getRole()) || "Phó dự án".equalsIgnoreCase(userPermission.get().getRole()))) {
-            // Nếu là Project Manager hoặc Phó dự án, lấy tất cả yêu cầu trong dự án
-            pageResult = approvalRepo.findApprovalsForManagerByProjectNative(
-                    filter.projectId(),
-                    filter.status(),
-                    filter.requestType(),
-                    filter.searchTerm(),
-                    pageable
-            );
-        } else {
-            // Nếu không phải, giữ nguyên logic cũ: chỉ lấy các yêu cầu được gán cho user hoặc role của user
-            pageResult = approvalRepo.findApprovalsForMeByProjectNative(
-                    currentUserId,
-                    currentUserRoleIds,
-                    filter.projectId(),
-                    filter.status(),
-                    filter.requestType(),
-                    filter.searchTerm(),
-                    pageable
-            );
-        }
-
+        Page<ApprovalRequestEntity> pageResult = approvalRepo.findApprovalsForMeByProjectNative(
+                currentUserId,
+                currentUserRoleIds,
+                filter.projectId(),
+                filter.status(),
+                filter.requestType(),
+                filter.searchTerm(),
+                pageable
+        );
 
         long pendingCount = approvalRepo.countPendingRequestsForMeByProjectNative(
                 currentUserId,
@@ -511,13 +498,38 @@ public class ApprovalServiceImpl implements ApprovalService {
                 filter.projectId()
         );
 
-        List<ApprovalDTO.ApprovalRequestListItem> dtoList = pageResult.getContent().stream()
-                .map(this::toListItemDto)
+        List<ApprovalDTO.ApprovalTaskRequestListItem> dtoList = pageResult.getContent().stream()
+                .map(this::toTaskListItemDto)
                 .collect(Collectors.toList());
 
         return new ApprovalDTO.MyApprovalsByProjectResponse(
                 dtoList,
                 pendingCount
+        );
+    }
+
+    private ApprovalDTO.ApprovalTaskRequestListItem toTaskListItemDto(ApprovalRequestEntity entity) {
+        if (entity == null) {
+            return null;
+        }
+
+        Integer taskId = null;
+        if ("TASK".equals(entity.getRequestType())) {
+            JsonNode payload = entity.getPayload();
+            if (payload != null && payload.has("taskId")) {
+                taskId = payload.get("taskId").asInt();
+            }
+        }
+
+        return new ApprovalDTO.ApprovalTaskRequestListItem(
+                entity.getId(),
+                entity.getRequestType(),
+                entity.getDescription(),
+                entity.getStatus(),
+                entity.getRequesterUsername(),
+                entity.getCreatedAt(),
+                entity.getNotes(),
+                taskId
         );
     }
 }
