@@ -1,5 +1,7 @@
 package com.chp.chpers.service.impl;
 
+import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest;
+import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.UserStatusEnum;
 import com.chp.chpers.common.exception.APIException;
@@ -33,6 +35,7 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Map;
 
@@ -51,16 +54,18 @@ public class AuthServiceImpl implements AuthService {
 
     @Value("${google.client.id}")
     private String googleClientId;
-    
+
+    @Value("${google.client.secret}")
+    private String googleClientSecret;
+
     @Value("${jwt.expiration}")
     private String jwtExpiration;
 
     @Override
-//    @Transactional
     public AuthDTO.LoginResponse googleLogin(AuthDTO.GoogleLoginRequest request) {
         try {
-            // 1. Verify Google ID token
-            GoogleIdToken.Payload payload = verifyGoogleIdToken(request.token());
+            // 1. Đổi authorization_code và xác thực ID Token
+            GoogleIdToken.Payload payload = exchangeCodeAndVerifyToken(request.code(), request.redirectUri());
 
             String email = payload.getEmail();
             String googleId = payload.getSubject();
@@ -89,9 +94,37 @@ public class AuthServiceImpl implements AuthService {
             return generateTokenResponse(user, googleAuth);
 
         } catch (GeneralSecurityException | IOException e) {
-            log.error("Error verifying Google ID token", e);
-            throw new APIException(ErrorEnum.INVALID_INPUT_COMMON, "Token Google không hợp lệ");
+            log.error("Error exchanging/verifying Google token: {}", e.getMessage(), e);
+            throw new APIException(ErrorEnum.INVALID_INPUT_COMMON, "Mã xác thực không hợp lệ hoặc đã hết hạn.");
         }
+    }
+
+    private GoogleIdToken.Payload exchangeCodeAndVerifyToken(String code, String redirectUri) throws GeneralSecurityException, IOException {
+        GoogleTokenResponse tokenResponse = new GoogleAuthorizationCodeTokenRequest(
+                new NetHttpTransport(),
+                new GsonFactory(),
+                googleClientId,
+                googleClientSecret,
+                code,
+                redirectUri)
+                .execute();
+
+        // Tạo một Verifier với các quy tắc xác thực nghiêm ngặt
+        GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), new GsonFactory())
+                // **Audience check**: Đảm bảo token này được cấp cho ứng dụng này
+                .setAudience(Collections.singletonList(googleClientId))
+                // **Issuer check**: Đảm bảo token này được cấp bởi Google
+                .setIssuers(Arrays.asList("https://accounts.google.com", "accounts.google.com"))
+                .build();
+
+        // Sử dụng verifier để xác thực ID token lấy từ response
+        GoogleIdToken idToken = verifier.verify(tokenResponse.getIdToken());
+
+        if (idToken == null) {
+            throw new GeneralSecurityException("ID Token không hợp lệ. Xác thực thất bại.");
+        }
+
+        return idToken.getPayload();
     }
 
     @Override
@@ -184,7 +217,7 @@ public class AuthServiceImpl implements AuthService {
         log.info("Admin reset password request for email: {}", request.email());
 
         UserEntity user = userRepository.findByEmail(request.email())
-                .orElseThrow(() -> new APIException(ErrorEnum.NOT_FOUND, 
+                .orElseThrow(() -> new APIException(ErrorEnum.NOT_FOUND,
                         "Không tìm thấy người dùng với email: " + request.email()));
 
         String encodedPassword = passwordEncoder.encode(request.newPassword());
@@ -197,23 +230,6 @@ public class AuthServiceImpl implements AuthService {
     }
 
     // ============= PRIVATE HELPER METHODS =============
-
-    private GoogleIdToken.Payload verifyGoogleIdToken(String idToken)
-            throws GeneralSecurityException, IOException {
-
-        GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(
-                new NetHttpTransport(),
-                new GsonFactory())
-                .setAudience(Collections.singletonList(googleClientId))
-                .build();
-
-        GoogleIdToken token = verifier.verify(idToken);
-        if (token == null) {
-            throw new APIException(ErrorEnum.INVALID_INPUT_COMMON, "Token Google không hợp lệ");
-        }
-
-        return token.getPayload();
-    }
 
     private UserEntity createGoogleUser(String email, String googleId, String avatar, String name) {
         // 1. Khởi tạo UserEntity mới
@@ -293,7 +309,7 @@ public class AuthServiceImpl implements AuthService {
      */
     private Authentication createGoogleAuthentication(UserEntity user) {
         return new UsernamePasswordAuthenticationToken(
-                user.getUsername(), 
+                user.getUsername(),
                 null, // No password for Google auth
                 user.getRoles().stream()
                         .map(role -> new org.springframework.security.core.authority.SimpleGrantedAuthority(role.getName()))
