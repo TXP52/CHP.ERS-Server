@@ -6,17 +6,19 @@ import jakarta.validation.constraints.Size;
 
 public class AuthDTO {
     public static record LoginRequest(
-            @NotBlank String username, // Giữ nguyên là username hoặc email tùy theo logic xác thực
+            @NotBlank String username,
             @NotBlank String password
     ) {}
 
     public record GoogleLoginRequest(
-            @NotBlank(message = "Google ID token không được để trống")
-            String token
+            @NotBlank(message = "Google authorization code không được để trống")
+            String code,
+
+            @NotBlank(message = "Redirect URI không được để trống")
+            String redirectUri
     ) {}
 
 
-    // LoginResponse đã bao gồm các trường id, email, avatarUrl từ lần trước
     public static record LoginResponse(
             @NotBlank String accessToken,
             @NotBlank String refreshToken,
