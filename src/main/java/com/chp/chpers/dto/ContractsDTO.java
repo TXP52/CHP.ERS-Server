@@ -1,5 +1,6 @@
 package com.chp.chpers.dto;
 
+import com.chp.chpers.common.constant.ContractTypeEnum;
 import jakarta.validation.constraints.*;
 import org.hibernate.validator.constraints.URL;
 
@@ -21,7 +22,7 @@ public class ContractsDTO {
             String contractNo,
 
             @NotNull(message = "Loại hợp đồng không được để trống")
-            Byte contractType,
+            ContractTypeEnum contractType,
 
             @FutureOrPresent(message = "Ngày hiệu lực phải ≥ hiện tại")
             LocalDate effectiveDate,
@@ -33,7 +34,8 @@ public class ContractsDTO {
 
             @URL(message = "URL file không hợp lệ")
             String fileUrl
-    ) {}
+    ) {
+    }
 
     /* --- Dùng khi update hợp đồng --- */
     public record UpdateContractRequest(
@@ -47,7 +49,7 @@ public class ContractsDTO {
             String contractNo,
 
             @NotNull(message = "Loại hợp đồng không được để trống")
-            Byte contractType,
+            ContractTypeEnum contractType,
 
             @FutureOrPresent(message = "Ngày hiệu lực phải ≥ hiện tại")
             LocalDate effectiveDate,
@@ -59,33 +61,48 @@ public class ContractsDTO {
 
             @URL(message = "URL file không hợp lệ")
             String fileUrl
-    ) {}
+    ) {
+    }
 
     /* --- DTO trả về cho /detail --- */
     public record ContractDetail(
             Integer contractId,
             String contractNo,
-            Byte contractType,
+            ContractTypeEnum contractType,
             LocalDate effectiveDate,
             LocalDate expiryDate,
             LocalDate signDate,
             String fileUrl,
             String companyName,
             String userFullName
-    ) {}
+    ) {
+    }
 
     /* --- DTO list (danh sách theo user) --- */
     public record ContractListItem(
             Integer contractId,
             String contractNo,
-            Byte contractType,
+            ContractTypeEnum contractType,
             LocalDate effectiveDate,
             LocalDate expiryDate,
             String companyName
-    ) {}
+    ) {
+    }
 
     /* --- Tổng hợp list có phân trang (nếu cần) --- */
     public record ContractListResponse(
             List<ContractListItem> contracts
-    ){}
+    ) {
+    }
+
+    public record ContractManagementListItem(
+            Integer contractId,
+            String contractNo,
+            ContractTypeEnum contractType,
+            LocalDate effectiveDate,
+            LocalDate expiryDate,
+            UsersDTO.UserSearchItemDTO user,
+            CompanyDTO.ListCompanyItem company
+    ) {
+    }
 }

@@ -1,5 +1,6 @@
 package com.chp.chpers.entity;
 
+import com.chp.chpers.common.constant.ContractTypeEnum;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.*;
 import lombok.*;
@@ -26,29 +27,30 @@ public class EmployeeContractEntity {
     @ManyToOne
     @JoinColumn(name = "company_id")
     private CompanyEntity company;
-    
+
     @ManyToOne
     @JoinColumn(name = "user_id")
     private UserEntity user;
-    
+
     @Column(name = "contract_no")
     private String contractNo;
-    
+
     @Column(name = "contract_type")
-    private Byte contractType;
-    
+    @Enumerated(EnumType.ORDINAL)
+    private ContractTypeEnum contractType;
+
     @Column(name = "effective_date")
     private LocalDate effectiveDate;
-    
+
     @Column(name = "expiry_date")
     private LocalDate expiryDate;
-    
+
     @Column(name = "sign_date")
     private LocalDate signDate;
 
     @Column(name = "file_url")
     private String fileUrl;
-    
+
     private LocalDateTime createdAt;
     private String createdBy;
     private LocalDateTime updatedAt;

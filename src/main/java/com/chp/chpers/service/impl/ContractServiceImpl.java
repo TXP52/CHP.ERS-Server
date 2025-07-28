@@ -1,10 +1,14 @@
 package com.chp.chpers.service.impl;
 
+import com.chp.chpers.common.constant.ContractTypeEnum;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.event.cache.UserContextChangedEvent;
 import com.chp.chpers.common.event.user.ContractCreatedEvent;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.util.CommonUtil;
+import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.dto.ContractsDTO;
+import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.entity.CompanyEntity;
 import com.chp.chpers.entity.EmployeeContractEntity;
 import com.chp.chpers.entity.UserEntity;
@@ -17,12 +21,16 @@ import com.chp.chpers.service.ContractService;
 import com.chp.chpers.util.CommonUtils;
 import com.chp.chpers.util.FileLocationHelper; // Thêm import
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -32,6 +40,7 @@ import java.io.IOException; // Thêm import
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer; // Thêm import
 
@@ -62,7 +71,8 @@ public class ContractServiceImpl implements ContractService {
         };
     }
 
-    @Override @Transactional
+    @Override
+    @Transactional
     public Integer create(ContractsDTO.CreateContractRequest dto, MultipartFile file) { // Thay đổi
         UserEntity user = userRepo.findById(dto.userId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User không tồn tại"));
@@ -119,7 +129,8 @@ public class ContractServiceImpl implements ContractService {
         return savedContract.getId();
     }
 
-    @Override @Transactional
+    @Override
+    @Transactional
     public void update(ContractsDTO.UpdateContractRequest dto, MultipartFile file) { // Thay đổi
         EmployeeContractEntity ec = contractRepo
                 .findById(dto.contractId())
@@ -222,11 +233,12 @@ public class ContractServiceImpl implements ContractService {
     }
 
     // Các phương thức còn lại giữ nguyên
-    @Override @Transactional
+    @Override
+    @Transactional
     public void disable(Integer contractId) {
         EmployeeContractEntity ec = contractRepo
                 .findById(contractId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,"Hợp đồng không tồn tại"));
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Hợp đồng không tồn tại"));
 
         ec.setIsDeleted(true);
         ec.setUpdatedAt(LocalDateTime.now());
@@ -237,11 +249,11 @@ public class ContractServiceImpl implements ContractService {
     public ContractsDTO.ContractDetail getDetail(Integer contractId) {
         EmployeeContractEntity ec = contractRepo
                 .findById(contractId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,"Hợp đồng không tồn tại"));
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Hợp đồng không tồn tại"));
         String fullName = ec.getUser().getUserInfo().getFirstName()
                 + " " + ec.getUser().getUserInfo().getLastName();
 
-        if(ec.getIsDeleted() != null && ec.getIsDeleted()) {
+        if (ec.getIsDeleted() != null && ec.getIsDeleted()) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Hợp đồng đã bị xóa");
         }
         return new ContractsDTO.ContractDetail(
@@ -272,6 +284,100 @@ public class ContractServiceImpl implements ContractService {
         return new ContractsDTO.ContractListResponse(items);
     }
 
+    @Override
+    public PaginatedResponse<ContractsDTO.ContractManagementListItem> searchAllContracts(
+            Integer userId, Integer companyId, ContractTypeEnum contractType, String status,
+            String searchTerm, int page, int size, String sortBy, String sortDir) {
+
+        Sort sort = Sort.by(sortBy == null || sortBy.isBlank() ? "effectiveDate" : sortBy);
+        sort = "desc".equalsIgnoreCase(sortDir) ? sort.descending() : sort.ascending();
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        Specification<EmployeeContractEntity> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            // Join đến bảng user và company để có thể tìm kiếm và sắp xếp
+            Join<EmployeeContractEntity, UserEntity> userJoin = root.join("user", JoinType.LEFT);
+            Join<EmployeeContractEntity, CompanyEntity> companyJoin = root.join("company", JoinType.LEFT);
+
+            predicates.add(cb.isFalse(root.get("isDeleted")));
+
+            if (userId != null) {
+                predicates.add(cb.equal(userJoin.get("id"), userId));
+            }
+            if (companyId != null) {
+                predicates.add(cb.equal(companyJoin.get("id"), companyId));
+            }
+            if (contractType != null) {
+                predicates.add(cb.equal(root.get("contractType"), contractType));
+            }
+            if (StringUtils.hasText(searchTerm)) {
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("contractNo")), "%" + searchTerm.toLowerCase() + "%"),
+                        cb.like(cb.lower(userJoin.get("username")), "%" + searchTerm.toLowerCase() + "%"),
+                        cb.like(cb.lower(companyJoin.get("name")), "%" + searchTerm.toLowerCase() + "%")
+                ));
+            }
+            if (StringUtils.hasText(status)) {
+                LocalDate today = LocalDate.now();
+                if ("active".equalsIgnoreCase(status)) {
+                    predicates.add(cb.lessThanOrEqualTo(root.get("effectiveDate"), today));
+                    predicates.add(cb.or(
+                            cb.isNull(root.get("expiryDate")),
+                            cb.greaterThanOrEqualTo(root.get("expiryDate"), today)
+                    ));
+                } else if ("expired".equalsIgnoreCase(status)) {
+                    predicates.add(cb.isNotNull(root.get("expiryDate")));
+                    predicates.add(cb.lessThan(root.get("expiryDate"), today));
+                }
+            }
+            // Đảm bảo không có kết quả trùng lặp khi join
+            query.distinct(true);
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Page<EmployeeContractEntity> pageData = contractRepo.findAll(spec, pageable);
+
+        // Map kết quả sang DTO mới
+        var items = pageData.getContent().stream()
+                .map(ec -> {
+                    UserEntity user = ec.getUser();
+                    CompanyEntity company = ec.getCompany();
+
+                    UsersDTO.UserSearchItemDTO userDTO = new UsersDTO.UserSearchItemDTO(
+                            user.getId(),
+                            user.getUsername(),
+                            CommonUtil.generateFullName(user.getUserInfo()),
+                            user.getAvatarUrl()
+                    );
+
+                    CompanyDTO.ListCompanyItem companyDTO = new CompanyDTO.ListCompanyItem(
+                            company.getId(),
+                            company.getName(),
+                            company.getTaxCode(),
+                            company.getIndustry(),
+                            company.getLogo()
+                    );
+
+                    return new ContractsDTO.ContractManagementListItem(
+                            ec.getId(),
+                            ec.getContractNo(),
+                            ec.getContractType(),
+                            ec.getEffectiveDate(),
+                            ec.getExpiryDate(),
+                            userDTO,
+                            companyDTO
+                    );
+                }).toList();
+
+        return PaginatedResponse.<ContractsDTO.ContractManagementListItem>builder()
+                .data(items)
+                .currentPage(pageData.getNumber())
+                .pageSize(pageData.getSize())
+                .totalItems(pageData.getTotalElements())
+                .totalPages(pageData.getTotalPages())
+                .build();
+    }
+
     @Scheduled(cron = "0 0 8 * * *") // Chạy vào 8h sáng mỗi ngày
     @Transactional
     public void checkAndNotifyExpiringContracts() {
@@ -294,7 +400,7 @@ public class ContractServiceImpl implements ContractService {
     }
 
     /* ------- helper -------- */
-    private static void copy(ContractsDTO.CreateContractRequest src, EmployeeContractEntity dst){
+    private static void copy(ContractsDTO.CreateContractRequest src, EmployeeContractEntity dst) {
         dst.setContractNo(src.contractNo());
         dst.setContractType(src.contractType());
         dst.setEffectiveDate(src.effectiveDate());
@@ -302,7 +408,8 @@ public class ContractServiceImpl implements ContractService {
         dst.setSignDate(src.signDate());
         // Không copy fileUrl ở đây nữa vì sẽ được xử lý riêng
     }
-    private static void copy(ContractsDTO.UpdateContractRequest src, EmployeeContractEntity dst){
+
+    private static void copy(ContractsDTO.UpdateContractRequest src, EmployeeContractEntity dst) {
         dst.setContractNo(src.contractNo());
         dst.setContractType(src.contractType());
         dst.setEffectiveDate(src.effectiveDate());
