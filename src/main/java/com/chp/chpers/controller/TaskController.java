@@ -213,7 +213,7 @@ public class TaskController {
     }
 
     @PutMapping("/{taskId}/updateTaskStatus")
-    @Operation(summary = "Cập nhật trạng thái của công việc (chỉ Assignee được phép)")
+    @Operation(summary = "Cập nhật trạng thái của công việc ADMIN account, PM, Deputy, Approver (chỉ Assignee cần gửi phê duyệt)")
     @PreAuthorize("@permTask.checkTaskStatusUpdatePermission(#taskId)")
     public ResponseEntity<APIResponse<Void>> updateTaskStatus(
             @PathVariable Integer taskId,
@@ -238,7 +238,7 @@ public class TaskController {
 
     @PutMapping("/{id}/revert")
     @Operation(summary = "Khôi phục trạng thái công việc về 'Đã giao'")
-    @PreAuthorize("@permTask.checkTaskUpdatePermission(#id)")
+    @PreAuthorize("@permTask.checkTaskRevertPermission(#id)")
     public ResponseEntity<APIResponse<Void>> revertTaskStatus(@PathVariable("id") Integer id) {
         taskService.revertTaskStatusToAssigned(id);
         return APIResponse.build(null, "Khôi phục trạng thái công việc thành công.");

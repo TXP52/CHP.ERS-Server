@@ -43,11 +43,7 @@ public class TaskPermissionChecker {
      * @throws APIException nếu không phải.
      */
     public boolean checkIsTaskAssignee(Integer taskId) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof UserDetailsImpl)) {
-            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
-        }
-        Integer currentUserId = ((UserDetailsImpl) auth.getPrincipal()).getId();
+        Integer currentUserId = getCurrentUserId();
 
         boolean isAssignee = userTaskRepo.existsByTasks_IdAndUsers_IdAndRole(
                 taskId,
@@ -69,11 +65,7 @@ public class TaskPermissionChecker {
      * @throws APIException nếu không phải.
      */
     public boolean checkIsUserRelatedToTask(Integer taskId) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof UserDetailsImpl)) {
-            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
-        }
-        Integer currentUserId = ((UserDetailsImpl) auth.getPrincipal()).getId();
+        Integer currentUserId = getCurrentUserId();
 
         boolean isRelated = userTaskRepo.existsByTasks_IdAndUsers_Id(taskId, currentUserId);
 
@@ -147,32 +139,10 @@ public class TaskPermissionChecker {
      * @throws APIException nếu không phải.
      */
     public boolean checkTaskStatusUpdatePermission(Integer taskId) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof UserDetailsImpl)) {
-            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
-        }
-        Integer currentUserId = ((UserDetailsImpl) auth.getPrincipal()).getId();
-        UserEntity currentUser = userRepo.findById(currentUserId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID: " + currentUserId));
+        Integer currentUserId = getCurrentUserId();
 
-        boolean isAdmin = currentUser.getRoles().stream()
-                .anyMatch(role -> "ADMIN".equalsIgnoreCase(role.getName()));
-        if (isAdmin) {
+        if (isUserAdmin(currentUserId) || isProjectManagerOrDeputy(taskId, currentUserId)) {
             return true;
-        }
-
-        TaskEntity task = taskRepo.findById(taskId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc với ID: " + taskId));
-
-        //  Kiểm tra vai trò trong dự án (PM/Phó dự án)
-        if (task.getProjects() != null) {
-            boolean isProjectManagerOrDeputy = projectPermissionRepo
-                    .findByProjects_IdAndUsers_IdAndIsDeletedFalse(task.getProjects().getId(), currentUserId)
-                    .map(p -> "Project Manager".equalsIgnoreCase(p.getRole()) || "Phó dự án".equalsIgnoreCase(p.getRole()))
-                    .orElse(false);
-            if (isProjectManagerOrDeputy) {
-                return true;
-            }
         }
 
         boolean canUpdate = userTaskRepo.existsByTasks_IdAndUsers_IdAndRole(
@@ -191,14 +161,28 @@ public class TaskPermissionChecker {
             throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không phải là người được chỉ định hoặc người duyệt cho công việc này.");
         }
     }
+    /**
+     * Kiểm tra quyền khôi phục trạng thái công việc.
+     * Chỉ cho phép Admin, Project Manager hoặc Phó dự án.
+     * @param taskId ID của công việc cần kiểm tra.
+     * @return true nếu có quyền.
+     * @throws APIException nếu không có quyền.
+     */
+    public boolean checkTaskRevertPermission(Integer taskId) {
+        Integer currentUserId = getCurrentUserId();
+
+        if (isUserAdmin(currentUserId) || isProjectManagerOrDeputy(taskId, currentUserId)) {
+            return true;
+        }
+
+        // Nếu không thuộc các vai trò trên, từ chối
+        throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền khôi phục trạng thái công việc này.");
+    }
+
 
     // ========== Private : KIỂM TRA QUYỀN TRUY CẬP CÔNG VIỆC ===========
     private boolean checkTaskPermission(Integer taskId, OpEnum operation) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof UserDetailsImpl)) {
-            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
-        }
-        Integer currentUserId = ((UserDetailsImpl) auth.getPrincipal()).getId();
+        Integer currentUserId = getCurrentUserId();
 
         // Tầng 1: Kiểm tra quyền chung (RBAC)
         try {
@@ -248,4 +232,51 @@ public class TaskPermissionChecker {
         log.warn("Access denied for user ID {} on task ID {}. No general or contextual permission found.", currentUserId, taskId);
         throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền thực hiện hành động này trên công việc.");
     }
+
+    /**
+     * Phương thức private kiểm tra vai trò Admin từ DB.
+     * @param userId ID của người dùng cần kiểm tra.
+     * @return true nếu người dùng là Admin.
+     */
+    private boolean isUserAdmin(Integer userId) {
+        UserEntity currentUser = userRepo.findById(userId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID: " + userId));
+
+        return currentUser.getRoles().stream()
+                .anyMatch(role -> "ADMIN".equalsIgnoreCase(role.getName()));
+    }
+
+    /**
+     * Phương thức private kiểm tra vai trò PM/Phó dự án trong một dự án cụ thể.
+     * @param taskId ID của công việc để xác định dự án.
+     * @param userId ID của người dùng cần kiểm tra.
+     * @return true nếu người dùng là PM hoặc Phó dự án.
+     */
+    private boolean isProjectManagerOrDeputy(Integer taskId, Integer userId) {
+        TaskEntity task = taskRepo.findById(taskId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc với ID: " + taskId));
+
+        if (task.getProjects() != null) {
+            return projectPermissionRepo
+                    .findByProjects_IdAndUsers_IdAndIsDeletedFalse(task.getProjects().getId(), userId)
+                    .map(p -> "Project Manager".equalsIgnoreCase(p.getRole()) || "Phó dự án".equalsIgnoreCase(p.getRole()))
+                    .orElse(false);
+        }
+        return false;
+    }
+
+    /**
+     * Phương thức private để lấy ID người dùng hiện tại từ SecurityContext.
+     * @return ID của người dùng hiện tại.
+     * @throws APIException nếu không thể xác thực người dùng.
+     */
+    private Integer getCurrentUserId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof UserDetailsImpl)) {
+            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
+        }
+        return ((UserDetailsImpl) auth.getPrincipal()).getId();
+    }
+
+
 }
