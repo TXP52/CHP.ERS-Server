@@ -31,11 +31,10 @@ public class ProjectMembershipChangedEventResolver implements NotificationEventC
 
     @Override
     public Optional<NotificationContext> resolve(ProjectMembershipChangedEvent event) {
-        Optional<UserEntity> actorOpt = userRepo.findOneByUsername(event.getActorUsername());
         Optional<UserEntity> targetUserOpt = userRepo.findById(event.getTargetUserId());
         Optional<ProjectEntity> projectOpt = projectRepo.findById(event.getProjectId());
 
-        if (actorOpt.isEmpty() || targetUserOpt.isEmpty() || projectOpt.isEmpty()) {
+        if (targetUserOpt.isEmpty() || projectOpt.isEmpty()) {
             return Optional.empty();
         }
 
@@ -46,7 +45,6 @@ public class ProjectMembershipChangedEventResolver implements NotificationEventC
         payload.set("params", params);
 
         return Optional.of(NotificationContext.builder()
-                .actor(actorOpt.get())
                 .targetUser(targetUserOpt.get())
                 .additionalData(Map.of(
                         "project", projectOpt.get(),

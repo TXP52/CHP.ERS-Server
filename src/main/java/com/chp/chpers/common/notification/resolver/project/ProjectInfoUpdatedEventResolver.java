@@ -31,24 +31,19 @@ public class ProjectInfoUpdatedEventResolver implements NotificationEventContext
 
     @Override
     public Optional<NotificationContext> resolve(ProjectInfoUpdatedEvent event) {
-        Optional<UserEntity> actorOpt = userRepo.findOneByUsername(event.getActorUsername());
         Optional<ProjectEntity> projectOpt = projectRepo.findById(event.getProjectId());
 
-        if (actorOpt.isEmpty() || projectOpt.isEmpty()) {
+        if (projectOpt.isEmpty()) {
             return Optional.empty();
         }
 
-        // --- Tạo navigationPayload ---
         ObjectNode payload = objectMapper.createObjectNode();
         ObjectNode params = objectMapper.createObjectNode();
         payload.put("action", "VIEW_PROJECT_DETAIL");
         params.put("projectId", event.getProjectId());
         payload.set("params", params);
-        // --- Kết thúc tạo navigationPayload ---
 
         return Optional.of(NotificationContext.builder()
-                .actor(actorOpt.get())
-                // TargetUser sẽ được xác định bởi recipientType trong template
                 .targetUser(null)
                 .additionalData(Map.of("project", projectOpt.get()))
                 .navigationPayload(payload)
