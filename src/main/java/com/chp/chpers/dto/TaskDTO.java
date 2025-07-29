@@ -21,7 +21,6 @@ public class TaskDTO {
     public static class UpdateTaskPartInformationRequest {
         private LocalDate startDate;
         private Integer status;
-        @FutureOrPresent(message = "Hạn hoàn thành phải là ngày hiện tại hoặc tương lai")
         private LocalDate deadline;
         private String note;
     }
@@ -163,14 +162,23 @@ public class TaskDTO {
             String content,
             Integer status,
             String note,
-            @FutureOrPresent(message = "Hạn hoàn thành phải là ngày hiện tại hoặc tương lai")
             LocalDate deadline,
             List<Integer> assigneeId,
             List<Integer> assignerId,
             List<Integer> approverId,
             List<Integer> observerIds,
             String description
-    ) {}
+    ) {
+        public boolean isDeadlineValid() {
+            if (deadline == null) {
+                return true; // Deadline là tùy chọn
+            }
+            LocalDate today = LocalDate.now();
+            boolean isFutureOrPresent = !deadline.isBefore(today);
+            boolean isAfterStartDate = startDate == null || !deadline.isBefore(startDate);
+            return isFutureOrPresent && isAfterStartDate;
+        }
+    }
 
     // =========== Update Task Request ===========
     public record UpdateTaskRequest(
@@ -179,14 +187,21 @@ public class TaskDTO {
             Integer status,
             String note,
             LocalDate startDate,
-            @FutureOrPresent(message = "Hạn hoàn thành phải là ngày hiện tại hoặc tương lai")
             LocalDate deadline,
             List<Integer> assigneeIds,
             List<Integer> assignerIds,
             List<Integer> approverIds,
             List<Integer> observerIds,
             String description
-    ) {}
+    ) {
+        public boolean isDeadlineValid() {
+            if (deadline == null) {
+                return true;
+            }
+            // Chỉ cần kiểm tra so với ngày bắt đầu
+            return startDate == null || !deadline.isBefore(startDate);
+        }
+    }
 
     // =========== Update Task Position Request ===========
     public record AssignUserToTaskRequest(

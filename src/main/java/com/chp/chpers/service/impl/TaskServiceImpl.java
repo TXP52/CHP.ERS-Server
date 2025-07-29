@@ -265,6 +265,9 @@ public class TaskServiceImpl implements TaskService {
     @Transactional
     @Override
     public TaskDTO.TaskDetailDTO createTask(TaskDTO.CreateTaskRequest request) {
+        if (!request.isDeadlineValid()) {
+            throw new APIException(ErrorEnum.TASK_DEADLINE_IN_THE_PAST, "Deadline của công việc phải là ngày trong tương lai và sau ngày bắt đầu.");
+        }
         ProjectEntity project = projectRepository.findById(request.projectId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự ám: " + request.projectId()));
 
@@ -343,6 +346,9 @@ public class TaskServiceImpl implements TaskService {
     @Transactional
     @Override
     public void updateTask(Integer id, TaskDTO.UpdateTaskRequest request) {
+        if (!request.isDeadlineValid()) {
+            throw new APIException(ErrorEnum.TASK_DEADLINE_BEFORE_START_DATE, "Deadline của công việc phải bằng hoặc sau ngày bắt đầu.");
+        }
         TaskEntity task = taskRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + id));
 
@@ -806,6 +812,12 @@ public class TaskServiceImpl implements TaskService {
         TaskEntity task = taskRepository.findByIdWithDetails(taskId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
 
+        LocalDate finalStartDate = request.getStartDate() != null ? request.getStartDate() : task.getStartDate();
+        LocalDate finalDeadline = request.getDeadline() != null ? request.getDeadline() : task.getDeadline();
+
+        if (finalDeadline != null && finalStartDate != null && finalDeadline.isBefore(finalStartDate)) {
+            throw new APIException(ErrorEnum.TASK_DEADLINE_BEFORE_START_DATE, "Deadline của công việc phải bằng hoặc sau ngày bắt đầu.");
+        }
         // Chụp snapshot trạng thái CŨ (trước khi thay đổi)
         ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
         int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
