@@ -35,11 +35,10 @@ public class DepartmentAssignedToProjectEventResolver implements NotificationEve
 
     @Override
     public Optional<NotificationContext> resolve(DepartmentAssignedToProjectEvent event) {
-        Optional<UserEntity> actorOpt = userRepo.findOneByUsername(event.getActorUsername());
         Optional<ProjectEntity> projectOpt = projectRepo.findById(event.getProjectId());
         Optional<DepartmentEntity> deptOpt = deptRepo.findById(event.getDepartmentId());
 
-        if (actorOpt.isEmpty() || projectOpt.isEmpty() || deptOpt.isEmpty() || deptOpt.get().getDepartmentHead() == null) {
+        if (projectOpt.isEmpty() || deptOpt.isEmpty() || deptOpt.get().getDepartmentHead() == null) {
             return Optional.empty();
         }
 
@@ -52,7 +51,6 @@ public class DepartmentAssignedToProjectEventResolver implements NotificationEve
         payload.set("params", params);
 
         return Optional.of(NotificationContext.builder()
-                .actor(actorOpt.get())
                 .targetUser(departmentHead)
                 .additionalData(Map.of("project", projectOpt.get(), "department", deptOpt.get()))
                 .navigationPayload(payload)

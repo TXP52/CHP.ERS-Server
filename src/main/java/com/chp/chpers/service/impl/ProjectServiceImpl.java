@@ -107,8 +107,7 @@ public class ProjectServiceImpl implements ProjectService {
                 this,
                 savedProject.getId(),
                 savedProject.getName(),
-                savedProject.getType(),
-                null
+                savedProject.getType()
         ));
 
         // Sự kiện thông báo cho Quản lý dự án được gán (đã có)
@@ -139,6 +138,13 @@ public class ProjectServiceImpl implements ProjectService {
                     this, savedProject.getId(), savedProject.getCompanies().getId(), actorUsername
             ));
         }
+
+        eventPublisher.publishEvent(new ProjectCreatedEvent(
+                this,
+                savedProject.getId(),
+                savedProject.getName(),
+                savedProject.getType()
+        ));
 
 
         return savedProject.getId();
@@ -218,6 +224,13 @@ public class ProjectServiceImpl implements ProjectService {
 
         eventPublisher.publishEvent(new ProjectInfoUpdatedEvent(
                 this, savedProject.getId(), actorUsername
+        ));
+
+        eventPublisher.publishEvent(new ProjectCreatedEvent(
+                this,
+                savedProject.getId(),
+                savedProject.getName(),
+                savedProject.getType()
         ));
     }
 
