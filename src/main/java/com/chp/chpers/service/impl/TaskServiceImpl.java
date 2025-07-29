@@ -925,7 +925,9 @@ public class TaskServiceImpl implements TaskService {
             // Nếu là Approver, cập nhật thẳng trạng thái và requestStatus
             log.info("User {} (Approver) is directly updating status for task {}", currentUserId, taskId);
             task.setStatus(request.newStatus());
-            task.setRequestStatus(ApprovalStatusEnum.APPROVED.getCode()); // Đánh dấu là đã duyệt
+            if (request.newStatus().equals(TaskEnum.Status.COMPLETED.getCode())) {
+                task.setRequestStatus(ApprovalStatusEnum.APPROVED.getCode());
+            }
             saveHistory(task, "Cập nhật trạng thái (bởi người duyệt)", beforeSnapshot);
 
         } else if (isAssignee) {
