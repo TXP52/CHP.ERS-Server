@@ -104,7 +104,7 @@ public class TaskController {
     //*----------  Lấy chi tiết công việc ----------*/
     @GetMapping("/{id}")
     @Operation(summary = "Lấy chi tiết công việc")
-    @PreAuthorize("@permTask.checkTaskUpdatePermission(#id)")
+    @PreAuthorize("@permTask.checkTaskReadPermission(#id)")
     public ResponseEntity<APIResponse<TaskDTO.TaskDetailDTO>> getTaskDetail(@PathVariable Integer id) {
         TaskDTO.TaskDetailDTO taskDetail = taskService.getTaskDetail(id);
         return APIResponse.build(taskDetail);

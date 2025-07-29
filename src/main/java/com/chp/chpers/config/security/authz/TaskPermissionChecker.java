@@ -108,61 +108,17 @@ public class TaskPermissionChecker {
     }
 
     /**
-     * HÀM CHECK MỚI: Kiểm tra quyền trong đầu mục công việc.
+     * Kiểm tra quyền trong đầu mục công việc.
+     */
+    public boolean checkTaskReadPermission(Integer taskId) {
+        return checkTaskPermission(taskId, OpEnum.READ);
+    }
+
+    /**
+     * Kiểm tra quyền CẬP NHẬT công việc.
      */
     public boolean checkTaskUpdatePermission(Integer taskId) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof UserDetailsImpl)) {
-            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
-        }
-        Integer currentUserId = ((UserDetailsImpl) auth.getPrincipal()).getId();
-
-        // =========== TẦNG 1: KIỂM TRA QUYỀN CHUNG (RBAC) ===========
-        try {
-            // Lấy bộ quyền chung của user từ cache
-            String generalPermission = "TASK:UPDATE";
-            if (cacheService.loadPermissionsForUser(currentUserId).contains(generalPermission)) {
-                log.info("User ID {} has general permission '{}'. Access granted.", currentUserId, generalPermission);
-                return true; // Có quyền chung -> cho phép ngay, không cần kiểm tra thêm.
-            }
-        } catch (Exception e) {
-            // Bỏ qua nếu có lỗi khi check quyền chung, để tiếp tục check quyền riêng
-            log.warn("General permission check failed or permission not found. Proceeding to contextual check.", e.getMessage());
-        }
-
-        // =========== TẦNG 2: KIỂM TRA QUYỀN RIÊNG (THEO NGỮ CẢNH) ===========
-        // Nếu không có quyền chung, mới thực hiện các truy vấn DB để kiểm tra quyền riêng.
-        log.info("User ID {} does not have general permission. Checking contextual permissions for task ID {}.", currentUserId, taskId);
-        TaskEntity task = taskRepo.findById(taskId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc với ID: " + taskId));
-
-        // 2a. Kiểm tra vai trò trong dự án (Trưởng/Phó dự án)
-        if (task.getProjects() != null) {
-            Optional<ProjectPermissionEntity> projectPerm = projectPermissionRepo
-                    .findByProjects_IdAndUsers_IdAndIsDeletedFalse(task.getProjects().getId(), currentUserId);
-            if (projectPerm.isPresent()) {
-                String role = projectPerm.get().getRole();
-                if ("Project Manager".equalsIgnoreCase(role) || "Phó dự án".equalsIgnoreCase(role)) {
-                    log.info("User ID {} is a '{}' for the project. Access granted.", currentUserId, role);
-                    return true;
-                }
-            }
-        }
-
-        // 2b. Kiểm tra vai trò trong công việc (Assigner, Assignee, Approver)
-        boolean hasTaskSpecificRole = userTaskRepo.findByTasks_Id(taskId).stream()
-                .anyMatch(ut -> ut.getUsers().getId().equals(currentUserId) &&
-                        (ut.getRole().equals(UserTaskEnum.ASSIGNER.getCode()) ||
-                                ut.getRole().equals(UserTaskEnum.APPROVER.getCode())));
-
-        if (hasTaskSpecificRole) {
-            log.info("User ID {} has a specific role (Assignee/Assigner/Approver) for task ID {}. Access granted.", currentUserId, taskId);
-            return true;
-        }
-
-        // Nếu không thỏa mãn bất kỳ điều kiện nào, từ chối truy cập
-        log.warn("Access denied for user ID {} on task ID {}. No general or contextual permission found.", currentUserId, taskId);
-        throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền thực hiện hành động này trên công việc.");
+        return checkTaskPermission(taskId, OpEnum.UPDATE);
     }
 
     /** Kiểm tra xem người dùng có phải là thành viên của dự án chứa công việc này không.
@@ -215,4 +171,60 @@ public class TaskPermissionChecker {
         }
     }
 
+    // ========== Private : KIỂM TRA QUYỀN TRUY CẬP CÔNG VIỆC ===========
+    private boolean checkTaskPermission(Integer taskId, OpEnum operation) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof UserDetailsImpl)) {
+            throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
+        }
+        Integer currentUserId = ((UserDetailsImpl) auth.getPrincipal()).getId();
+
+        // Tầng 1: Kiểm tra quyền chung (RBAC)
+        try {
+            String generalPermission = "TASK:" + operation.name();
+            if (cacheService.loadPermissionsForUser(currentUserId).contains(generalPermission)) {
+                log.info("User ID {} has general permission '{}'. Access granted.", currentUserId, generalPermission);
+                return true;
+            }
+        } catch (Exception e) {
+            log.warn("General permission check failed or permission not found. Proceeding to contextual check.", e.getMessage());
+        }
+
+        // Tầng 2: Kiểm tra quyền riêng (theo ngữ cảnh)
+        log.info("User ID {} does not have general permission. Checking contextual permissions for task ID {}.", currentUserId, taskId);
+        TaskEntity task = taskRepo.findById(taskId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc với ID: " + taskId));
+
+        // 2a. Kiểm tra vai trò trong dự án (Trưởng/Phó dự án có toàn quyền)
+        if (task.getProjects() != null) {
+            Optional<ProjectPermissionEntity> projectPerm = projectPermissionRepo
+                    .findByProjects_IdAndUsers_IdAndIsDeletedFalse(task.getProjects().getId(), currentUserId);
+            if (projectPerm.isPresent()) {
+                String role = projectPerm.get().getRole();
+                if ("Project Manager".equalsIgnoreCase(role) || "Phó dự án".equalsIgnoreCase(role)) {
+                    log.info("User ID {} is a '{}' for the project. Access granted.", currentUserId, role);
+                    return true;
+                }
+            }
+        }
+
+        // 2b. Kiểm tra vai trò cụ thể trong công việc
+        boolean hasTaskSpecificRole = userTaskRepo.findByTasks_Id(taskId).stream()
+                .anyMatch(ut -> ut.getUsers().getId().equals(currentUserId) &&
+                        (
+                                // Assigner và Approver có quyền update (và cả read)
+                                ut.getRole().equals(UserTaskEnum.ASSIGNER.getCode()) ||
+                                ut.getRole().equals(UserTaskEnum.APPROVER.getCode()) ||
+                                // Assignee và Observer chỉ có quyền read
+                                (operation == OpEnum.READ && (ut.getRole().equals(UserTaskEnum.ASSIGNEE.getCode()) || ut.getRole().equals(UserTaskEnum.OBSERVER.getCode())))
+                        )
+                );
+
+        if (hasTaskSpecificRole) {
+            log.info("User ID {} has a specific role for task ID {}. Access granted for {} operation.", currentUserId, taskId, operation);
+            return true;
+        }
+        log.warn("Access denied for user ID {} on task ID {}. No general or contextual permission found.", currentUserId, taskId);
+        throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền thực hiện hành động này trên công việc.");
+    }
 }
