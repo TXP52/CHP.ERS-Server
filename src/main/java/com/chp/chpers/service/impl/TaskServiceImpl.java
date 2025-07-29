@@ -928,7 +928,7 @@ public class TaskServiceImpl implements TaskService {
             if (request.newStatus().equals(TaskEnum.Status.COMPLETED.getCode())) {
                 task.setRequestStatus(ApprovalStatusEnum.APPROVED.getCode());
             }
-            saveHistory(task, "Cập nhật trạng thái (bởi người duyệt)", beforeSnapshot);
+            saveHistory(task, "Cập nhật trạng thái", beforeSnapshot);
 
         } else if (isAssignee) {
             // Nếu là Assignee, giữ nguyên logic cũ
