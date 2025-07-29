@@ -11,10 +11,8 @@ import com.chp.chpers.dto.UserContextDTO;
 import com.chp.chpers.entity.ProjectEntity;
 import com.chp.chpers.entity.ProjectPermissionEntity;
 import com.chp.chpers.entity.TaskEntity;
-import com.chp.chpers.repository.ProjectPermissionRepository;
-import com.chp.chpers.repository.ProjectRepository;
-import com.chp.chpers.repository.TaskRepository;
-import com.chp.chpers.repository.UserTaskRepository;
+import com.chp.chpers.entity.UserEntity;
+import com.chp.chpers.repository.*;
 import com.chp.chpers.util.CommonUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +33,7 @@ public class TaskPermissionChecker {
     private final TaskRepository taskRepo;
     private final UserTaskRepository userTaskRepo;
     private final ProjectRepository projectRepo;
+    private final UserRepository userRepo;
 
 
     /**
@@ -153,6 +152,28 @@ public class TaskPermissionChecker {
             throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
         }
         Integer currentUserId = ((UserDetailsImpl) auth.getPrincipal()).getId();
+        UserEntity currentUser = userRepo.findById(currentUserId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID: " + currentUserId));
+
+        boolean isAdmin = currentUser.getRoles().stream()
+                .anyMatch(role -> "ADMIN".equalsIgnoreCase(role.getName()));
+        if (isAdmin) {
+            return true;
+        }
+
+        TaskEntity task = taskRepo.findById(taskId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc với ID: " + taskId));
+
+        //  Kiểm tra vai trò trong dự án (PM/Phó dự án)
+        if (task.getProjects() != null) {
+            boolean isProjectManagerOrDeputy = projectPermissionRepo
+                    .findByProjects_IdAndUsers_IdAndIsDeletedFalse(task.getProjects().getId(), currentUserId)
+                    .map(p -> "Project Manager".equalsIgnoreCase(p.getRole()) || "Phó dự án".equalsIgnoreCase(p.getRole()))
+                    .orElse(false);
+            if (isProjectManagerOrDeputy) {
+                return true;
+            }
+        }
 
         boolean canUpdate = userTaskRepo.existsByTasks_IdAndUsers_IdAndRole(
                 taskId,

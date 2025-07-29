@@ -235,4 +235,12 @@ public class TaskController {
         taskService.updateTaskNote(taskId, request);
         return APIResponse.build(null, "Cập nhật ghi chú thành công.");
     }
+
+    @PutMapping("/{id}/revert")
+    @Operation(summary = "Khôi phục trạng thái công việc về 'Đã giao'")
+    @PreAuthorize("@permTask.checkTaskUpdatePermission(#id)")
+    public ResponseEntity<APIResponse<Void>> revertTaskStatus(@PathVariable("id") Integer id) {
+        taskService.revertTaskStatusToAssigned(id);
+        return APIResponse.build(null, "Khôi phục trạng thái công việc thành công.");
+    }
 }
