@@ -521,6 +521,8 @@ public class NotificationServiceImpl implements NotificationService {
         }
     }
 
+    // File: NotificationServiceImpl.java
+
     private String resolvePlaceholders(String templateString, NotificationContext context) {
         if (templateString == null) return "";
         Pattern pattern = Pattern.compile("\\{\\{([^}]+)\\}\\}");
@@ -529,10 +531,19 @@ public class NotificationServiceImpl implements NotificationService {
             String placeholder = matchResult.group(1);
             String[] parts = placeholder.split("\\.");
             try {
-                if ("actor".equals(parts[0]) && context.getActor() != null) return getProperty(context.getActor(), parts[1]);
-                if ("targetUser".equals(parts[0]) && context.getTargetUser() != null) return getProperty(context.getTargetUser(), parts[1]);
+                if ("actor".equals(parts[0]) && context.getActor() != null) {
+                    return getProperty(context.getActor(), parts[1]);
+                }
+                if ("targetUser".equals(parts[0]) && context.getTargetUser() != null) {
+                    return getProperty(context.getTargetUser(), parts[1]);
+                }
                 if (context.getAdditionalData().containsKey(parts[0])) {
-                    return getProperty(context.getAdditionalData().get(parts[0]), parts[1]);
+                    Object data = context.getAdditionalData().get(parts[0]);
+                    if (parts.length == 1) {
+                        return data != null ? data.toString() : "";
+                    } else {
+                        return getProperty(data, parts[1]);
+                    }
                 }
             } catch (Exception e) {
                 log.error("Could not resolve placeholder: {}", placeholder, e);
