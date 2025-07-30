@@ -1,6 +1,7 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.CertificateTypeEnum;
+import com.chp.chpers.common.constant.ContractTypeEnum;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.event.user.UserProfileUpdatedEvent;
 import com.chp.chpers.common.exception.APIException;
@@ -362,7 +363,6 @@ public class UserServiceImpl implements UserService {
     }
 
 
-    // Cập nhật thông tin hợp đồng của người dùng
     @Transactional(noRollbackFor = ApprovalPendingException.class)
     @Override
     @RequiresApproval(
@@ -376,6 +376,8 @@ public class UserServiceImpl implements UserService {
         EmployeeContractEntity contract = new EmployeeContractEntity();
         contract.setUser(user);
         contract.setContractNo(employeeContractDTO.contractNo());
+        contract.setContractType(employeeContractDTO.contractType());
+
         contract.setEffectiveDate(employeeContractDTO.effectiveDate());
         contract.setExpiryDate(employeeContractDTO.expiryDate());
         contract.setFileUrl(employeeContractDTO.fileUrl());
@@ -385,7 +387,6 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public FilterOptionsDTO.FilterOptionsResponse getFilterOptions() {
-        // <<< BỔ SUNG: Logic thật, không giả sử
         List<String> allMajors = certificateRepository.findDistinctMajors();
         List<String> allRanks = certificateRepository.findDistinctRanks();
         List<FilterOptionsDTO.OptionItem<String>> allProjectRoles = projectParticipationRepository.findDistinctProjectRoles().stream()
@@ -435,12 +436,10 @@ public class UserServiceImpl implements UserService {
                                 cb.equal(skillRoot.get("user").get("id"), root.get("id")),
                                 skillRoot.get("skill").get("id").in(criteria.skillIds())
                         );
-                // Nếu muốn tìm người có TẤT CẢ các skill, thêm vào cuối: .groupBy(skillRoot.get("user").get("id")).having(cb.count(skillRoot.get("skill")) .equal(criteria.skillIds().size()))
                 predicates.add(cb.exists(skillSubquery));
             }
 
             // --- Lọc theo Bằng cấp & Chứng chỉ ---
-            // (Code này đã được gộp và tối ưu hơn)
             if (StringUtils.hasText(criteria.universityMajor()) || StringUtils.hasText(criteria.certificateMajor()) || StringUtils.hasText(criteria.certificateRank()) || criteria.certificateIsActive() != null || (criteria.tagIds() != null && !criteria.tagIds().isEmpty())) {
                 Subquery<Integer> certSubquery = query.subquery(Integer.class);
                 Root<CertificateEntity> certRoot = certSubquery.from(CertificateEntity.class);
@@ -474,7 +473,6 @@ public class UserServiceImpl implements UserService {
                 predicates.add(cb.exists(certSubquery));
             }
 
-            // --- Lọc theo Kinh nghiệm làm việc ---
 
             if (criteria.minYearsOfExperience() != null || criteria.maxYearsOfExperience() != null) {
                 Subquery<Integer> expSubquery = query.subquery(Integer.class);

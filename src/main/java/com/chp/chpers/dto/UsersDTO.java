@@ -1,5 +1,6 @@
 package com.chp.chpers.dto;
 
+import com.chp.chpers.common.constant.ContractTypeEnum;
 import jakarta.validation.constraints.*;
 import org.hibernate.validator.constraints.URL;
 
@@ -57,7 +58,7 @@ public class UsersDTO {
             String contractNo,
 
             @NotNull(message = "Loại hợp đồng không được để trống")
-            Byte contractType,
+            ContractTypeEnum contractType,
 
             @NotNull(message = "Ngày hiệu lực phải là ngày hiện tại hoặc tương lai")
             @FutureOrPresent(message = "Ngày hiệu lực phải là ngày hiện tại hoặc tương lai")
