@@ -9,13 +9,11 @@ public class ProjectCreatedEvent extends ApplicationEvent {
     private final Integer projectId;
     private final String projectName;
     private final String projectType;
-    private final Integer constructionLevel;
 
-    public ProjectCreatedEvent(Object source, Integer projectId, String projectName, String projectType, Integer constructionLevel) {
+    public ProjectCreatedEvent(Object source, Integer projectId, String projectName, String projectType) {
         super(source);
         this.projectId = projectId;
         this.projectName = projectName;
         this.projectType = projectType;
-        this.constructionLevel = constructionLevel;
     }
 }

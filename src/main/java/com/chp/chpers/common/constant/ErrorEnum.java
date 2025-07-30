@@ -55,12 +55,8 @@ public enum ErrorEnum {
     USER_ALREADY_ASSIGNED_ROLE(400, "user_already_assigned_role", "Người dùng đã được phân công với vai trò này"),
     TASK_ALREADY_DELETED(400, "task_already_deleted", "Công việc này đã được xóa trước đó."),
     TASK_NOT_BEEN_DELETED(400, "task_not_been_deleted", "Công việc này không ở trạng thái đã xóa."),
-
-    // ✅ Project-specific errors
-    ENDDATE_GREATER_THAN_STARTDATE(400, "enddate_greater_than_startdate", "Ngày kết thúc phải lớn hơn ngày bắt đầu"),
-    PARENT_PROJECT_NOT_FOUND(404, "parent_project_not_found", "Không tìm thấy dự án cha"),
-    PROJECT_NOT_FOUND(404, "project_not_found", "Không tìm thấy dự án"),
-    PROJECT_MANAGER_NOT_FOUND(404, "project_manager_not_found", "Không tìm thấy quản lý dự án");
+    TASK_DEADLINE_BEFORE_START_DATE(400, "task_deadline_before_start_date", "Thời hạn công việc không thể trước ngày bắt đầu."),
+    TASK_DEADLINE_IN_THE_PAST(400, "task_deadline_in_the_past", "Thời hạn công việc không thể trong quá khứ."),;
 
     private final Integer httpStatus;
     private final String code;

@@ -34,11 +34,10 @@ public class CompanyAssignedToProjectEventResolver implements NotificationEventC
 
     @Override
     public Optional<NotificationContext> resolve(CompanyAssignedToProjectEvent event) {
-        Optional<UserEntity> actorOpt = userRepo.findOneByUsername(event.getActorUsername());
         Optional<ProjectEntity> projectOpt = projectRepo.findById(event.getProjectId());
         Optional<CompanyEntity> companyOpt = companyRepo.findById(event.getCompanyId());
 
-        if (actorOpt.isEmpty() || projectOpt.isEmpty() || companyOpt.isEmpty() || companyOpt.get().getDirector() == null) {
+        if (projectOpt.isEmpty() || companyOpt.isEmpty() || companyOpt.get().getDirector() == null) {
             return Optional.empty();
         }
 
@@ -51,7 +50,6 @@ public class CompanyAssignedToProjectEventResolver implements NotificationEventC
         payload.set("params", params);
 
         return Optional.of(NotificationContext.builder()
-                .actor(actorOpt.get())
                 .targetUser(companyDirector)
                 .additionalData(Map.of("project", projectOpt.get(), "company", companyOpt.get()))
                 .navigationPayload(payload)

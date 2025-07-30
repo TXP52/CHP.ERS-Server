@@ -26,6 +26,8 @@ import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.scheduling.annotation.Async;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -60,6 +62,7 @@ public class TaskServiceImpl implements TaskService {
     private final UserRepository userRepository;
     private final ApprovalRequestRepository approvalRequestRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final ProjectPermissionRepository projectPermissionRepository;
 
 
     // Lấy danh sách công việc theo project
@@ -262,6 +265,9 @@ public class TaskServiceImpl implements TaskService {
     @Transactional
     @Override
     public TaskDTO.TaskDetailDTO createTask(TaskDTO.CreateTaskRequest request) {
+        if (!request.isDeadlineValid()) {
+            throw new APIException(ErrorEnum.TASK_DEADLINE_IN_THE_PAST, "Deadline của công việc phải là ngày trong tương lai và sau ngày bắt đầu.");
+        }
         ProjectEntity project = projectRepository.findById(request.projectId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự ám: " + request.projectId()));
 
@@ -340,6 +346,9 @@ public class TaskServiceImpl implements TaskService {
     @Transactional
     @Override
     public void updateTask(Integer id, TaskDTO.UpdateTaskRequest request) {
+        if (!request.isDeadlineValid()) {
+            throw new APIException(ErrorEnum.TASK_DEADLINE_BEFORE_START_DATE, "Deadline của công việc phải bằng hoặc sau ngày bắt đầu.");
+        }
         TaskEntity task = taskRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + id));
 
@@ -803,6 +812,12 @@ public class TaskServiceImpl implements TaskService {
         TaskEntity task = taskRepository.findByIdWithDetails(taskId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
 
+        LocalDate finalStartDate = request.getStartDate() != null ? request.getStartDate() : task.getStartDate();
+        LocalDate finalDeadline = request.getDeadline() != null ? request.getDeadline() : task.getDeadline();
+
+        if (finalDeadline != null && finalStartDate != null && finalDeadline.isBefore(finalStartDate)) {
+            throw new APIException(ErrorEnum.TASK_DEADLINE_BEFORE_START_DATE, "Deadline của công việc phải bằng hoặc sau ngày bắt đầu.");
+        }
         // Chụp snapshot trạng thái CŨ (trước khi thay đổi)
         ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
         int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
@@ -893,6 +908,22 @@ public class TaskServiceImpl implements TaskService {
         TaskEntity task = taskRepository.findByIdWithDetails(taskId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
 
+        // Lấy thông tin xác thực để kiểm tra vai trò Admin
+        UserEntity currentUser = userRepository.findById(currentUserId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID: " + currentUserId));
+
+        boolean isAdmin = currentUser.getRoles().stream()
+                .anyMatch(role -> "ADMIN".equalsIgnoreCase(role.getName()));
+
+        // Kiểm tra vai trò Project Manager hoặc Phó dự án
+        boolean isProjectManagerOrDeputy = false;
+        if (task.getProjects() != null) {
+            isProjectManagerOrDeputy = projectPermissionRepository
+                    .findByProjects_IdAndUsers_IdAndIsDeletedFalse(task.getProjects().getId(), currentUserId)
+                    .map(p -> "Project Manager".equalsIgnoreCase(p.getRole()) || "Phó dự án".equalsIgnoreCase(p.getRole()))
+                    .orElse(false);
+        }
+
         // Xác định vai trò của người dùng hiện tại đối với công việc này
         boolean isApprover = task.getUserTasks().stream()
                 .anyMatch(ut -> ut.getUsers().getId().equals(currentUserId) && ut.getRole().equals(UserTaskEnum.APPROVER.getCode()));
@@ -902,12 +933,14 @@ public class TaskServiceImpl implements TaskService {
 
         ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
 
-        if (isApprover) {
+        if (isApprover || isAdmin || isProjectManagerOrDeputy) {
             // Nếu là Approver, cập nhật thẳng trạng thái và requestStatus
             log.info("User {} (Approver) is directly updating status for task {}", currentUserId, taskId);
             task.setStatus(request.newStatus());
-            task.setRequestStatus(ApprovalStatusEnum.APPROVED.getCode()); // Đánh dấu là đã duyệt
-            saveHistory(task, "Cập nhật trạng thái (bởi người duyệt)", beforeSnapshot);
+            if (request.newStatus().equals(TaskEnum.Status.COMPLETED.getCode())) {
+                task.setRequestStatus(ApprovalStatusEnum.APPROVED.getCode());
+            }
+            saveHistory(task, "Cập nhật trạng thái", beforeSnapshot);
 
         } else if (isAssignee) {
             // Nếu là Assignee, giữ nguyên logic cũ
@@ -973,6 +1006,31 @@ public class TaskServiceImpl implements TaskService {
         saveHistory(task, "Cập nhật ghi chú", beforeSnapshot);
 
         log.info("User '{}' updated note for task ID {}.", currentUser.getUsername(), taskId);
+    }
+
+    @Override
+    @Transactional
+    public void revertTaskStatusToAssigned(Integer taskId) {
+        TaskEntity task = taskRepository.findByIdWithDetails(taskId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
+
+        // Chụp snapshot trạng thái CŨ để ghi lịch sử
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+
+        // Chỉ cho phép revert nếu trạng thái hiện tại là COMPLETED
+        if (!task.getStatus().equals(TaskEnum.Status.COMPLETED.getCode())
+                && !task.getRequestStatus().equals(TaskEnum.RequestStatus.APPROVED.getCode())) {
+            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Chỉ có thể revert công việc đã hoàn thành và đã phê duyệt mới được khôi phục này.");
+        }
+
+        // Cập nhật trạng thái về ASSIGNED
+        task.setStatus(TaskEnum.Status.ASSIGNED.getCode());
+        task.setRequestStatus(null); // Đặt lại trạng thái yêu cầu
+
+        // Lưu lịch sử thay đổi
+        saveHistory(task, "Hoàn tác trạng thái về 'Đã giao'", beforeSnapshot);
+
+        log.info("Reverted status of Task ID {} to 'Đã giao'.", taskId);
     }
 
     // ============= THREAD ISOLATED TO UPDATE OVERDUE TASKS =============

@@ -31,25 +31,21 @@ public class ManagerAssignedToProjectEventResolver implements NotificationEventC
 
     @Override
     public Optional<NotificationContext> resolve(ManagerAssignedToProjectEvent event) {
-        Optional<UserEntity> actorOpt = userRepo.findOneByUsername(event.getActorUsername());
         Optional<UserEntity> managerOpt = userRepo.findById(event.getManagerId());
         Optional<ProjectEntity> projectOpt = projectRepo.findById(event.getProjectId());
 
-        if (actorOpt.isEmpty() || managerOpt.isEmpty() || projectOpt.isEmpty()) {
+        if (managerOpt.isEmpty() || projectOpt.isEmpty()) {
             return Optional.empty();
         }
 
-        // --- Tạo navigationPayload ---
         ObjectNode payload = objectMapper.createObjectNode();
         ObjectNode params = objectMapper.createObjectNode();
         payload.put("action", "VIEW_PROJECT_DETAIL");
         params.put("projectId", event.getProjectId());
         payload.set("params", params);
-        // --- Kết thúc tạo navigationPayload ---
 
         return Optional.of(NotificationContext.builder()
-                .actor(actorOpt.get())
-                .targetUser(managerOpt.get()) // Người nhận thông báo là manager
+                .targetUser(managerOpt.get())
                 .additionalData(Map.of("project", projectOpt.get()))
                 .navigationPayload(payload)
                 .build());

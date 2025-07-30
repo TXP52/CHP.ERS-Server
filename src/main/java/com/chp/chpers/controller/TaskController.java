@@ -104,7 +104,7 @@ public class TaskController {
     //*----------  Lấy chi tiết công việc ----------*/
     @GetMapping("/{id}")
     @Operation(summary = "Lấy chi tiết công việc")
-    @PreAuthorize("@permTask.checkTaskUpdatePermission(#id)")
+    @PreAuthorize("@permTask.checkTaskReadPermission(#id)")
     public ResponseEntity<APIResponse<TaskDTO.TaskDetailDTO>> getTaskDetail(@PathVariable Integer id) {
         TaskDTO.TaskDetailDTO taskDetail = taskService.getTaskDetail(id);
         return APIResponse.build(taskDetail);
@@ -213,7 +213,7 @@ public class TaskController {
     }
 
     @PutMapping("/{taskId}/updateTaskStatus")
-    @Operation(summary = "Cập nhật trạng thái của công việc (chỉ Assignee được phép)")
+    @Operation(summary = "Cập nhật trạng thái của công việc ADMIN account, PM, Deputy, Approver (chỉ Assignee cần gửi phê duyệt)")
     @PreAuthorize("@permTask.checkTaskStatusUpdatePermission(#taskId)")
     public ResponseEntity<APIResponse<Void>> updateTaskStatus(
             @PathVariable Integer taskId,
@@ -234,5 +234,13 @@ public class TaskController {
 
         taskService.updateTaskNote(taskId, request);
         return APIResponse.build(null, "Cập nhật ghi chú thành công.");
+    }
+
+    @PutMapping("/{id}/revert")
+    @Operation(summary = "Khôi phục trạng thái công việc về 'Đã giao'")
+    @PreAuthorize("@permTask.checkTaskRevertPermission(#id)")
+    public ResponseEntity<APIResponse<Void>> revertTaskStatus(@PathVariable("id") Integer id) {
+        taskService.revertTaskStatusToAssigned(id);
+        return APIResponse.build(null, "Khôi phục trạng thái công việc thành công.");
     }
 }

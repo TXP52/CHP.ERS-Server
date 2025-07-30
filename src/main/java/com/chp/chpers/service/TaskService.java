@@ -42,4 +42,7 @@ public interface TaskService {
 
     void updateTaskNote(Integer taskId, TaskDTO.UpdateTaskNoteRequest request);
 
+    void revertTaskStatusToAssigned(Integer taskId);
+
+
 }
