@@ -234,7 +234,7 @@ public class AuthServiceImpl implements AuthService {
         user.setEmail(email);
         user.setGoogleId(googleId);
         user.setAvatarUrl(avatar);
-        user.setStatus(UserStatusEnum.INACTIVE); // hoặc ACTIVE tùy nghiệp vụ
+        user.setStatus(UserStatusEnum.ACTIVE);
         user.setCreatedAt(LocalDateTime.now());
         user.setIsDeleted(false);
 
