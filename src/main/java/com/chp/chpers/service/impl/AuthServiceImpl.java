@@ -109,7 +109,6 @@ public class AuthServiceImpl implements AuthService {
                 redirectUri)
                 .execute();
 
-        // Tạo một Verifier với các quy tắc xác thực nghiêm ngặt
         GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), new GsonFactory())
                 // **Audience check**: Đảm bảo token này được cấp cho ứng dụng này
                 .setAudience(Collections.singletonList(googleClientId))
@@ -129,12 +128,10 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthDTO.LoginResponse login(AuthDTO.LoginRequest request) {
-        // Authenticate user
         Authentication auth = authProvider.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         request.username(), request.password()));
 
-        // Get user with UserInfo
         UserEntity user = userRepository.findByUsernameWithUserInfo(request.username())
                 .orElseThrow(() ->
                         new APIException(ErrorEnum.NOT_FOUND, "User not found with username: " + request.username()));
