@@ -424,7 +424,7 @@ public class ProjectServiceImpl implements ProjectService {
     ) {
         // 1. Xác định sắp xếp và phân trang
         Sort primarySort = Sort.by(Sort.Direction.ASC, "isDeleted");
-        Sort secondarySort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
+        Sort secondarySort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "createdAt");
         secondarySort = "asc".equalsIgnoreCase(sortDir) ? secondarySort.ascending() : secondarySort.descending();
         Sort finalSort = primarySort.and(secondarySort);
         Pageable pageable = PageRequest.of(page, size, finalSort);
@@ -549,7 +549,7 @@ public class ProjectServiceImpl implements ProjectService {
 
         // 2. Xác định sắp xếp và phân trang
         Sort primarySort = Sort.by(Sort.Direction.ASC, "isDeleted");
-        Sort secondarySort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
+        Sort secondarySort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "createdAt");
         secondarySort = "asc".equalsIgnoreCase(sortDir) ? secondarySort.ascending() : secondarySort.descending();
         Sort finalSort = primarySort.and(secondarySort);
         Pageable pageable = PageRequest.of(page, size, finalSort);
@@ -667,7 +667,7 @@ public class ProjectServiceImpl implements ProjectService {
 
         // 2. Xác định sắp xếp và phân trang
         Sort primarySort = Sort.by(Sort.Direction.ASC, "isDeleted");
-        Sort secondarySort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "name");
+        Sort secondarySort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "createdAt");
         secondarySort = "asc".equalsIgnoreCase(sortDir) ? secondarySort.ascending() : secondarySort.descending();
         Sort finalSort = primarySort.and(secondarySort);
         Pageable pageable = PageRequest.of(page, size, finalSort);
