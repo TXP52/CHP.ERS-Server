@@ -40,12 +40,6 @@ import org.springframework.web.client.RestTemplate;
 @Configuration
 public class BeanConfig {
 
-    @Bean
-    public Jackson2ObjectMapperBuilderCustomizer jacksonObjectMapperCustomization() {
-        return jacksonObjectMapperBuilder ->
-                jacksonObjectMapperBuilder.timeZone(TimeZone.getDefault());
-    }
-
     @SuppressWarnings({"java:S4830", "java:S1186", "java:S5527", "java:S4423"})
     @Bean
     public RestTemplate restTemplate(RestTemplateBuilder builder)
