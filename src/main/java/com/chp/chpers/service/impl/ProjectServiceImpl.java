@@ -66,7 +66,7 @@ public class ProjectServiceImpl implements ProjectService {
             targetMethodName = "createProject")
     public Integer createProject(ProjectDTO.CreateProjectPayload dto) { // <-- THAY ĐỔI Ở ĐÂY
         UserEntity projectManager = userRepo.findById(dto.projectManagerId())
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
+                .orElseThrow(() -> new APIException(ErrorEnum.PROJECT_MANAGER_NOT_FOUND,
                         "Không tìm thấy projectManagerId: " + dto.projectManagerId()));
 
         ProjectEntity project = new ProjectEntity();
@@ -81,9 +81,13 @@ public class ProjectServiceImpl implements ProjectService {
         if (dto.parentId() != null) {
             ProjectEntity parentProject = projectRepo.findByIdAndIsDeletedFalse(dto.parentId());
             if (parentProject == null) {
-                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án cha với ID: " + dto.parentId());
+                throw new APIException(ErrorEnum.PARENT_PROJECT_NOT_FOUND, "Không tìm thấy dự án cha với ID: " + dto.parentId());
             }
             project.setParent(parentProject);
+        }
+
+        if (dto.startDate() != null && dto.endDate() != null && dto.startDate().isAfter(dto.endDate())) {
+            throw new APIException(ErrorEnum.ENDDATE_GREATER_THAN_STARTDATE, "Ngày bắt đầu không được sau ngày kết thúc.");
         }
 
         ProjectEntity savedProject = projectRepo.save(project);
