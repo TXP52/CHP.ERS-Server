@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -111,5 +112,12 @@ public interface UserRepository extends JpaRepository<UserEntity, Integer>, JpaS
      */
     @Query("SELECT DISTINCT pp.users FROM ProjectPermissionEntity pp WHERE pp.projects.id IN :projectIds AND pp.isDeleted = false")
     Set<UserEntity> findByProjectIds(@Param("projectIds") Set<Integer> projectIds);
+
+    /**
+     * Finds all non-deleted users belonging to a specific department.
+     * @param departmentId The ID of the department.
+     * @return A list of UserEntity.
+     */
+    List<UserEntity> findByDepartment_IdAndIsDeletedFalse(Integer departmentId);
 
 }

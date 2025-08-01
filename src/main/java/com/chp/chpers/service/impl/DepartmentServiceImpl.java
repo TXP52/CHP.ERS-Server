@@ -248,6 +248,37 @@ public class DepartmentServiceImpl implements DepartmentService {
         }
     }
 
+    @Override
+    public List<UsersDTO.UserSearchItemDTO> getUsersByDepartment(Integer departmentId) {
+        // 1. Check if department exists and is not deleted
+        DepartmentEntity department = deptRepo.findByIdAndIsDeletedFalse(departmentId);
+        if (department == null) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban ID: " + departmentId);
+        }
+
+        // 2. Find non-deleted users in that department
+        List<UserEntity> users = userRepo.findByDepartment_IdAndIsDeletedFalse(departmentId);
+
+        // 3. Map to DTO
+        return users.stream()
+                .map(user -> {
+                    UserInfoEntity userInfo = user.getUserInfo();
+                    String fullName = "";
+                    if (userInfo != null) {
+                        String firstName = userInfo.getFirstName() != null ? userInfo.getFirstName() : "";
+                        String lastName = userInfo.getLastName() != null ? userInfo.getLastName() : "";
+                        fullName = (firstName + " " + lastName).trim();
+                    }
+                    return new UsersDTO.UserSearchItemDTO(
+                            user.getId(),
+                            user.getUsername(),
+                            fullName,
+                            user.getAvatarUrl()
+                    );
+                })
+                .collect(Collectors.toList());
+    }
+
 
     /*--------- Helper copy fields ----------*/
     private static void copyCreateFields(DepartmentDTO.CreateDepartmentPayload src, DepartmentEntity dst) {
