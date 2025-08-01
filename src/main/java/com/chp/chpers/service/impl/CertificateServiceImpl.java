@@ -2,6 +2,7 @@ package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.config.approval.RequiresApproval;
 import com.chp.chpers.dto.CertificateDTO;
 import com.chp.chpers.dto.CertificateTagDTO;
 import com.chp.chpers.dto.UserSkillDTO;
@@ -85,6 +86,10 @@ public class CertificateServiceImpl implements CertificateService {
 
     @Override
     @Transactional
+    @RequiresApproval(
+            resourceCode = "CERTIFICATE",
+            descriptionTemplate = "Yêu cầu tạo chứng chỉ cho người dùng",
+            targetMethodName = "createCertificate")
     public Integer createCertificate(CertificateDTO.CreateCertificateRequest dto, MultipartFile file) {
         // 1. Tìm user sở hữu chứng chỉ
         UserEntity user = userRepo.findById(dto.userId())
@@ -169,6 +174,10 @@ public class CertificateServiceImpl implements CertificateService {
 
     @Override
     @Transactional
+    @RequiresApproval(
+            resourceCode = "CERTIFICATE",
+            descriptionTemplate = "Yêu cầu tạo chứng chỉ cho người dùng",
+            targetMethodName = "updateCertificate")
     public void updateCertificate(Integer id, CertificateDTO.UpdateCertificateRequest dto, MultipartFile file) {
         // 1. Tìm chứng chỉ hiện có trong DB
         CertificateEntity cert = certificateRepo.findById(id)

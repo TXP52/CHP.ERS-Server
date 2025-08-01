@@ -85,7 +85,7 @@ public class ProjectController {
     /*---------- 2. Cập nhật dự án ----------*/
     @PutMapping("/{id}")
     @Operation(summary = "Cập nhật dự án")
-    @PreAuthorize("@perm.checkProjectUpdatePermission(#id)")
+    @PreAuthorize("@permProject.checkProjectUpdatePermission(#id)")
     public ResponseEntity<APIResponse<Void>> updateProject(
             @PathVariable Integer id,
             @Valid @RequestBody ProjectDTO.UpdateProjectRequest request) {
@@ -99,7 +99,7 @@ public class ProjectController {
     /*---------- 3. Vô hiệu hoá dự án ----------*/
     @DeleteMapping("/{id}")
     @Operation(summary = "Vô hiệu hoá dự án (soft delete)")
-    @PreAuthorize("@perm.checkProjectUpdatePermission(#id)")
+    @PreAuthorize("@permProject.checkProjectUpdatePermission(#id)")
     public ResponseEntity<APIResponse<Void>> disableProject(@PathVariable Integer id) {
         projectService.disableProject(id);
         APIResponse<Void> resp = new APIResponse<>();
@@ -190,7 +190,7 @@ public class ProjectController {
     /*---------- 10. Gán nhân viên vào dự án ----------*/
     @PostMapping("/{projectId}/assign-employee")
     @Operation(summary = "Gán nhân viên vào dự án")
-    @PreAuthorize("@perm.checkProjectPermissionManagementPermission(#projectId)")
+    @PreAuthorize("@permProject.checkProjectPermissionManagementPermission(#projectId)")
     public ResponseEntity<APIResponse<Void>> assignEmployeeToProject(
             @PathVariable Integer projectId,
             @Valid @RequestBody ProjectDTO.AssignEmployeeRequest req) {
@@ -218,7 +218,7 @@ public class ProjectController {
     /*---------- 12. Xoá nhân viên khỏi dự án ----------*/
     @DeleteMapping("/{projectId}/remove-employee/{userId}")
     @Operation(summary = "Xoá nhân viên khỏi dự án")
-    @PreAuthorize("@perm.checkProjectPermissionManagementPermission(#projectId)")
+    @PreAuthorize("@permProject.checkProjectPermissionManagementPermission(#projectId)")
     public ResponseEntity<APIResponse<Void>> removeEmployeeFromProject(
             @PathVariable Integer projectId,
             @PathVariable Integer userId) {
@@ -254,7 +254,7 @@ public class ProjectController {
     /*---------- 15. Cập nhật role trong dự án ----------*/
     @PutMapping("/{projectId}/roleUpdate/{userId}")
     @Operation(summary = "Cập nhật vai trò của nhân viên trong dự án")
-    @PreAuthorize("@perm.checkProjectPermissionManagementPermission(#projectId)")
+    @PreAuthorize("@permProject.checkProjectPermissionManagementPermission(#projectId)")
     public ResponseEntity<APIResponse<Void>> updateEmployeeRoleInProject(
             @PathVariable Integer projectId,
             @PathVariable Integer userId,

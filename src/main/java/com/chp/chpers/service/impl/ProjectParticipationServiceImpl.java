@@ -2,6 +2,7 @@ package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum; //
 import com.chp.chpers.common.exception.APIException; //
+import com.chp.chpers.config.approval.RequiresApproval;
 import com.chp.chpers.dto.ProjectParticipationDTO;
 import com.chp.chpers.entity.CompanyCategoryEntity;
 import com.chp.chpers.entity.ProjectCategoryEntity;
@@ -67,6 +68,10 @@ public class ProjectParticipationServiceImpl implements ProjectParticipationServ
 
     @Override
     @Transactional
+    @RequiresApproval(
+            resourceCode = "PROJECT_PARTICIPATION",
+            descriptionTemplate = "Yêu cầu tạo kinh nghiệm dự ná cho người dùng",
+            targetMethodName = "addProjectParticipation")
     public Integer addProjectParticipation(ProjectParticipationDTO.CreateProjectParticipationRequest request) {
         UserEntity user = userRepo.findById(request.userId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User ID không tìm thấy: " + request.userId())); //
@@ -107,6 +112,10 @@ public class ProjectParticipationServiceImpl implements ProjectParticipationServ
 
     @Override
     @Transactional
+    @RequiresApproval(
+            resourceCode = "PROJECT_PARTICIPATION",
+            descriptionTemplate = "Yêu cầu cập nhật kinh nghiệm dự ná cho người dùng",
+            targetMethodName = "updateProjectParticipation")
     public void updateProjectParticipation(Integer ppId, ProjectParticipationDTO.UpdateProjectParticipationRequest request) {
         ProjectParticipationEntity participation = projectParticipationRepo.findById(ppId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "ProjectParticipation ID không tìm thấy: " + ppId)); //
