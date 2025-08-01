@@ -1,6 +1,8 @@
 package com.chp.chpers.config.security.authz;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.constant.ProjectRoleEnum;
+import com.chp.chpers.common.constant.UserTaskEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.cache.PermissionCacheService;
 import com.chp.chpers.config.cache.UserContextCacheService;
@@ -13,6 +15,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
 import java.util.Optional;
 
 @Component("permProject")
@@ -52,10 +55,16 @@ public class ProjectPermissionChecker {
                 .findByProjects_IdAndUsers_IdAndIsDeletedFalse(projectId, currentUserId);
 
         if (projectPermOpt.isPresent()) {
-            String role = projectPermOpt.get().getRole();
-            if ("Project Manager".equalsIgnoreCase(role) || "Phó dự án".equalsIgnoreCase(role)) {
-                log.info("User ID {} is a '{}' for project ID {}. Access granted.", currentUserId, role, projectId);
-                return true;
+            String roleName = projectPermOpt.get().getRole();
+            for (ProjectRoleEnum roleEnum : ProjectRoleEnum.values()) {
+                if (roleEnum.getRoleName().equalsIgnoreCase(roleName)) {
+                    Integer roleCode = roleEnum.getCode();
+                    if (Objects.equals(roleCode, ProjectRoleEnum.PROJECT_DIRECTOR.getCode()) || Objects.equals(roleCode, ProjectRoleEnum.DEPUTY_PROJECT_MANAGER.getCode())) {
+                        log.info("User ID {} has role '{}' (code {}) in project ID {}. Access granted.", currentUserId, roleName, roleCode, projectId);
+                        return true;
+                    }
+                    break;
+                }
             }
         }
 
@@ -94,10 +103,19 @@ public class ProjectPermissionChecker {
                 .findByProjects_IdAndUsers_IdAndIsDeletedFalse(projectId, currentUserId);
 
         if (projectPermOpt.isPresent()) {
-            String role = projectPermOpt.get().getRole();
-            if ("Project Manager".equalsIgnoreCase(role) || "Phó dự án".equalsIgnoreCase(role)) {
-                log.info("User ID {} is a '{}' for project ID {}. Access granted for permission management.", currentUserId, role, projectId);
-                return true;
+            String roleName = projectPermOpt.get().getRole();
+            for (ProjectRoleEnum roleEnum : ProjectRoleEnum.values()) {
+                if (roleEnum.getRoleName().equalsIgnoreCase(roleName)) {
+                    Integer roleCode = roleEnum.getCode();
+                    if (Objects.equals(roleCode, ProjectRoleEnum.PROJECT_DIRECTOR.getCode())
+                            || Objects.equals(roleCode, ProjectRoleEnum.DEPUTY_PROJECT_MANAGER.getCode())
+                            || Objects.equals(roleCode, ProjectRoleEnum.PROJECT_MANAGER.getCode())
+                            || Objects.equals(roleCode, ProjectRoleEnum.DEPUTY_PROJECT_DIRECTOR.getCode())) {
+                        log.info("User ID {} has role '{}' (code {}) in project ID {}. Access granted.", currentUserId, roleName, roleCode, projectId);
+                        return true;
+                    }
+                    break;
+                }
             }
         }
 
