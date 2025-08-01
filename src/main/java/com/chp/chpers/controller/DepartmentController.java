@@ -6,6 +6,7 @@ import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.security.authz.annotations.resources.DepartmentPermissions; // Import mới
 import com.chp.chpers.dto.DepartmentDTO;
+import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.entity.DepartmentEntity;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.UserRepository;
@@ -16,6 +17,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/departments")
@@ -97,5 +100,13 @@ public class DepartmentController {
         departmentService.assignUsersToDepartment(departmentId, request.userIds());
         String message = String.format("Đã gán %d người dùng vào phòng ban ID %d thành công.", request.userIds().size(), departmentId);
         return APIResponse.build(null, message);
+    }
+
+    @GetMapping("/{departmentId}/users")
+    @Operation(summary = "Lấy danh sách người dùng theo phòng ban")
+    @DepartmentPermissions.CanRead
+    public ResponseEntity<APIResponse<List<UsersDTO.UserSearchItemDTO>>> getUsersByDepartment(@PathVariable Integer departmentId) {
+        List<UsersDTO.UserSearchItemDTO> users = departmentService.getUsersByDepartment(departmentId);
+        return APIResponse.build(users);
     }
 }
