@@ -368,10 +368,6 @@ public class TaskServiceImpl implements TaskService {
 
         // 2. Xóa các UserTask cũ khỏi collection trong bộ nhớ
         task.getUserTasks().clear();
-        if (request.status() != null && request.status().equals(TaskEnum.Status.COMPLETED.getCode())) {
-            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED,
-                    "Vui lòng sử dụng API /tasks/" + id + "/request-completion để yêu cầu hoàn thành công việc.");
-        }
         // 3. Cập nhật các trường thông tin của task
         if (request.title() != null) task.setTitle(request.title());
         if (request.content() != null) task.setContent(request.content());

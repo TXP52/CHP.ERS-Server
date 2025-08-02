@@ -184,7 +184,6 @@ public class TaskDTO {
     public record UpdateTaskRequest(
             String title,
             String content,
-            Integer status,
             String note,
             LocalDate startDate,
             LocalDate deadline,
