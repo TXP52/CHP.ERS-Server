@@ -55,16 +55,18 @@ public class ProjectPermissionChecker {
                 .findByProjects_IdAndUsers_IdAndIsDeletedFalse(projectId, currentUserId);
 
         if (projectPermOpt.isPresent()) {
-            String roleName = projectPermOpt.get().getRole();
-            for (ProjectRoleEnum roleEnum : ProjectRoleEnum.values()) {
-                if (roleEnum.getRoleName().equalsIgnoreCase(roleName)) {
-                    Integer roleCode = roleEnum.getCode();
-                    if (Objects.equals(roleCode, ProjectRoleEnum.PROJECT_DIRECTOR.getCode()) || Objects.equals(roleCode, ProjectRoleEnum.DEPUTY_PROJECT_MANAGER.getCode())) {
-                        log.info("User ID {} has role '{}' (code {}) in project ID {}. Access granted.", currentUserId, roleName, roleCode, projectId);
-                        return true;
-                    }
-                    break;
+            try {
+                String roleName = projectPermOpt.get().getRole();
+                Integer userRoleCode = Integer.parseInt(roleName);
+
+                if (Objects.equals(userRoleCode, ProjectRoleEnum.PROJECT_DIRECTOR.getCode()) ||
+                        Objects.equals(userRoleCode, ProjectRoleEnum.DEPUTY_PROJECT_MANAGER.getCode())) {
+                    log.info("User ID {} has role '{}' (code {}) in project ID {}. Access granted.", currentUserId, roleName, userRoleCode, projectId);
+                    return true;
                 }
+            } catch (NumberFormatException e) {
+                log.error("Could not parse role '{}' to an integer for user ID {} in project ID {}.",
+                        projectPermOpt.get().getRole(), currentUserId, projectId, e);
             }
         }
 
@@ -103,19 +105,20 @@ public class ProjectPermissionChecker {
                 .findByProjects_IdAndUsers_IdAndIsDeletedFalse(projectId, currentUserId);
 
         if (projectPermOpt.isPresent()) {
-            String roleName = projectPermOpt.get().getRole();
-            for (ProjectRoleEnum roleEnum : ProjectRoleEnum.values()) {
-                if (roleEnum.getRoleName().equalsIgnoreCase(roleName)) {
-                    Integer roleCode = roleEnum.getCode();
-                    if (Objects.equals(roleCode, ProjectRoleEnum.PROJECT_DIRECTOR.getCode())
-                            || Objects.equals(roleCode, ProjectRoleEnum.DEPUTY_PROJECT_MANAGER.getCode())
-                            || Objects.equals(roleCode, ProjectRoleEnum.PROJECT_MANAGER.getCode())
-                            || Objects.equals(roleCode, ProjectRoleEnum.DEPUTY_PROJECT_DIRECTOR.getCode())) {
-                        log.info("User ID {} has role '{}' (code {}) in project ID {}. Access granted.", currentUserId, roleName, roleCode, projectId);
-                        return true;
-                    }
-                    break;
+            try {
+                String roleName = projectPermOpt.get().getRole();
+                Integer userRoleCode = Integer.parseInt(roleName);
+
+                if (Objects.equals(userRoleCode, ProjectRoleEnum.PROJECT_DIRECTOR.getCode()) ||
+                        Objects.equals(userRoleCode, ProjectRoleEnum.DEPUTY_PROJECT_DIRECTOR.getCode()) ||
+                        Objects.equals(userRoleCode, ProjectRoleEnum.PROJECT_MANAGER.getCode()) ||
+                        Objects.equals(userRoleCode, ProjectRoleEnum.DEPUTY_PROJECT_MANAGER.getCode())) {
+                    log.info("User ID {} has role '{}' (code {}) in project ID {}. Access granted.", currentUserId, roleName, userRoleCode, projectId);
+                    return true;
                 }
+            } catch (NumberFormatException e) {
+                log.error("Could not parse role '{}' to an integer for user ID {} in project ID {}.",
+                        projectPermOpt.get().getRole(), currentUserId, projectId, e);
             }
         }
 
