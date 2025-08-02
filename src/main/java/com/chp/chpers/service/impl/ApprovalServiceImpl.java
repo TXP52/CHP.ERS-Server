@@ -473,7 +473,7 @@ public class ApprovalServiceImpl implements ApprovalService {
         int page = (filter.page() == null || filter.page() < 0) ? 0 : filter.page();
         int size = (filter.size() == null || filter.size() <= 0) ? 10 : filter.size();
         String sortBy = (filter.sortBy() == null || filter.sortBy().isBlank()) ? "createdAt" : filter.sortBy();
-        String sortDir = (filter.sortDir() == null || filter.sortDir().isBlank()) ? "desc" : filter.sortDir();
+        String sortDir = (filter.sortDir() == null || filter.sortDir().isBlank()) ? "asc" : filter.sortDir();
 
         String sortByField = sortBy;
         if ("createdAt".equalsIgnoreCase(sortByField)) {
