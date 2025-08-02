@@ -4,6 +4,7 @@ import com.chp.chpers.common.constant.ApprovalStatusEnum;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.TaskEnum;
 import com.chp.chpers.common.constant.UserTaskEnum;
+import com.chp.chpers.common.event.approval.ApprovalCancelledEvent;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.event.approval.ApprovalRejectedEvent;
 import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
@@ -1629,5 +1630,60 @@ public class TaskServiceImpl implements TaskService {
         }
 
         log.info("Successfully updated requestStatus for Task ID {} to REJECTED.", taskId);
+    }
+
+    /**
+     * Lắng nghe sự kiện sau khi một yêu cầu bị hủy.
+     * Cập nhật requestStatus của Task thành CANCELED.
+     */
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void handleTaskCompletionCancellation(ApprovalCancelledEvent event) {
+        ApprovalRequestEntity request = event.getRequest();
+        if (!"TASK".equals(request.getRequestType())) {
+            return;
+        }
+
+        JsonNode payload = request.getPayload();
+        if (payload == null || !payload.has("taskId")) {
+            log.error("Approval request {} for TASK is missing 'taskId' in payload.", request.getId());
+            return;
+        }
+
+        Integer taskId = payload.get("taskId").asInt();
+        TaskEntity task = taskRepository.findByIdWithDetails(taskId).orElse(null);
+
+        if (task == null) {
+            log.error("Task with ID {} from canceled request {} not found.", taskId, request.getId());
+            return;
+        }
+
+        // Chụp snapshot TRƯỚC khi thay đổi
+        ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
+
+        // 1. Thực hiện thay đổi nghiệp vụ chính
+        task.setRequestStatus(TaskEnum.RequestStatus.CANCELED.getCode());
+        task.setUpdatedAt(LocalDateTime.now());
+        task.setUpdatedBy(request.getProcessedByUsername());
+
+        // 2. Lưu lại thay đổi nghiệp vụ ngay lập tức (quan trọng!)
+        TaskEntity updatedTask = taskRepository.save(task);
+
+        // 3. Tạo và lưu lịch sử
+        ObjectNode afterSnapshot = buildTaskSnapshot(updatedTask, updatedTask.getUserTasks());
+        Map<Integer, UserEntity> userMap = updatedTask.getUserTasks().stream().map(UserTaskEntity::getUsers).distinct().collect(Collectors.toMap(UserEntity::getId, u -> u));
+        ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
+
+        if (!delta.isEmpty()) {
+            UserEntity rejecter = userRepository.findById(request.getProcessedById()).orElse(null);
+            ObjectNode historyEntry = createHistoryEntry(updatedTask, "Yêu cầu hoàn thành công việc bị hủy", delta, updatedTask.getVersion(), rejecter);
+            ArrayNode history = (updatedTask.getHistory() != null && updatedTask.getHistory().isArray()) ? (ArrayNode) updatedTask.getHistory() : CommonUtils.MAPPER.createArrayNode();
+            history.add(historyEntry);
+            updatedTask.setHistory(history);
+            taskRepository.save(updatedTask);
+        }
+
+        log.info("Successfully updated requestStatus for Task ID {} to Canceled.", taskId);
     }
 }
