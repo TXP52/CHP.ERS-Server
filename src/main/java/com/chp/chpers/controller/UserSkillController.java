@@ -5,6 +5,7 @@ import com.chp.chpers.config.security.authz.annotations.resources.ProfileManagem
 import com.chp.chpers.dto.UserSkillDTO;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.UserSkillService;
+import com.chp.chpers.util.CommonUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -78,6 +79,21 @@ public class UserSkillController {
     ) {
         PaginatedResponse<UserSkillDTO.USListItem> responsePage =
                 userSkillService.listUserSkillsByUser(userId, search, sortBy, sortDir, page, size);
+        return APIResponse.build(responsePage);
+    }
+
+    @GetMapping("/me/skills")
+    @Operation(summary = "Lấy danh sách kỹ năng của người dùng hiện tại (phân trang, tìm kiếm, dùng token)")
+    public ResponseEntity<APIResponse<PaginatedResponse<UserSkillDTO.USListItem>>> listMySkills(
+            @RequestParam(name = "search", required = false) String search,
+            @RequestParam(name = "sortBy", defaultValue = "skill.name") String sortBy,
+            @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size
+    ) {
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+        PaginatedResponse<UserSkillDTO.USListItem> responsePage =
+                userSkillService.listUserSkillsByUser(currentUserId, search, sortBy, sortDir, page, size);
         return APIResponse.build(responsePage);
     }
 }

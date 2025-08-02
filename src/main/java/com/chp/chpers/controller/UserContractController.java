@@ -7,6 +7,7 @@ import com.chp.chpers.config.security.authz.annotations.resources.UserContractPe
 import com.chp.chpers.dto.ContractsDTO;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.ContractService;
+import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -113,5 +114,18 @@ public class UserContractController {
                 userId, companyId, contractType, status, searchTerm, page, size, sortBy, sortDir
         );
         return APIResponse.build(result);
+    }
+
+    @GetMapping("/me/contracts/search")
+    @Operation(summary = "Lấy danh sách hợp đồng của người dùng hiện tại (có tìm kiếm, phân trang, dùng token)")
+    public ResponseEntity<APIResponse<PaginatedResponse<ContractsDTO.ContractListItem>>> searchMyContracts(
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "effectiveDate") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir) {
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+        PaginatedResponse<ContractsDTO.ContractListItem> list = contractService.listByUser(currentUserId, search, page, size, sortBy, sortDir);
+        return APIResponse.build(list);
     }
 }

@@ -5,6 +5,7 @@ import com.chp.chpers.common.constant.ApprovalStatusEnum;
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.event.approval.ApprovalRejectedEvent;
+import com.chp.chpers.common.event.approval.ApprovalCancelledEvent;
 import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
@@ -354,6 +355,10 @@ public class ApprovalServiceImpl implements ApprovalService {
         request.setProcessedByUsername(CommonUtils.getCurrentUserName());
         addHistoryEntry(request, "Request canceled by requester.");
         approvalRepo.save(request);
+
+        // Phát sự kiện hủy phê duyệt
+        eventPublisher.publishEvent(new ApprovalCancelledEvent(this, request));
+
     }
 
     @Override
@@ -460,7 +465,7 @@ public class ApprovalServiceImpl implements ApprovalService {
                 .map(this::toTaskListItemDto)
                 .collect(Collectors.toList());
 
-        return new ApprovalDTO.MySubmittedRequestsByProjectResponse(dtoList, pendingCount);
+        return new ApprovalDTO.MySubmittedRequestsByProjectResponse(dtoList, pendingCount, pageResult.getNumber(),pageResult.getTotalPages(),pageResult.getTotalElements(),pageResult.getSize());
     }
 
     @Override
@@ -504,7 +509,11 @@ public class ApprovalServiceImpl implements ApprovalService {
 
         return new ApprovalDTO.MyApprovalsByProjectResponse(
                 dtoList,
-                pendingCount
+                pendingCount,
+                pageResult.getNumber(),
+                pageResult.getTotalPages(),
+                pageResult.getTotalElements(),
+                pageResult.getSize()
         );
     }
 
