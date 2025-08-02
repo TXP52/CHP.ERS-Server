@@ -215,7 +215,11 @@ public class ApprovalDTO {
      */
     public record MySubmittedRequestsByProjectResponse(
             List<ApprovalTaskRequestListItem> requests,
-            long pendingCount
+            long pendingCount,
+            int currentPage,
+            int totalPages,
+            long totalItems,
+            int pageSize
     ) {}
 
     /**
@@ -238,7 +242,11 @@ public class ApprovalDTO {
      */
     public record MyApprovalsByProjectResponse(
             List<ApprovalTaskRequestListItem> requests,
-            long pendingCount
+            long pendingCount,
+            int currentPage,
+            int totalPages,
+            long totalItems,
+            int pageSize
     ) {}
 
     /**
