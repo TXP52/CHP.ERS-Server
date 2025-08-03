@@ -80,4 +80,9 @@ public class DepartmentDTO {
             @NotEmpty(message = "Danh sách UserID không được để trống")
             List<@NotNull(message = "UserID trong danh sách không được null") Integer> userIds
     ) {}
+
+    public record RemoveUsersFromDepartmentRequest(
+            @NotEmpty(message = "Danh sách UserID không được để trống")
+            List<@NotNull(message = "UserID trong danh sách không được null") Integer> userIds
+    ) {}
 }

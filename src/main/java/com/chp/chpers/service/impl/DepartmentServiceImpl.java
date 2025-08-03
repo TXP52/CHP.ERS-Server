@@ -250,13 +250,13 @@ public class DepartmentServiceImpl implements DepartmentService {
 
     @Override
     public List<UsersDTO.UserSearchItemDTO> getUsersByDepartment(Integer departmentId) {
-        // 1. Check if department exists and is not deleted
+        // 1. Kiểm tra xem phòng ban có tồn tại và chưa bị xóa
         DepartmentEntity department = deptRepo.findByIdAndIsDeletedFalse(departmentId);
         if (department == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban ID: " + departmentId);
         }
 
-        // 2. Find non-deleted users in that department
+        // 2. Tìm kiếm người dùng chưa bị xóa trong phòng ban
         List<UserEntity> users = userRepo.findByDepartment_IdAndIsDeletedFalse(departmentId);
 
         // 3. Map to DTO
@@ -277,6 +277,42 @@ public class DepartmentServiceImpl implements DepartmentService {
                     );
                 })
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public void removeUsersFromDepartment(Integer departmentId, List<Integer> userIds) {
+        DepartmentEntity department = deptRepo.findByIdAndIsDeletedFalse(departmentId);
+
+        //1. Kiểm tra xem phòng ban có tồn tại và chưa bị xóa
+        if (department == null) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban ID: " + departmentId);
+        }
+
+        // 2. Tìm kiếm người dùng chưa bị xóa trong phòng ban
+        List<UserEntity> users = userRepo.findByDepartment_IdAndIsDeletedFalse(departmentId);
+
+        //3. Kiểm tra xem tất cả userIds có tồn tại trong danh sách người dùng của phòng ban không
+        List<Integer> existingUserIds = users.stream()
+                .map(UserEntity::getId)
+                .collect(Collectors.toList());
+
+        //4. Nếu có userIds không tồn tại trong danh sách người dùng của phòng ban, ném ngoại lệ
+        List<Integer> missingUserIds = userIds.stream()
+                .filter(id -> !existingUserIds.contains(id))
+                .collect(Collectors.toList());
+        if (!missingUserIds.isEmpty()) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Một hoặc nhiều UserID không tìm thấy trong phòng ban: " + missingUserIds);
+        }
+
+        //5. Cập nhật người dùng để xóa khỏi phòng ban
+        List<UserEntity> usersToUpdate = users.stream()
+                .filter(user -> userIds.contains(user.getId()))
+                .collect(Collectors.toList());
+        for (UserEntity user : usersToUpdate) {
+            user.setDepartment(null); // Xóa khỏi phòng ban
+            user.setUpdatedAt(LocalDateTime.now());
+            user.setUpdatedBy(CommonUtils.getCurrentUserName()); // Lưu tên người thực hiện
+        }
     }
 
 

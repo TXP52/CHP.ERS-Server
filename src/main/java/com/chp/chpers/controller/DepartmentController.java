@@ -109,4 +109,15 @@ public class DepartmentController {
         List<UsersDTO.UserSearchItemDTO> users = departmentService.getUsersByDepartment(departmentId);
         return APIResponse.build(users);
     }
+
+    @DeleteMapping("/{departmentId}/users")
+    @Operation(summary = "Xoá người dùng khỏi phòng ban")
+    @DepartmentPermissions.CanUpdate
+    public ResponseEntity<APIResponse<Void>> removeUsersFromDepartment(
+            @PathVariable Integer departmentId,
+            @Valid @RequestBody DepartmentDTO.RemoveUsersFromDepartmentRequest request) {
+        departmentService.removeUsersFromDepartment(departmentId, request.userIds());
+        String message = String.format("Đã xoá %d người dùng khỏi phòng ban ID %d thành công.", request.userIds().size(), departmentId);
+        return APIResponse.build(null, message);
+    }
 }
