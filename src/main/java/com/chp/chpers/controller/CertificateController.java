@@ -6,6 +6,7 @@ import com.chp.chpers.config.security.authz.annotations.resources.ProfileManagem
 import com.chp.chpers.dto.CertificateDTO;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.CertificateService;
+import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -117,6 +118,22 @@ public class CertificateController {
             @RequestParam(defaultValue = "desc") String sortDir) {
         PaginatedResponse<CertificateDTO.CertificateListItem> responsePage =
                 certificateService.listCertificatesByUserSkill(userSkillId, sortBy, sortDir, page, size);
+        return APIResponse.build(responsePage);
+    }
+
+    @GetMapping("/me/search")
+    @Operation(summary = "Tìm kiếm trong danh sách chứng chỉ của người dùng hiện tại (dùng token)")
+    public ResponseEntity<APIResponse<PaginatedResponse<CertificateDTO.CertificateListItem>>> searchMyCertificates(
+            @RequestParam(required = false) String searchTerm,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "issueDate") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir) {
+
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+        PaginatedResponse<CertificateDTO.CertificateListItem> responsePage =
+                certificateService.listCertificatesByUser(currentUserId, searchTerm, sortBy, sortDir, page, size);
+
         return APIResponse.build(responsePage);
     }
 }

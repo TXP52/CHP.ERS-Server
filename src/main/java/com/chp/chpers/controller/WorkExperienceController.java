@@ -5,6 +5,7 @@ import com.chp.chpers.config.security.authz.annotations.resources.ProfileManagem
 import com.chp.chpers.dto.WorkExperienceDTO;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.WorkExperienceService;
+import com.chp.chpers.util.CommonUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -69,6 +70,19 @@ public class WorkExperienceController {
             @RequestParam(defaultValue = "desc") String sortDir) {
         PaginatedResponse<WorkExperienceDTO.WorkExperienceListItem> result =
                 workExperienceService.listWorkExperiencesByUser(userId, page, size, sortBy, sortDir);
+        return APIResponse.build(result);
+    }
+
+    @GetMapping("/me")
+    @Operation(summary = "Lấy danh sách kinh nghiệm làm việc của người dùng hiện tại (phân trang, dùng token)")
+    public ResponseEntity<APIResponse<PaginatedResponse<WorkExperienceDTO.WorkExperienceListItem>>> listMyWorkExperiences(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "startDate") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir) {
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+        PaginatedResponse<WorkExperienceDTO.WorkExperienceListItem> result =
+                workExperienceService.listWorkExperiencesByUser(currentUserId, page, size, sortBy, sortDir);
         return APIResponse.build(result);
     }
 }

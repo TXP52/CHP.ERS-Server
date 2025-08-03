@@ -5,6 +5,7 @@ import com.chp.chpers.config.security.authz.annotations.resources.ProjectPermiss
 import com.chp.chpers.dto.ProjectParticipationDTO;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.ProjectParticipationService;
+import com.chp.chpers.util.CommonUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -68,6 +69,19 @@ public class ProjectParticipationController {
             @RequestParam(defaultValue = "desc") String sortDir) {
         PaginatedResponse<ProjectParticipationDTO.ProjectParticipationListItem> result =
                 projectParticipationService.listProjectParticipationsByUser(userId, page, size, sortBy, sortDir);
+        return APIResponse.build(result);
+    }
+
+    @GetMapping("/me")
+    @Operation(summary = "Lấy danh sách kinh nghiệm dự án của người dùng hiện tại (phân trang, dùng token)")
+    public ResponseEntity<APIResponse<PaginatedResponse<ProjectParticipationDTO.ProjectParticipationListItem>>> listMyProjectParticipations(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "startDate") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir) {
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+        PaginatedResponse<ProjectParticipationDTO.ProjectParticipationListItem> result =
+                projectParticipationService.listProjectParticipationsByUser(currentUserId, page, size, sortBy, sortDir);
         return APIResponse.build(result);
     }
 }
