@@ -1,5 +1,6 @@
 package com.chp.chpers.repository;
 
+import com.chp.chpers.entity.RoleEntity;
 import com.chp.chpers.entity.UserEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -120,4 +121,25 @@ public interface UserRepository extends JpaRepository<UserEntity, Integer>, JpaS
      */
     List<UserEntity> findByDepartment_IdAndIsDeletedFalse(Integer departmentId);
 
+    /*
+     * [TỐI ƯU - Bước 1] Lấy thông tin User và các quyền gán trực tiếp.
+     * Tải sẵn (fetch) các permission và resource liên quan đến quyền trực tiếp.
+     */
+    @Query("SELECT DISTINCT u FROM UserEntity u " +
+            "LEFT JOIN FETCH u.userPermissions up " +
+            "LEFT JOIN FETCH up.permission p " +
+            "LEFT JOIN FETCH p.resource " +
+            "WHERE u.id = :id")
+    Optional<UserEntity> findByIdWithDirectPermissions(@Param("id") Integer id);
+
+    /*
+     * [TỐI ƯU - Bước 2] Lấy các vai trò (roles) của User và tải sẵn các quyền (permissions) của vai trò đó.
+     * Điều này giúp tránh N+1 query khi duyệt qua từng vai trò để lấy quyền.
+     */
+    @Query("SELECT DISTINCT r FROM RoleEntity r " +
+            "LEFT JOIN FETCH r.permissions p " +
+            "LEFT JOIN FETCH p.resource " +
+            "WHERE r IN :roles")
+    Set<RoleEntity> findRolesWithPermissions(@Param("roles") Set<RoleEntity> roles);
 }
+

@@ -121,4 +121,11 @@ public interface PermissionRepository
         WHERE p.resource.code = :resourceCode AND p.operation = :operation
     """)
     Set<RoleEntity> findRolesByPermission(@Param("resourceCode") String resourceCode, @Param("operation") OpEnum operation);
+
+    /**
+     * [TỐI ƯU] Tìm tất cả các quyền thuộc một vai trò cụ thể.
+     * Sử dụng JOIN FETCH để tải thông tin ResourceEntity liên quan trong cùng một truy vấn.
+     */
+    @Query("SELECT p FROM PermissionEntity p JOIN FETCH p.resource WHERE :roleId IN (SELECT r.id FROM p.roles r)")
+    List<PermissionEntity> findAllByRoleId(@Param("roleId") Integer roleId);
 }
