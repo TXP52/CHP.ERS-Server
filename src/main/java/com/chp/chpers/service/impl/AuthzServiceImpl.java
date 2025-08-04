@@ -558,112 +558,83 @@ public class AuthzServiceImpl implements AuthzService {
 
     @Override
     public List<ResourceWithPermDto> getResourcesByRole(Integer roleId) {
+        // Đảm bảo vai trò tồn tại trước khi truy vấn
+        if (!roleRepo.existsById(roleId)) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy role ID " + roleId);
+        }
 
-        RoleEntity role = fetchRole(roleId);                 // dùng helper đã có
+        // [TỐI ƯU] Sử dụng phương thức mới để chỉ lấy các quyền cần thiết
+        List<PermissionEntity> permissions = permRepo.findAllByRoleId(roleId);
 
-        // Gom các permission của role theo resource
-        Map<ResourceEntity, List<PermissionEntity>> grouped =
-                role.getPermissions()
-                        .stream()
-                        .collect(Collectors.groupingBy(PermissionEntity::getResource));
+        // Gom nhóm các quyền theo tài nguyên (resource) trong bộ nhớ
+        Map<ResourceEntity, List<PermissionEntity>> grouped = permissions.stream()
+                .collect(Collectors.groupingBy(PermissionEntity::getResource));
 
-        // Map sang DTO
-        return grouped.entrySet()
-                .stream()
+        // Ánh xạ sang DTO
+        return grouped.entrySet().stream()
                 .map(entry -> new ResourceWithPermDto(
                         entry.getKey().getId(),
                         entry.getKey().getCode(),
                         entry.getKey().getDescription(),
-                        entry.getValue()
-                                .stream()
-                                .map(this::toDto)        // đã có sẵn toDto(PermissionEntity)
+                        entry.getValue().stream()
+                                .map(this::toDto)
                                 .collect(Collectors.toSet())
                 ))
                 .toList();
     }
 
     @Override
+    @Transactional(readOnly = true) // Quan trọng: Đảm bảo các truy vấn diễn ra trong cùng một transaction
     public ResourceWithPermissionDto getResourcesByUser(Integer userId) {
-        // 1. Lấy thông tin user (nếu không tìm thấy, fetchUser sẽ ném APIException)
-        UserEntity user = fetchUser(userId);
+        // [TỐI ƯU - Bước 1] Lấy User và các quyền trực tiếp
+        UserEntity user = userRepo.findByIdWithDirectPermissions(userId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy user ID " + userId));
 
-        // 2. Lấy các roles của user
-        Set<RoleEntity> userRoles = user.getRoles();
+        // [TỐI ƯU - Bước 2] Lấy các vai trò cùng với quyền của chúng trong một truy vấn riêng
+        Set<RoleEntity> userRolesWithPermissions = userRepo.findRolesWithPermissions(user.getRoles());
+        user.setRoles(userRolesWithPermissions);
 
-        // 3. Xây dựng phần RoleWithResourceDto (Role → Resource → PermissionDto)
-        Set<RoleWithResourceDto> roleWithResources = userRoles.stream()
+        Set<RoleWithResourceDto> roleWithResources = user.getRoles().stream()
                 .map(role -> {
-                    // (3.1) Gom nhóm permission của từng role theo ResourceEntity và build ResourceWithPermDto
                     List<ResourceWithPermDto> roleResources = role.getPermissions().stream()
                             .collect(Collectors.groupingBy(PermissionEntity::getResource))
                             .entrySet().stream()
                             .map(entry -> {
                                 ResourceEntity res = entry.getKey();
                                 Set<PermissionDto> permsOfThisResource = entry.getValue().stream()
-                                        .map(this::toDto)   // toDto: PermissionEntity → PermissionDto
+                                        .map(this::toDto)
                                         .collect(Collectors.toSet());
-
                                 return new ResourceWithPermDto(
-                                        res.getId(),
-                                        res.getCode(),
-                                        res.getDescription(),
-                                        permsOfThisResource
+                                        res.getId(), res.getCode(), res.getDescription(), permsOfThisResource
                                 );
                             })
                             .collect(Collectors.toList());
-
-                    // Trả về RoleWithResourceDto cho mỗi role
-                    return new RoleWithResourceDto(
-                            role.getId(),
-                            role.getName(),
-                            roleResources
-                    );
+                    return new RoleWithResourceDto(role.getId(), role.getName(), roleResources);
                 })
                 .collect(Collectors.toSet());
 
-        // 4. Xây dựng phần “quyền cấp trực tiếp” (UserPermissionEntity) → ResourceWithPermDto2
-        //    - Nhóm các UserPermissionEntity theo ResourceEntity, rồi gom PermissionForUserDto (có expirationDate) vào 1 tập
         Set<ResourceWithPermDto2> directResourcePerms = user.getUserPermissions().stream()
-                // Lọc những UserPermission chưa hết hạn (nếu muốn, bạn có thể kiểm tra expiresAt > now ở đây;
                 .collect(Collectors.groupingBy(up -> up.getPermission().getResource()))
                 .entrySet().stream()
                 .map(entry -> {
                     ResourceEntity res = entry.getKey();
-                    // Với mỗi resource, gom các PermissionForUserDto
                     Set<PermissionForUserDto> permsForUser = entry.getValue().stream()
                             .map(up -> {
                                 PermissionEntity p = up.getPermission();
-                                Long expirationMillis = (up.getExpiresAt() == null)
-                                        ? null
-                                        : CommonUtil.parseLocalDateTimeToLong(up.getExpiresAt());
+                                Long expirationMillis = (up.getExpiresAt() == null) ? null : CommonUtil.parseLocalDateTimeToLong(up.getExpiresAt());
                                 Long createdAtMillis = CommonUtil.parseLocalDateTimeToLong(up.getCreatedAt());
                                 return new PermissionForUserDto(
-                                        p.getResource().getCode(),   // resource code (chuỗi)
-                                        p.getResource().getDescription(), // resourceDescription (chuỗi)
-                                        p.getOperation().name(),     // operation (chuỗi)
-                                        expirationMillis,            // expirationDate (Long, có thể null)
-                                        up.getCreatedBy(),            // createdBy (String)
-                                        createdAtMillis               // createdAt (Long)
+                                        p.getResource().getCode(), p.getResource().getDescription(),
+                                        p.getOperation().name(), expirationMillis,
+                                        up.getCreatedBy(), createdAtMillis
                                 );
                             })
                             .collect(Collectors.toSet());
-
-                    return new ResourceWithPermDto2(
-                            res.getId(),
-                            res.getCode(),
-                            res.getDescription(),
-                            permsForUser
-                    );
+                    return new ResourceWithPermDto2(res.getId(), res.getCode(), res.getDescription(), permsForUser);
                 })
                 .collect(Collectors.toSet());
 
-        // 5. Trả về DTO tổng hợp
-        return new ResourceWithPermissionDto(
-                userId,
-                user.getUsername(),
-                roleWithResources,
-                directResourcePerms
-        );
+        return new ResourceWithPermissionDto(userId, user.getUsername(), roleWithResources, directResourcePerms);
     }
 
 
