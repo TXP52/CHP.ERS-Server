@@ -169,14 +169,10 @@ public class ProjectServiceImpl implements ProjectService {
         String actorUsername = CommonUtils.getCurrentUserName();
         String oldName = projectUpdate.getName(); // Lưu lại tên cũ để dùng cho event
 
-        // --- KIỂM TRA VÀ GỬI THÔNG BÁO KHI CÓ THAY ĐỔI ---
 
         // 1. Thông báo khi thay đổi Quản lý dự án
         if (dto.projectManagerId() != null) {
-            var currentPMPermissionOpt = projectPermissionRepo.findAll().stream()
-                    .filter(p -> p.getProjects().getId().equals(id) && "Project Manager".equalsIgnoreCase(p.getRole()) && !Boolean.TRUE.equals(p.getIsDeleted()))
-                    .findFirst();
-
+            var currentPMPermissionOpt = projectPermissionRepo.findByProjects_IdAndUsers_IdAndIsDeletedFalse(id, dto.projectManagerId());
             if (currentPMPermissionOpt.isEmpty() || !currentPMPermissionOpt.get().getUsers().getId().equals(dto.projectManagerId())) {
                 currentPMPermissionOpt.ifPresent(permission -> {
                     permission.setIsDeleted(true);
@@ -251,16 +247,14 @@ public class ProjectServiceImpl implements ProjectService {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id);
         }
 
-        // Đánh dấu dự án là đã xóa.
         project.setIsDeleted(true);
         project.setUpdatedAt(LocalDateTime.now());
         project.setUpdatedBy(CommonUtils.getCurrentUserName());
         projectRepo.save(project);
 
         // Tìm và vô hiệu hóa tất cả các quyền truy cập đang hoạt động của dự án này.
-        var permissions = projectPermissionRepo.findAll().stream()
-                .filter(p -> p.getProjects().getId().equals(id) && !Boolean.TRUE.equals(p.getIsDeleted()))
-                .toList();
+        var permissions = projectPermissionRepo.findByProjects_IdAndIsDeletedFalse(id);
+
         for (ProjectPermissionEntity permission : permissions) {
             permission.setIsDeleted(true);
             permission.setUpdatedAt(java.time.Instant.now());
@@ -472,11 +466,7 @@ public class ProjectServiceImpl implements ProjectService {
 
         // 4. Lấy thông tin quản lý dự án trong một truy vấn duy nhất để tránh vấn đề N+1
         List<Integer> projectIds = projects.stream().map(ProjectEntity::getId).toList();
-        Map<Integer, UserEntity> projectIdToManagerMap = projectPermissionRepo.findAll().stream()
-                .filter(p -> projectIds.contains(p.getProjects().getId())
-                        && "Project Manager".equalsIgnoreCase(p.getRole())
-                        && !Boolean.TRUE.equals(p.getIsDeleted()))
-                .collect(Collectors.toMap(p -> p.getProjects().getId(), ProjectPermissionEntity::getUsers, (u1, u2) -> u1));
+        Map<Integer, UserEntity> projectIdToManagerMap = projectPermissionRepo.findProjectManagersMapForProjects(projectIds);
 
         // 5. Ánh xạ từ thực thể sang DTO
         List<ProjectDTO.ProjectListItem> projectListItems = projects.stream()
@@ -800,8 +790,8 @@ public class ProjectServiceImpl implements ProjectService {
         Integer currentUserId = currentUser.getId();
 
         // 2. Lấy danh sách ID các dự án mà người dùng là thành viên
-        List<Integer> projectIds = projectPermissionRepo.findAll().stream()
-                .filter(p -> p.getUsers().getId().equals(currentUserId) && !Boolean.TRUE.equals(p.getIsDeleted()))
+        List<Integer> projectIds = projectPermissionRepo.findByUsers_IdAndIsDeletedFalse(currentUserId)
+                .stream()
                 .map(p -> p.getProjects().getId())
                 .distinct()
                 .toList();

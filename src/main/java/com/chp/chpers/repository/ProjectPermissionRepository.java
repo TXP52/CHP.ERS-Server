@@ -1,14 +1,19 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-4ce4e53b7652083ba142842c82dca9343c92b2c2/src/main/java/com/chp/chpers/repository/ProjectPermissionRepository.java
+
 package com.chp.chpers.repository;
 
-import com.chp.chpers.entity.ProjectEntity;
 import com.chp.chpers.entity.ProjectPermissionEntity;
+import com.chp.chpers.entity.UserEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 public interface ProjectPermissionRepository extends JpaRepository<ProjectPermissionEntity, Integer>, JpaSpecificationExecutor<ProjectPermissionEntity> {
     /**
@@ -35,5 +40,36 @@ public interface ProjectPermissionRepository extends JpaRepository<ProjectPermis
         WHERE pp.projects.id = :projectId AND pp.isDeleted = false
     """)
     List<ProjectPermissionEntity> findAllMembersByProjectId(@Param("projectId") Integer projectId);
-}
 
+
+    /**
+     * [TỐI ƯU] Tìm và vô hiệu hóa tất cả các quyền của một dự án.
+     * @param projectId ID của dự án.
+     * @return Danh sách các ProjectPermissionEntity đã được cập nhật.
+     */
+    List<ProjectPermissionEntity> findByProjects_IdAndIsDeletedFalse(Integer projectId);
+
+
+    /**
+     * [TỐI ƯU] Lấy Project Manager của một danh sách dự án.
+     * @param projectIds Danh sách ID của các dự án.
+     * @return Map với key là Project ID và value là UserEntity của Project Manager.
+     */
+    @Query("""
+        SELECT p FROM ProjectPermissionEntity p
+        JOIN FETCH p.users u
+        LEFT JOIN FETCH u.userInfo
+        WHERE p.projects.id IN :projectIds
+        AND p.role = 'Project Manager'
+        AND p.isDeleted = false
+    """)
+    List<ProjectPermissionEntity> findProjectManagersForProjects(@Param("projectIds") List<Integer> projectIds);
+
+    default Map<Integer, UserEntity> findProjectManagersMapForProjects(List<Integer> projectIds) {
+        if (projectIds == null || projectIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        return findProjectManagersForProjects(projectIds).stream()
+                .collect(Collectors.toMap(p -> p.getProjects().getId(), ProjectPermissionEntity::getUsers, (u1, u2) -> u1));
+    }
+}
