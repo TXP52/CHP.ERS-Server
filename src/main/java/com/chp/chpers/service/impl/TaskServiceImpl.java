@@ -347,51 +347,41 @@ public class TaskServiceImpl implements TaskService {
     @Transactional
     @Override
     public void updateTask(Integer id, TaskDTO.UpdateTaskRequest request) {
+        // 1. Kiểm tra tính hợp lệ của deadline
         if (!request.isDeadlineValid()) {
             throw new APIException(ErrorEnum.TASK_DEADLINE_BEFORE_START_DATE, "Deadline của công việc phải bằng hoặc sau ngày bắt đầu.");
         }
+
+        // 2. Lấy thông tin công việc và các user liên quan
         TaskEntity task = taskRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + id));
 
+        // 3. Tạo snapshot trạng thái CŨ để so sánh và ghi lịch sử
         ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
         int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
 
-        Set<Integer> allUserIds = new HashSet<>();
-        task.getUserTasks().forEach(ut -> allUserIds.add(ut.getUsers().getId()));
-        if (request.assignerIds() != null) allUserIds.addAll(request.assignerIds());
-        if (request.assigneeIds() != null) allUserIds.addAll(request.assigneeIds());
-        if (request.approverIds() != null) allUserIds.addAll(request.approverIds());
-        if (request.observerIds() != null) allUserIds.addAll(request.observerIds());
-
-        // Tạo một bản đồ (map) để tra cứu User, tránh query DB nhiều lần
-        Map<Integer, UserEntity> userMap = userRepository.findAllById(allUserIds).stream()
-                .collect(Collectors.toMap(UserEntity::getId, user -> user));
-
-        // 2. Xóa các UserTask cũ khỏi collection trong bộ nhớ
-        task.getUserTasks().clear();
-        // 3. Cập nhật các trường thông tin của task
+        // 4. Cập nhật các trường thông tin cơ bản của công việc
         if (request.title() != null) task.setTitle(request.title());
         if (request.content() != null) task.setContent(request.content());
         if (request.note() != null) task.setNote(request.note());
         if (request.deadline() != null) task.setDeadline(request.deadline());
         if (request.startDate() != null) task.setStartDate(request.startDate());
         if (request.description() != null) task.setDescription(request.description());
-        task.setUpdatedAt(LocalDateTime.now());
-        task.setUpdatedBy(CommonUtils.getCurrentUserName());
 
-        // 4. Thêm các UserTask mới vào collection trong bộ nhớ
-        addUserTasks(request.assignerIds(), task, UserTaskEnum.ASSIGNER, userMap);
-        addUserTasks(request.assigneeIds(), task, UserTaskEnum.ASSIGNEE, userMap);
-        addUserTasks(request.approverIds(), task, UserTaskEnum.APPROVER, userMap);
-        addUserTasks(request.observerIds(), task, UserTaskEnum.OBSERVER, userMap);
+        // 5. [TỐI ƯU] Xử lý cập nhật danh sách người dùng một cách hiệu quả
+        updateUserAssignments(task, request);
 
-        // 5. Chụp snapshot SAU khi tất cả thay đổi trong bộ nhớ đã hoàn tất
+        // 6. Chụp snapshot trạng thái MỚI sau khi đã thay đổi
         ObjectNode afterSnapshot = buildTaskSnapshot(task, task.getUserTasks());
 
-        // 6. Tạo delta để kiểm tra xem có thay đổi thực sự không
+        // 7. Tạo "delta" (sự khác biệt) để ghi vào lịch sử
+        // (Cần userMap để hiển thị tên người dùng trong lịch sử)
+        Set<Integer> allUserIds = gatherAllUserIds(task, request);
+        Map<Integer, UserEntity> userMap = userRepository.findAllById(allUserIds).stream()
+                .collect(Collectors.toMap(UserEntity::getId, user -> user));
         ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
 
-        // 7. NẾU CÓ THAY ĐỔI, MỚI THỰC HIỆN GHI VÀO CSDL
+        // 8. Nếu có thay đổi, mới thực hiện ghi vào CSDL và phát sự kiện
         if (!delta.isEmpty()) {
             task.setUpdatedAt(LocalDateTime.now());
             task.setUpdatedBy(CommonUtils.getCurrentUserName());
@@ -403,6 +393,7 @@ public class TaskServiceImpl implements TaskService {
             history.add(historyEntry);
             task.setHistory(history);
 
+            // Phát sự kiện thông báo về các trường đã được cập nhật
             List<String> updatedFields = StreamSupport.stream(delta.spliterator(), false)
                     .map(jsonNode -> jsonNode.get("field").asText())
                     .collect(Collectors.toList());
@@ -418,6 +409,73 @@ public class TaskServiceImpl implements TaskService {
         } else {
             log.info("Không có thay đổi nào được phát hiện cho Task ID: {}. Không tạo bản ghi lịch sử.", id);
         }
+    }
+
+    /**
+     * [HÀM HỖ TRỢ MỚI] Cập nhật danh sách người dùng được phân công một cách tối ưu.
+     */
+    private void updateUserAssignments(TaskEntity task, TaskDTO.UpdateTaskRequest request) {
+        // Cập nhật cho từng vai trò: Assigner, Assignee, Approver, Observer
+        updateRoleAssignments(task, request.assignerIds(), UserTaskEnum.ASSIGNER);
+        updateRoleAssignments(task, request.assigneeIds(), UserTaskEnum.ASSIGNEE);
+        updateRoleAssignments(task, request.approverIds(), UserTaskEnum.APPROVER);
+        updateRoleAssignments(task, request.observerIds(), UserTaskEnum.OBSERVER);
+    }
+
+    /**
+     * [HÀM HỖ TRỢ MỚI] So sánh và cập nhật danh sách user cho một vai trò cụ thể.
+     */
+    private void updateRoleAssignments(TaskEntity task, List<Integer> newUserIds, UserTaskEnum role) {
+        if (newUserIds == null) {
+            return; // Nếu request không có danh sách cho vai trò này, bỏ qua
+        }
+
+        Set<Integer> newIdSet = new HashSet<>(newUserIds);
+
+        // Lấy danh sách user hiện tại của vai trò này từ trong task
+        Set<UserTaskEntity> currentAssignments = task.getUserTasks().stream()
+                .filter(ut -> ut.getRole().equals(role.getCode()))
+                .collect(Collectors.toSet());
+
+        Set<Integer> currentIdSet = currentAssignments.stream()
+                .map(ut -> ut.getUsers().getId())
+                .collect(Collectors.toSet());
+
+        // Tìm những user cần xóa: có trong danh sách cũ nhưng không có trong danh sách mới
+        List<UserTaskEntity> toRemove = currentAssignments.stream()
+                .filter(ut -> !newIdSet.contains(ut.getUsers().getId()))
+                .toList();
+
+        // Tìm những ID user cần thêm: có trong danh sách mới nhưng không có trong danh sách cũ
+        Set<Integer> toAddIds = newIdSet.stream()
+                .filter(id -> !currentIdSet.contains(id))
+                .collect(Collectors.toSet());
+
+        // Thực hiện xóa
+        if (!toRemove.isEmpty()) {
+            task.getUserTasks().removeAll(toRemove);
+        }
+
+        // Thực hiện thêm mới
+        if (!toAddIds.isEmpty()) {
+            List<UserEntity> usersToAdd = userRepository.findAllById(toAddIds);
+            for (UserEntity user : usersToAdd) {
+                task.getUserTasks().add(new UserTaskEntity(null, user, task, role.getCode()));
+            }
+        }
+    }
+
+    /**
+     * [HÀM HỖ TRỢ MỚI] Gom tất cả các ID người dùng từ trạng thái cũ và mới để truy vấn một lần.
+     */
+    private Set<Integer> gatherAllUserIds(TaskEntity task, TaskDTO.UpdateTaskRequest request) {
+        Set<Integer> allUserIds = new HashSet<>();
+        task.getUserTasks().forEach(ut -> allUserIds.add(ut.getUsers().getId()));
+        if (request.assignerIds() != null) allUserIds.addAll(request.assignerIds());
+        if (request.assigneeIds() != null) allUserIds.addAll(request.assigneeIds());
+        if (request.approverIds() != null) allUserIds.addAll(request.approverIds());
+        if (request.observerIds() != null) allUserIds.addAll(request.observerIds());
+        return allUserIds;
     }
 
     @Override
@@ -511,11 +569,11 @@ public class TaskServiceImpl implements TaskService {
                 .map(ut -> ut.getUsers().getId())
                 .collect(Collectors.toSet());
         List<Integer> usersToActuallyAdd = request.userIds().stream()
-                .filter(id -> !existingUserIdsForRole.contains(id))
+                .filter(userId -> !userTaskRepository.existsByTasks_IdAndUsers_IdAndRole(request.taskId(), userId, request.role()))
                 .toList();
         if (usersToActuallyAdd.isEmpty()) {
             log.info("Không có user mới nào để gán cho vai trò '{}' trong task {}", getRoleName(request.role()), request.taskId());
-            return; // Không có gì thay đổi, kết thúc sớm
+            return;
         }
 
         boolean wasChanged = false;
@@ -568,40 +626,45 @@ public class TaskServiceImpl implements TaskService {
     }
 
     // Ghi log xóa phân công người dùng
-    @Override
     @Transactional
+    @Override
     public void removeUserFromTask(TaskDTO.AssignUserToTaskRequest request) {
+        // 1. Lấy thông tin công việc, đảm bảo nó tồn tại
         TaskEntity task = taskRepository.findByIdWithDetails(request.taskId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc: " + request.taskId()));
 
-        // Lấy danh sách user ID hiện có để tạo userMap cho delta log
+        // 2. Lấy danh sách tất cả người dùng liên quan để có thể tạo delta log chính xác
         Set<Integer> allUserIdsInvolved = task.getUserTasks().stream()
                 .map(ut -> ut.getUsers().getId())
                 .collect(Collectors.toSet());
         Map<Integer, UserEntity> userMap = userRepository.findAllById(allUserIdsInvolved).stream()
                 .collect(Collectors.toMap(UserEntity::getId, user -> user));
 
-        // Chụp snapshot trạng thái phân công CŨ
+        // 3. Chụp snapshot trạng thái phân công CŨ để ghi lại lịch sử
         ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
         int currentVersion = task.getVersion() != null ? task.getVersion() : 1;
 
-        // Tìm các bản ghi UserTaskEntity cần xóa trong bộ nhớ
-        List<UserTaskEntity> assignmentsToRemove = task.getUserTasks().stream()
-                .filter(ut -> ut.getRole().equals(request.role()) && request.userIds().contains(ut.getUsers().getId()))
-                .toList();
+        // 4. [TỐI ƯU] Xóa trực tiếp các bản ghi user-task khỏi CSDL
+        long deletedCount = userTaskRepository.deleteByTasks_IdAndUsers_IdInAndRole(
+                request.taskId(), request.userIds(), request.role()
+        );
 
-        if (assignmentsToRemove.isEmpty()) {
+        // Nếu không có bản ghi nào bị xóa, có thể là do user không được gán vai trò đó
+        if (deletedCount == 0) {
             log.warn("Không tìm thấy user nào với vai trò '{}' để loại bỏ khỏi task {}", getRoleName(request.role()), request.taskId());
-            return; // Không có gì thay đổi, kết thúc sớm
+            return; // Kết thúc sớm, không cần làm gì thêm
         }
 
-        // Xóa các bản ghi khỏi collection. Hibernate sẽ tự xử lý việc xóa khỏi DB nhờ orphanRemoval=true.
-        assignmentsToRemove.forEach(task.getUserTasks()::remove);
+        // 5. Đồng bộ lại trạng thái trong bộ nhớ của đối tượng 'task' để tạo snapshot 'after' chính xác
+        task.getUserTasks().removeIf(ut ->
+                ut.getRole().equals(request.role()) && request.userIds().contains(ut.getUsers().getId())
+        );
 
-        // Chụp snapshot SAU khi thay đổi
+        // 6. Chụp snapshot SAU khi thay đổi và tạo delta
         ObjectNode afterSnapshot = buildTaskSnapshot(task, task.getUserTasks());
         ArrayNode delta = generateDelta(beforeSnapshot, afterSnapshot, userMap);
 
+        // 7. Tạo và lưu bản ghi lịch sử
         String actionMessage = String.format("Gỡ vai trò '%s' khỏi người dùng", getRoleName(request.role()));
         ObjectNode historyEntry = createHistoryEntry(task, actionMessage, delta, currentVersion + 1);
 
@@ -616,13 +679,14 @@ public class TaskServiceImpl implements TaskService {
 
         taskRepository.save(task);
 
+        // 8. Phát sự kiện cho mỗi người dùng đã bị gỡ bỏ
         String actorUsername = CommonUtils.getCurrentUserName();
         String roleName = getRoleName(request.role());
-        assignmentsToRemove.forEach(assignment ->
+        request.userIds().forEach(userId ->
                 applicationEventPublisher.publishEvent(new TaskAssignmentChangedEvent(
                         this,
                         request.taskId(),
-                        assignment.getUsers().getId(),
+                        userId,
                         roleName,
                         actorUsername,
                         TaskAssignmentChangedEvent.ChangeType.REMOVED,
