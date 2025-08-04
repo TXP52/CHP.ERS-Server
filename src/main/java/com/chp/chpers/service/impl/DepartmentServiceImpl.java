@@ -313,6 +313,7 @@ public class DepartmentServiceImpl implements DepartmentService {
             user.setUpdatedAt(LocalDateTime.now());
             user.setUpdatedBy(CommonUtils.getCurrentUserName()); // Lưu tên người thực hiện
         }
+        userRepo.saveAll(usersToUpdate);
     }
 
 
