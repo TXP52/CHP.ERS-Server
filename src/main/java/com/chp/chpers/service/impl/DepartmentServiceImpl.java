@@ -58,6 +58,10 @@ public class DepartmentServiceImpl implements DepartmentService {
     )
     // <<< THAY ĐỔI CHỮ KÝ PHƯƠNG THỨC
     public Integer createDepartment(DepartmentDTO.CreateDepartmentPayload dto) {
+        // Check if department with the same code already exists
+        if (deptRepo.existsByDepartmentCodeAndIsDeletedFalse(dto.departmentCode())) {
+            throw new APIException(ErrorEnum.DEPARTMENT_EXIST);
+        }
         UserEntity head = userRepo.findById(dto.departmentHeadId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy departmentHeadId: " + dto.departmentHeadId()));
@@ -92,6 +96,13 @@ public class DepartmentServiceImpl implements DepartmentService {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                     "Không tìm thấy phòng ban id: " + id);
         }
+
+        // Check if another department with the same code already exists
+        deptRepo.findByDepartmentCodeAndIsDeletedFalse(dto.departmentCode()).ifPresent(existingDept -> {
+            if (deptRepo.existsByDepartmentCodeAndIsDeletedFalse(dto.departmentCode())) {
+                throw new APIException(ErrorEnum.DEPARTMENT_EXIST);
+            }
+        });
 
         UserEntity head = userRepo.findById(dto.departmentHeadId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
@@ -301,7 +312,7 @@ public class DepartmentServiceImpl implements DepartmentService {
                 .filter(id -> !existingUserIds.contains(id))
                 .collect(Collectors.toList());
         if (!missingUserIds.isEmpty()) {
-            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Một hoặc nhiều UserID không tìm thấy trong phòng ban: " + missingUserIds);
+            throw new APIException(ErrorEnum.USER_NOT_FOUND_IN_DEPARTMENT, "Một hoặc nhiều UserID không tìm thấy trong phòng ban: " + missingUserIds);
         }
 
         //5. Cập nhật người dùng để xóa khỏi phòng ban
