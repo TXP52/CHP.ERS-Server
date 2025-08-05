@@ -62,7 +62,10 @@ public enum ErrorEnum {
     ENDDATE_GREATER_THAN_STARTDATE(400, "enddate_greater_than_startdate", "Ngày kết thúc phải lớn hơn ngày bắt đầu"),
     PARENT_PROJECT_NOT_FOUND(404, "parent_project_not_found", "Không tìm thấy dự án cha"),
     PROJECT_NOT_FOUND(404, "project_not_found", "Không tìm thấy dự án"),
-    PROJECT_MANAGER_NOT_FOUND(404, "project_manager_not_found", "Không tìm thấy quản lý dự án");
+    PROJECT_MANAGER_NOT_FOUND(404, "project_manager_not_found", "Không tìm thấy quản lý dự án"),
+
+    // ✅ Department-specific errors
+    USER_NOT_FOUND_IN_DEPARTMENT(404, "user_not_found", "Một hoặc nhiều UserID không tìm thấy trong phòng ban");
 
     private final Integer httpStatus;
     private final String code;

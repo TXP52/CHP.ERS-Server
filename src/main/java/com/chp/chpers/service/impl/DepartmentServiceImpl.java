@@ -301,7 +301,7 @@ public class DepartmentServiceImpl implements DepartmentService {
                 .filter(id -> !existingUserIds.contains(id))
                 .collect(Collectors.toList());
         if (!missingUserIds.isEmpty()) {
-            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Một hoặc nhiều UserID không tìm thấy trong phòng ban: " + missingUserIds);
+            throw new APIException(ErrorEnum.USER_NOT_FOUND_IN_DEPARTMENT, "Một hoặc nhiều UserID không tìm thấy trong phòng ban: " + missingUserIds);
         }
 
         //5. Cập nhật người dùng để xóa khỏi phòng ban
