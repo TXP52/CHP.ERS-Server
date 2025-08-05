@@ -1,3 +1,4 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-cbdcd67fd18daed1ffd8a7e9ee476cec13136020/src/main/java/com/chp/chpers/dto/ProjectDTO.java
 package com.chp.chpers.dto;
 
 import jakarta.validation.constraints.NotBlank;
@@ -63,7 +64,9 @@ public class ProjectDTO {
             String linkFolder,
             LocalDate estimatedStartDate,
             LocalDate estimatedEndDate,
-            LocalDate warrantyEndDate
+            LocalDate warrantyEndDate,
+            Integer status,
+            Integer completionPercentage
     ) {}
 
     /*---------- Project Hierarchy Item for recursive children ----------*/
@@ -79,7 +82,9 @@ public class ProjectDTO {
             Boolean isDeleted,
             Integer parentId,
             String parentName,
-            List<ProjectHierarchyItem> childProjects // Recursive list
+            List<ProjectHierarchyItem> childProjects, // Recursive list
+            Integer status,
+            Integer completionPercentage
     ) {}
 
     /*---------- Project Detail ----------*/
@@ -100,7 +105,9 @@ public class ProjectDTO {
             LocalDate estimatedStartDate,
             LocalDate estimatedEndDate,
             LocalDate warrantyEndDate,
-            List<ProjectHierarchyItem> childProjects
+            List<ProjectHierarchyItem> childProjects,
+            Integer status,
+            Integer completionPercentage
     ) {}
 
     /*---------- List Item ----------*/
@@ -115,7 +122,9 @@ public class ProjectDTO {
             LocalDate endDate,
             Boolean isDeleted,
             Integer parentId,
-            String parentName
+            String parentName,
+            Integer status,
+            Integer completionPercentage
     ) {}
 
     /*---------- List Item for project of current user----------*/
@@ -132,7 +141,9 @@ public class ProjectDTO {
             Integer parentId,
             String parentName,
             Long taskCount,
-            Long requestCount
+            Long requestCount,
+            Integer status,
+            Integer completionPercentage
     ) {}
 
     /*---------- List Response ----------*/
