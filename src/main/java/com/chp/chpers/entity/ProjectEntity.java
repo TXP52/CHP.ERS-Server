@@ -110,4 +110,5 @@ public class ProjectEntity {
     @Column(name = "completion_percentage")
     private Integer completionPercentage;
 
+
 }

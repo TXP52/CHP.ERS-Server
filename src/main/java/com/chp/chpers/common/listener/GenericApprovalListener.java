@@ -35,7 +35,8 @@ public class GenericApprovalListener {
             "DEPARTMENT", DepartmentService.class,
             "PROJECT", ProjectService.class,
             "USER", UserService.class,
-            "WORK_EXPERIENCE", WorkExperienceService.class
+            "WORK_EXPERIENCE", WorkExperienceService.class,
+            "PROJECT_PARTICIPATION", ProjectParticipationService.class
             // Thêm các cặp key-value khác ở đây khi có thêm luồng phê duyệt mới
     );
 
