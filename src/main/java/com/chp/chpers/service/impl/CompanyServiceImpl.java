@@ -62,6 +62,12 @@ public class CompanyServiceImpl implements CompanyService {
             descriptionTemplate = "Yêu cầu tạo công ty mới",
             targetMethodName = "createCompany")
     public Integer createCompany(CompanyDTO.CreateCompanyRequest dto) {
+
+        // Check if company with the same tax code already exists
+        if (companyRepo.existsByTaxCodeAndIsDeletedFalse(dto.taxCode())) {
+            throw new APIException(ErrorEnum.COMPANY_EXIST, "Công ty với mã số thuế '" + dto.taxCode() + "' đã tồn tại.");
+        }
+
         UserEntity director = userRepo.findById(dto.directorId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy directorId: " + dto.directorId()));
@@ -90,6 +96,14 @@ public class CompanyServiceImpl implements CompanyService {
         if (company == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công ty với id: " + id);
         }
+
+        // Check if another company with the same tax code already exists
+        companyRepo.findByTaxCodeAndIsDeletedFalse(dto.taxCode()).ifPresent(existingCompany -> {
+            if (!existingCompany.getId().equals(id)) {
+                throw new APIException(ErrorEnum.COMPANY_EXIST, "Công ty với mã số thuế '" + dto.taxCode() + "' đã tồn tại.");
+            }
+        });
+
         UserEntity director = userRepo.findById(dto.directorId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy directorId: " + dto.directorId()));
 
