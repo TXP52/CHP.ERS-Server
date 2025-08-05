@@ -103,5 +103,4 @@ public class ProjectEntity {
     @Version
     @Column(name = "version")
     private Integer version = 1;
-
 }

@@ -68,10 +68,6 @@ public class ProjectParticipationServiceImpl implements ProjectParticipationServ
 
     @Override
     @Transactional
-    @RequiresApproval(
-            resourceCode = "PROJECT_PARTICIPATION",
-            descriptionTemplate = "Yêu cầu tạo kinh nghiệm dự ná cho người dùng",
-            targetMethodName = "addProjectParticipation")
     public Integer addProjectParticipation(ProjectParticipationDTO.CreateProjectParticipationRequest request) {
         UserEntity user = userRepo.findById(request.userId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User ID không tìm thấy: " + request.userId())); //

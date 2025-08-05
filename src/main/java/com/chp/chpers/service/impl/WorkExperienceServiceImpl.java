@@ -62,10 +62,6 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
 
     @Override
     @Transactional
-    @RequiresApproval(
-            resourceCode = "WORK_EXPERIENCE",
-            descriptionTemplate = "Yêu thêm kinh nghiệm làm việc cho nhân viên",
-            targetMethodName = "addWorkExperience")
     public Integer addWorkExperience(WorkExperienceDTO.CreateWorkExperienceRequest request) {
         UserEntity user = userRepo.findById(request.userId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy User ID: " + request.userId())); //
