@@ -1,6 +1,7 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.constant.ProjectStatusEnum;
 import com.chp.chpers.common.constant.TaskEnum;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.event.category.ProjectCreatedEvent;
@@ -64,7 +65,7 @@ public class ProjectServiceImpl implements ProjectService {
             resourceCode = "PROJECT",
             descriptionTemplate = "Yêu cầu tạo dự án '{{name}}' do '{{projectManagerName}}' quản lý",
             targetMethodName = "createProject")
-    public Integer createProject(ProjectDTO.CreateProjectPayload dto) { // <-- THAY ĐỔI Ở ĐÂY
+    public Integer createProject(ProjectDTO.CreateProjectPayload dto) {
         UserEntity projectManager = userRepo.findById(dto.projectManagerId())
                 .orElseThrow(() -> new APIException(ErrorEnum.PROJECT_MANAGER_NOT_FOUND,
                         "Không tìm thấy projectManagerId: " + dto.projectManagerId()));
@@ -77,6 +78,8 @@ public class ProjectServiceImpl implements ProjectService {
         project.setCreatedAt(LocalDateTime.now());
         project.setCreatedBy(CommonUtils.getCurrentUserName());
         project.setIsDeleted(false);
+        project.setStatus(ProjectStatusEnum.ASSIGNED.getCode());
+        project.setCompletionPercentage(0);
 
         if (dto.parentId() != null) {
             ProjectEntity parentProject = projectRepo.findByIdAndIsDeletedFalse(dto.parentId());
@@ -153,6 +156,10 @@ public class ProjectServiceImpl implements ProjectService {
 
         return savedProject.getId();
     }
+
+
+
+
 
     @Transactional(noRollbackFor = ApprovalPendingException.class)
     @Override
@@ -359,7 +366,9 @@ public class ProjectServiceImpl implements ProjectService {
                 project.getEstimatedStartDate(),
                 project.getEstimatedEndDate(),
                 project.getWarrantyEndDate(),
-                childProjectItems
+                childProjectItems,
+                project.getStatus(),
+                project.getCompletionPercentage()
         );
     }
 
@@ -414,7 +423,9 @@ public class ProjectServiceImpl implements ProjectService {
                     child.getIsDeleted(),
                     child.getParent() != null ? child.getParent().getId() : null,
                     child.getParent() != null ? child.getParent().getName() : null,
-                    getChildProjectsRecursive(child.getId()) // Recursive call
+                    getChildProjectsRecursive(child.getId()),
+                    child.getStatus(),
+                    child.getCompletionPercentage()
             );
         }).collect(Collectors.toList());
     }
@@ -520,7 +531,9 @@ public class ProjectServiceImpl implements ProjectService {
                             project.getEndDate(),
                             project.getIsDeleted(),
                             parentId,
-                            parentName
+                            parentName,
+                            project.getStatus(),
+                            project.getCompletionPercentage()
                     );
                 }).collect(Collectors.toList());
 
@@ -638,7 +651,9 @@ public class ProjectServiceImpl implements ProjectService {
                             project.getEndDate(),
                             project.getIsDeleted(),
                             parentId,
-                            parentName
+                            parentName,
+                            project.getStatus(),
+                            project.getCompletionPercentage()
                     );
                 }).collect(Collectors.toList());
 
@@ -756,7 +771,9 @@ public class ProjectServiceImpl implements ProjectService {
                             project.getEndDate(),
                             project.getIsDeleted(),
                             parentId,
-                            parentName
+                            parentName,
+                            project.getStatus(),
+                            project.getCompletionPercentage()
                     );
                 }).collect(Collectors.toList());
 
@@ -916,7 +933,9 @@ public class ProjectServiceImpl implements ProjectService {
                             parentId,
                             parentName,
                             taskCount,
-                            requestCount
+                            requestCount,
+                            project.getStatus(),
+                            project.getCompletionPercentage()
                     );
                 }).collect(Collectors.toList());
 
@@ -975,6 +994,8 @@ public class ProjectServiceImpl implements ProjectService {
         projectEntity.setEstimatedStartDate(src.estimatedStartDate());
         projectEntity.setEstimatedEndDate(src.estimatedEndDate());
         projectEntity.setWarrantyEndDate(src.warrantyEndDate());
+        projectEntity.setStatus(src.status());
+        projectEntity.setCompletionPercentage(src.completionPercentage());
 
         if (src.departmentsId() != null) {
             DepartmentEntity department = departmentRepo.findByIdAndIsDeletedFalse(src.departmentsId());

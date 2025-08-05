@@ -103,4 +103,12 @@ public class ProjectEntity {
     @Version
     @Column(name = "version")
     private Integer version = 1;
+
+    @Column(name = "status")
+    private Integer status;
+
+    @Column(name = "completion_percentage")
+    private Integer completionPercentage;
+
+
 }
