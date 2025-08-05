@@ -1,3 +1,5 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-4ce4e53b7652083ba142842c82dca9343c92b2c2/src/main/java/com/chp/chpers/repository/UserTaskRepository.java
+
 package com.chp.chpers.repository;
 
 import com.chp.chpers.entity.UserTaskEntity;
@@ -44,6 +46,12 @@ public interface UserTaskRepository extends JpaRepository<UserTaskEntity, Intege
             Pageable pageable
     );
 
+    // --- BẮT ĐẦU TỐI ƯU ---
+
+    /**
+     * [TỐI ƯU] Xóa một bản ghi user-task cụ thể.
+     * @return Số lượng bản ghi đã xóa.
+     */
     @Modifying
     long deleteByTasks_IdAndUsers_IdAndRole(Integer taskId, Integer userId, Integer role);
 
@@ -64,8 +72,14 @@ public interface UserTaskRepository extends JpaRepository<UserTaskEntity, Intege
     """)
     List<Object[]> countTasksPerUserInProject(@Param("projectId") Integer projectId, @Param("userIds") List<Integer> userIds);
 
+    /**
+     * [TỐI ƯU] Kiểm tra sự tồn tại của một user với một vai trò cụ thể trong task.
+     */
     boolean existsByTasks_IdAndUsers_IdAndRole(Integer taskId, Integer userId,Integer roleId);
 
+    /**
+     * [TỐI ƯU] Xóa nhiều user khỏi một vai trò trong task.
+     */
     @Modifying
     long deleteByTasks_IdAndUsers_IdInAndRole(Integer taskId, List<Integer> userIds, Integer role);
 
@@ -73,6 +87,9 @@ public interface UserTaskRepository extends JpaRepository<UserTaskEntity, Intege
     @Query("DELETE FROM UserTaskEntity ut WHERE ut.tasks.id = :taskId")
     void deleteByTasks_Id(@Param("taskId") Integer taskId);
 
+    /**
+     * [TỐI ƯU] Kiểm tra xem một user có liên quan đến task không (bất kể vai trò).
+     */
     boolean existsByTasks_IdAndUsers_Id(Integer taskId, Integer userId);
 
 }

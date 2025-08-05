@@ -586,13 +586,27 @@ public class NotificationServiceImpl implements NotificationService {
                 if ("note".equals(propertyName)) return task.getNote() != null ? task.getNote() : "";
                 if ("heading".equals(propertyName)) return task.getHeading() != null ? task.getHeading().toString() : "";
             }
-            // === KẾT THÚC BỔ SUNG ===
+            // === START: LOGIC MỚI ĐỂ SỬA LỖI ===
+            else if (obj instanceof EmployeeContractEntity contract) {
+                if ("contractNo".equals(propertyName)) return contract.getContractNo();
+                if ("expiryDate".equals(propertyName) && contract.getExpiryDate() != null) return contract.getExpiryDate().toString();
+                if ("company.name".equals(propertyName) && contract.getCompany() != null) return contract.getCompany().getName();
+            } else if (obj instanceof PermissionEntity permission) {
+                if ("name".equals(propertyName)) return permission.getName();
+            } else if (obj instanceof CertificateEntity certificate) {
+                if ("name".equals(propertyName)) return certificate.getName();
+                if ("institution".equals(propertyName)) return certificate.getInstitution();
+            } else if (obj instanceof UserSkillEntity userSkill) {
+                if ("skill.name".equals(propertyName) && userSkill.getSkill() != null) return userSkill.getSkill().getName();
+            }
+            // === END: LOGIC MỚI ĐỂ SỬA LỖI ===
             return "";
         } catch (Exception e) {
             log.error("Error getting property '{}' from object of type {}", propertyName, obj.getClass().getSimpleName(), e);
             return "";
         }
     }
+
 
     private Set<UserEntity> findRecipientsFromCriteria(JsonNode criteria) {
         if (criteria == null || !criteria.has("type") || !criteria.has("ids")) {
@@ -740,14 +754,12 @@ public class NotificationServiceImpl implements NotificationService {
      */
     private NotificationDTO.NotificationItem mapEntityToNotificationItem(NotificationEntity entity) {
         return NotificationDTO.NotificationItem.builder()
-                .id(entity.getId().longValue()) // Chuyển đổi Integer sang Long
+                .id(entity.getId().longValue())
                 .title(entity.getTitle())
                 .content(entity.getContent())
                 .url(entity.getUrl())
                 .navigationPayload(entity.getNavigationPayload())
                 .createdAt(entity.getCreatedAt())
-                // Đối với admin view, không có khái niệm "đã đọc" cá nhân
-                // nên có thể để mặc định là true hoặc false tùy theo yêu cầu hiển thị.
                 .isRead(true)
                 .build();
     }
