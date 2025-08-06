@@ -95,7 +95,7 @@ public class DepartmentServiceImpl implements DepartmentService {
 
         // Check if another department with the same code already exists
         deptRepo.findByDepartmentCodeAndIsDeletedFalse(dto.departmentCode()).ifPresent(existingDept -> {
-            if (deptRepo.existsByDepartmentCodeAndIsDeletedFalse(dto.departmentCode().toUpperCase())) {
+            if (!existingDept.getId().equals(id)) { // So sánh ID của phòng ban tìm được với ID phòng ban đang cập nhật
                 throw new APIException(ErrorEnum.DEPARTMENT_EXIST);
             }
         });
