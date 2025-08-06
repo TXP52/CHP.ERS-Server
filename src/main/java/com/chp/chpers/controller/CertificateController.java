@@ -92,7 +92,7 @@ public class CertificateController {
         return APIResponse.build(responsePage);
     }
 
-    @GetMapping("/user/{userId}/search")
+    @GetMapping("/user/search")
     @Operation(summary = "Tìm kiếm trong danh sách chứng chỉ của một người dùng")
     @ProfileManagementPermissions.CanReadCertificate
     public ResponseEntity<APIResponse<PaginatedResponse<CertificateDTO.CertificateListItem>>> searchCertificatesByUser(
