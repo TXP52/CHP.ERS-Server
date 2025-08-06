@@ -58,10 +58,6 @@ public class DepartmentServiceImpl implements DepartmentService {
     )
     // <<< THAY ĐỔI CHỮ KÝ PHƯƠNG THỨC
     public Integer createDepartment(DepartmentDTO.CreateDepartmentPayload dto) {
-        // Check if department with the same code already exists
-        if (deptRepo.existsByDepartmentCodeAndIsDeletedFalse(dto.departmentCode())) {
-            throw new APIException(ErrorEnum.DEPARTMENT_EXIST);
-        }
         UserEntity head = userRepo.findById(dto.departmentHeadId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy departmentHeadId: " + dto.departmentHeadId()));
@@ -99,7 +95,7 @@ public class DepartmentServiceImpl implements DepartmentService {
 
         // Check if another department with the same code already exists
         deptRepo.findByDepartmentCodeAndIsDeletedFalse(dto.departmentCode()).ifPresent(existingDept -> {
-            if (deptRepo.existsByDepartmentCodeAndIsDeletedFalse(dto.departmentCode())) {
+            if (deptRepo.existsByDepartmentCodeAndIsDeletedFalse(dto.departmentCode().toUpperCase())) {
                 throw new APIException(ErrorEnum.DEPARTMENT_EXIST);
             }
         });
