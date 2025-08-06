@@ -79,7 +79,7 @@ public class CertificateController {
         return APIResponse.build(null, "Xóa chứng chỉ thành công.");
     }
 
-    @GetMapping("/user/{userId}")
+    @GetMapping("")
     @Operation(summary = "Lấy danh sách chứng chỉ của một người dùng (phân trang, sắp xếp)")
     @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'CERTIFICATE', T(com.chp.chpers.common.constant.OpEnum).READ)")
     public ResponseEntity<APIResponse<PaginatedResponse<CertificateDTO.CertificateListItem>>> listCertificatesByUser(
@@ -93,7 +93,7 @@ public class CertificateController {
         return APIResponse.build(responsePage);
     }
 
-    @GetMapping("/user/search")
+    @GetMapping("/search")
     @Operation(summary = "Tìm kiếm trong danh sách chứng chỉ của một người dùng")
     @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'CERTIFICATE', T(com.chp.chpers.common.constant.OpEnum).READ)")
     public ResponseEntity<APIResponse<PaginatedResponse<CertificateDTO.CertificateListItem>>> searchCertificatesByUser(
