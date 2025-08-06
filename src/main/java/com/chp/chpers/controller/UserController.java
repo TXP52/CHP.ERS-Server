@@ -59,7 +59,6 @@ public class UserController {
 
     @GetMapping("/list")
     @Operation(summary = "Danh sách người dùng với filter, sort, search")
-    @UserPermissions.CanRead // Giữ nguyên
     public ResponseEntity<APIResponse<PaginatedResponse<UserListDTO>>> getUserList(
             @RequestParam(name = "roleId", required = false) Integer roleId,
             @RequestParam(name = "departmentId", required = false) Integer departmentId,
@@ -75,7 +74,6 @@ public class UserController {
 
     @GetMapping("/search")
     @Operation(summary = "Tìm kiếm và lọc người dùng theo nhiều tiêu chí")
-    @UserPermissions.CanRead // Giữ nguyên
     public ResponseEntity<APIResponse<PaginatedResponse<UserListDTO>>> searchUsers(
             @RequestParam(name = "searchTerm", required = false) String searchTerm,
             @RequestParam(name = "searchBy", defaultValue = "all") String searchBy,
@@ -98,7 +96,6 @@ public class UserController {
 
     @PostMapping("/advance-search")
     @Operation(summary = "Tìm kiếm người dùng nâng cao")
-    @UserPermissions.CanRead
     public ResponseEntity<APIResponse<PaginatedResponse<UsersDTO.UserListDTO>>> searchUsersAdvance(
             @RequestBody @Valid UserSearchRequestDTO.UserSearchRequest userSearchRequestDTO
     ) {
