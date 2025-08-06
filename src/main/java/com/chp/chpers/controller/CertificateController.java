@@ -30,6 +30,7 @@ public class CertificateController {
     @Operation(summary = "Tạo mới chứng chỉ cho người dùng (kèm file upload nếu có)")
     @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'CERTIFICATE', T(com.chp.chpers.common.constant.OpEnum).CREATE)")
     public ResponseEntity<APIResponse<Integer>> createCertificate(
+            @RequestParam(required = false) Integer userId,
             @RequestPart("data") String certificateDtoString,
             @RequestPart(value = "file", required = false) MultipartFile file) {
         try {
@@ -48,6 +49,7 @@ public class CertificateController {
     @Operation(summary = "Cập nhật thông tin chứng chỉ (kèm file upload nếu có)")
     @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'CERTIFICATE', T(com.chp.chpers.common.constant.OpEnum).UPDATE)")
     public ResponseEntity<APIResponse<Void>> updateCertificate(
+            @PathVariable Integer userId,
             @PathVariable Integer id,
             @RequestPart("data") String certificateDtoString,
             @RequestPart(value = "file", required = false) MultipartFile file) {
@@ -65,8 +67,7 @@ public class CertificateController {
 
     @GetMapping("/{id}")
     @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'CERTIFICATE', T(com.chp.chpers.common.constant.OpEnum).READ)")
-    @ProfileManagementPermissions.CanReadCertificate
-    public ResponseEntity<APIResponse<CertificateDTO.CertificateDetail>> getCertificateDetail(@PathVariable Integer id) {
+    public ResponseEntity<APIResponse<CertificateDTO.CertificateDetail>> getCertificateDetail(@RequestParam(required = false) Integer userId, @PathVariable Integer id) {
         CertificateDTO.CertificateDetail detail = certificateService.getCertificateDetail(id);
         return APIResponse.build(detail);
     }
@@ -74,7 +75,7 @@ public class CertificateController {
     @DeleteMapping("/{id}")
     @Operation(summary = "Xóa (soft delete) một chứng chỉ")
     @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'CERTIFICATE', T(com.chp.chpers.common.constant.OpEnum).DELETE)")
-    public ResponseEntity<APIResponse<Void>> deleteCertificate(@PathVariable Integer id) {
+    public ResponseEntity<APIResponse<Void>> deleteCertificate(@RequestParam(required = false) Integer userId, @PathVariable Integer id) {
         certificateService.deleteCertificate(id);
         return APIResponse.build(null, "Xóa chứng chỉ thành công.");
     }
@@ -112,6 +113,7 @@ public class CertificateController {
     @Operation(summary = "Lấy danh sách chứng chỉ liên quan đến một kỹ năng của nhân viên")
     @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'CERTIFICATE', T(com.chp.chpers.common.constant.OpEnum).READ)")
     public ResponseEntity<APIResponse<PaginatedResponse<CertificateDTO.CertificateListItem>>> listCertificatesByUserSkill(
+            @RequestParam(required = false) Integer userId,
             @PathVariable Integer userSkillId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
