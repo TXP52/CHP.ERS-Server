@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface DepartmentService {
     Integer createDepartment(DepartmentDTO.CreateDepartmentPayload dto);
-    void updateDepartment(Integer id, DepartmentDTO.UpdateDepartmentRequest dto);  // thêm param id
+    void updateDepartment(Integer id, DepartmentDTO.UpdateDepartmentRequest dto);
     void disableDepartment(Integer id);
     DepartmentDTO.DepartmentDetail getDepartmentDetail(Integer id);
     DepartmentDTO.DepartmentListResponse listDepartments();

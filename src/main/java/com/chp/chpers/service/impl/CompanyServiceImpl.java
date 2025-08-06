@@ -60,11 +60,10 @@ public class CompanyServiceImpl implements CompanyService {
     @Transactional(noRollbackFor = ApprovalPendingException.class)
     @RequiresApproval(
             resourceCode = "COMPANY",
-            descriptionTemplate = "Yêu cầu tạo công ty mới",
+            descriptionTemplate = "Yêu cầu tạo công ty mới '{{name}}' do '{{directorName}}' quản lý",
             targetMethodName = "createCompany")
-    public Integer createCompany(CompanyDTO.CreateCompanyRequest dto) {
+    public Integer createCompany(CompanyDTO.CreateCompanyPayload dto) {
 
-        // Check if company with the same tax code already exists
         if (companyRepo.existsByTaxCodeAndIsDeletedFalse(dto.taxCode())) {
             throw new APIException(ErrorEnum.COMPANY_EXIST, "Công ty với mã số thuế '" + dto.taxCode() + "' đã tồn tại.");
         }
@@ -74,7 +73,7 @@ public class CompanyServiceImpl implements CompanyService {
                         "Không tìm thấy directorId: " + dto.directorId()));
 
         CompanyEntity company = new CompanyEntity();
-        copyCreateFields(dto, company);
+        copyCreateFields(dto, company); // Sử dụng helper mới
         company.setDirector(director);
         company.setCreatedAt(LocalDateTime.now());
         company.setCreatedBy(CommonUtils.getCurrentUserName());
@@ -236,7 +235,7 @@ public class CompanyServiceImpl implements CompanyService {
 
 
     /*--------- Helper copy fields ----------*/
-    private static void copyCreateFields(CompanyDTO.CreateCompanyRequest src, CompanyEntity dst) {
+    private static void copyCreateFields(CompanyDTO.CreateCompanyPayload src, CompanyEntity dst) {
         dst.setName(src.name());
         dst.setTaxCode(src.taxCode());
         dst.setAddress(src.address());
