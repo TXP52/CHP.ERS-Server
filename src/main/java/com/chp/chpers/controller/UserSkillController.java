@@ -1,7 +1,6 @@
 package com.chp.chpers.controller;
 
 import com.chp.chpers.common.dto.APIResponse;
-import com.chp.chpers.config.security.authz.annotations.resources.ProfileManagementPermissions; // Import mới
 import com.chp.chpers.dto.UserSkillDTO;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.service.UserSkillService;
@@ -11,6 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -23,52 +23,48 @@ public class UserSkillController {
 
     @PostMapping
     @Operation(summary = "Thêm một kỹ năng cho nhân viên")
-    @ProfileManagementPermissions.CanCreateUserSkill
+    @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'USER_SKILL', T(com.chp.chpers.common.constant.OpEnum).CREATE)")
     public ResponseEntity<APIResponse<Integer>> addUserSkill(
             @PathVariable Integer userId,
             @Valid @RequestBody UserSkillDTO.CreateUSRequest req) {
-
         Integer userSkillId = userSkillService.addUserSkill(userId, req);
         return APIResponse.build(userSkillId);
     }
 
     @PutMapping("/{userSkillId}")
     @Operation(summary = "Cập nhật một kỹ năng của nhân viên (ví dụ: xác thực, mô tả)")
-    @ProfileManagementPermissions.CanUpdateUserSkill
+    @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'USER_SKILL', T(com.chp.chpers.common.constant.OpEnum).UPDATE)")
     public ResponseEntity<APIResponse<Void>> updateUserSkill(
-            @PathVariable Integer userId, // Giữ lại để URL được tường minh, dù có thể không dùng trực tiếp
+            @PathVariable Integer userId,
             @PathVariable("userSkillId") Integer id,
             @Valid @RequestBody UserSkillDTO.UpdateUSRequest req) {
-
         userSkillService.updateUserSkill(id, req);
         return APIResponse.build(null);
     }
 
     @DeleteMapping("/{userSkillId}")
     @Operation(summary = "Xóa (soft delete) một kỹ năng khỏi nhân viên")
-    @ProfileManagementPermissions.CanDeleteUserSkill
+    @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'USER_SKILL', T(com.chp.chpers.common.constant.OpEnum).DELETE)")
     public ResponseEntity<APIResponse<Void>> removeUserSkill(
             @PathVariable Integer userId,
             @PathVariable("userSkillId") Integer id) {
-
         userSkillService.removeUserSkill(id);
         return APIResponse.build(null);
     }
 
     @GetMapping("/{userSkillId}")
     @Operation(summary = "Lấy chi tiết một kỹ năng của nhân viên")
-    @ProfileManagementPermissions.CanReadUserSkill
+    @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'USER_SKILL', T(com.chp.chpers.common.constant.OpEnum).READ)")
     public ResponseEntity<APIResponse<UserSkillDTO.USDetail>> getUserSkillDetail(
             @PathVariable Integer userId,
             @PathVariable("userSkillId") Integer id) {
-
         UserSkillDTO.USDetail detail = userSkillService.getUserSkillDetail(id);
         return APIResponse.build(detail);
     }
 
     @GetMapping
     @Operation(summary = "Lấy danh sách kỹ năng của nhân viên (phân trang, sắp xếp, tìm kiếm)")
-    @ProfileManagementPermissions.CanReadUserSkill
+    @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'USER_SKILL', T(com.chp.chpers.common.constant.OpEnum).READ)")
     public ResponseEntity<APIResponse<PaginatedResponse<UserSkillDTO.USListItem>>> listUserSkills(
             @PathVariable Integer userId,
             @RequestParam(name = "search", required = false) String search,
@@ -96,4 +92,5 @@ public class UserSkillController {
                 userSkillService.listUserSkillsByUser(currentUserId, search, sortBy, sortDir, page, size);
         return APIResponse.build(responsePage);
     }
+
 }
