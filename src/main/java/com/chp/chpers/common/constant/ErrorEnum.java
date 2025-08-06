@@ -69,6 +69,10 @@ public enum ErrorEnum {
     DEPARTMENT_EXIST(400, "department_exist", "Phòng ban đã tồn tại"),
     USER_NOT_FOUND_IN_DEPARTMENT(404, "user_not_found", "Một hoặc nhiều UserID không tìm thấy trong phòng ban"),
 
+    // ✅ Skill-specific errors
+    SKILL_NOT_FOUND(404, "skill_not_found", "Không tìm thấy kỹ năng"),
+    SKILL_EXIST(400, "skill_exist", "Kỹ năng đã tồn tại"),
+
     // ✅ Company-specific errors
     COMPANY_NOT_FOUND(404, "department_not_found", "Không tìm thấy công ty"),
     COMPANY_EXIST(400, "department_exist", "Công ty đã tồn tại");
