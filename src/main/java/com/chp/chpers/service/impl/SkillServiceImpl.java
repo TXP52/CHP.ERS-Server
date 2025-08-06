@@ -32,7 +32,7 @@ public class SkillServiceImpl implements SkillService {
         if (skillRepo.findByIsDeletedFalseAndNameContainingIgnoreCase(dto.name(), Pageable.ofSize(1))
                 .hasContent()) {
             throw new APIException(
-                    ErrorEnum.INVALID_REQUEST,
+                    ErrorEnum.SKILL_EXIST,
                     "Kỹ năng '" + dto.name() + "' đã tồn tại"
             );
         }
@@ -58,9 +58,18 @@ public class SkillServiceImpl implements SkillService {
     public void updateSkill(Integer id, SkillDTO.UpdateSkillRequest dto) {
         SkillEntity skill = skillRepo.findById(id)
                 .orElseThrow(() -> new APIException(
-                        ErrorEnum.RESOURCE_NOT_FOUND,
+                        ErrorEnum.SKILL_NOT_FOUND,
                         "Không tìm thấy kỹ năng ID " + id
                 ));
+
+        // Kiểm tra không trùng tên (có thể add thêm nếu cần)
+        if (skillRepo.findByIsDeletedFalseAndNameContainingIgnoreCase(dto.name(), Pageable.ofSize(1))
+                .hasContent()) {
+            throw new APIException(
+                    ErrorEnum.SKILL_EXIST,
+                    "Kỹ năng '" + dto.name() + "' đã tồn tại"
+            );
+        }
 
         // 1. Tạo snapshot cũ vào history
         ObjectNode snap = CommonUtils.toSkillSnapshot(skill);
