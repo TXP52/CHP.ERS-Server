@@ -13,11 +13,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/certificates")
+@RequestMapping("/users/{userId}/certificates")
 @RequiredArgsConstructor
 @Tag(name = "Quản lý Chứng chỉ Nhân viên", description = "APIs cho Chứng chỉ, bằng cấp của nhân viên")
 public class CertificateController {
@@ -27,7 +28,7 @@ public class CertificateController {
 
     @PostMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     @Operation(summary = "Tạo mới chứng chỉ cho người dùng (kèm file upload nếu có)")
-    @ProfileManagementPermissions.CanCreateCertificate
+    @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'CERTIFICATE', T(com.chp.chpers.common.constant.OpEnum).CREATE)")
     public ResponseEntity<APIResponse<Integer>> createCertificate(
             @RequestPart("data") String certificateDtoString,
             @RequestPart(value = "file", required = false) MultipartFile file) {
@@ -45,7 +46,7 @@ public class CertificateController {
 
     @PutMapping(value = "/{id}", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     @Operation(summary = "Cập nhật thông tin chứng chỉ (kèm file upload nếu có)")
-    @ProfileManagementPermissions.CanUpdateCertificate
+    @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'CERTIFICATE', T(com.chp.chpers.common.constant.OpEnum).UPDATE)")
     public ResponseEntity<APIResponse<Void>> updateCertificate(
             @PathVariable Integer id,
             @RequestPart("data") String certificateDtoString,
@@ -63,7 +64,7 @@ public class CertificateController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Lấy chi tiết một chứng chỉ")
+    @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'CERTIFICATE', T(com.chp.chpers.common.constant.OpEnum).READ)")
     @ProfileManagementPermissions.CanReadCertificate
     public ResponseEntity<APIResponse<CertificateDTO.CertificateDetail>> getCertificateDetail(@PathVariable Integer id) {
         CertificateDTO.CertificateDetail detail = certificateService.getCertificateDetail(id);
@@ -72,7 +73,7 @@ public class CertificateController {
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Xóa (soft delete) một chứng chỉ")
-    @ProfileManagementPermissions.CanDeleteCertificate
+    @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'CERTIFICATE', T(com.chp.chpers.common.constant.OpEnum).DELETE)")
     public ResponseEntity<APIResponse<Void>> deleteCertificate(@PathVariable Integer id) {
         certificateService.deleteCertificate(id);
         return APIResponse.build(null, "Xóa chứng chỉ thành công.");
@@ -80,7 +81,7 @@ public class CertificateController {
 
     @GetMapping("/user/{userId}")
     @Operation(summary = "Lấy danh sách chứng chỉ của một người dùng (phân trang, sắp xếp)")
-    @ProfileManagementPermissions.CanReadCertificate
+    @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'CERTIFICATE', T(com.chp.chpers.common.constant.OpEnum).READ)")
     public ResponseEntity<APIResponse<PaginatedResponse<CertificateDTO.CertificateListItem>>> listCertificatesByUser(
             @PathVariable Integer userId,
             @RequestParam(defaultValue = "0") int page,
@@ -94,7 +95,7 @@ public class CertificateController {
 
     @GetMapping("/user/{userId}/search")
     @Operation(summary = "Tìm kiếm trong danh sách chứng chỉ của một người dùng")
-    @ProfileManagementPermissions.CanReadCertificate
+    @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'CERTIFICATE', T(com.chp.chpers.common.constant.OpEnum).READ)")
     public ResponseEntity<APIResponse<PaginatedResponse<CertificateDTO.CertificateListItem>>> searchCertificatesByUser(
             @PathVariable Integer userId,
             @RequestParam(required = false) String searchTerm,
@@ -109,7 +110,7 @@ public class CertificateController {
 
     @GetMapping("/user-skill/{userSkillId}")
     @Operation(summary = "Lấy danh sách chứng chỉ liên quan đến một kỹ năng của nhân viên")
-    @ProfileManagementPermissions.CanReadCertificate
+    @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'CERTIFICATE', T(com.chp.chpers.common.constant.OpEnum).READ)")
     public ResponseEntity<APIResponse<PaginatedResponse<CertificateDTO.CertificateListItem>>> listCertificatesByUserSkill(
             @PathVariable Integer userSkillId,
             @RequestParam(defaultValue = "0") int page,
