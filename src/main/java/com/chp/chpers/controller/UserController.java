@@ -1,3 +1,4 @@
+// File: src/main/java/com/chp/chpers/controller/UserController.java
 package com.chp.chpers.controller;
 
 import com.chp.chpers.common.dto.APIResponse;
@@ -15,6 +16,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize; // Thêm import này
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -25,10 +27,9 @@ public class UserController {
 
     private final UserService userService;
 
-    // 1. Lấy chi tiết thông tin người dùng, bao gồm user, userInfo, hợp đồng, vai trò, phòng ban, công ty
     @GetMapping("/{userId}")
     @Operation(summary = "Lấy thông tin chi tiết của người dùng")
-    @UserPermissions.CanRead
+    @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'USER', T(com.chp.chpers.common.constant.OpEnum).READ)")
     public ResponseEntity<APIResponse<UserDTO>> getUserDetail(@PathVariable Integer userId) {
         UserDTO userDetail = userService.getUserDetail(userId);
         return APIResponse.build(userDetail);
@@ -41,10 +42,24 @@ public class UserController {
         return APIResponse.build(userDetail);
     }
 
-//    // 2. Lấy danh sách người dùng với filter, sort, search theo role, company, department
+    @PutMapping("/{userId}")
+    @Operation(summary = "Cập nhật thông tin người dùng")
+    @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'USER', T(com.chp.chpers.common.constant.OpEnum).UPDATE)")
+    public ResponseEntity<APIResponse<String>> updateUser(
+            @PathVariable Integer userId,
+            @Valid @RequestBody UsersDTO.UserInfoDTO userDTO
+    ) {
+        userService.updateUser(userId, userDTO);
+        APIResponse<String> resp = new APIResponse<>();
+        resp.setSuccess(true);
+        resp.setMessage("Cập nhật thông tin người dùng thành công");
+        return ResponseEntity.ok(resp);
+    }
+
+
     @GetMapping("/list")
     @Operation(summary = "Danh sách người dùng với filter, sort, search")
-    @UserPermissions.CanRead
+    @UserPermissions.CanRead // Giữ nguyên
     public ResponseEntity<APIResponse<PaginatedResponse<UserListDTO>>> getUserList(
             @RequestParam(name = "roleId", required = false) Integer roleId,
             @RequestParam(name = "departmentId", required = false) Integer departmentId,
@@ -58,26 +73,9 @@ public class UserController {
         return APIResponse.build(userList);
     }
 
-
-    // 3. Cập nhật thông tin người dùng (user và userInfo)
-    @PutMapping("/{userId}")
-    @Operation(summary = "Cập nhật thông tin người dùng")
-    @UserPermissions.CanUpdate
-    public ResponseEntity<APIResponse<String>> updateUser(
-            @PathVariable Integer userId,
-            @Valid @RequestBody UsersDTO.UserInfoDTO userDTO
-    ) {
-        userService.updateUser(userId, userDTO);
-        APIResponse<String> resp = new APIResponse<>();
-        resp.setSuccess(true);
-        resp.setMessage("Cập nhật thông tin người dùng thành công");
-        return ResponseEntity.ok(resp);
-    }
-
-
     @GetMapping("/search")
     @Operation(summary = "Tìm kiếm và lọc người dùng theo nhiều tiêu chí")
-    @UserPermissions.CanRead
+    @UserPermissions.CanRead // Giữ nguyên
     public ResponseEntity<APIResponse<PaginatedResponse<UserListDTO>>> searchUsers(
             @RequestParam(name = "searchTerm", required = false) String searchTerm,
             @RequestParam(name = "searchBy", defaultValue = "all") String searchBy,
@@ -100,11 +98,13 @@ public class UserController {
 
     @PostMapping("/advance-search")
     @Operation(summary = "Tìm kiếm người dùng nâng cao")
+    @UserPermissions.CanRead
     public ResponseEntity<APIResponse<PaginatedResponse<UsersDTO.UserListDTO>>> searchUsersAdvance(
             @RequestBody @Valid UserSearchRequestDTO.UserSearchRequest userSearchRequestDTO
     ) {
         PaginatedResponse<UsersDTO.UserListDTO> response = userService.searchUsers(userSearchRequestDTO);
         return APIResponse.build(response);
     }
+
 
 }

@@ -104,7 +104,6 @@ public class CertificateDTO {
     public static class CertificateListItem {
         private Integer id;
         private String name;
-        // <<< THAY ĐỔI: Cập nhật tên trường
         private String standardName;
         private CertificateTypeEnum certificateType;
         private String institution;
