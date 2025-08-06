@@ -9,6 +9,7 @@ import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.UsersDTO;
 import com.chp.chpers.entity.DepartmentEntity;
 import com.chp.chpers.entity.UserEntity;
+import com.chp.chpers.repository.DepartmentRepository;
 import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.DepartmentService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,6 +29,7 @@ public class DepartmentController {
 
     private final DepartmentService departmentService;
     private final UserRepository userRepo;
+    private final DepartmentRepository deptRepo;
 
     @PostMapping
     @Operation(summary = "Tạo mới phòng ban (Yêu cầu chờ phê duyệt)")
@@ -35,6 +37,9 @@ public class DepartmentController {
     public ResponseEntity<APIResponse<Integer>> createDepartment(
             @Valid @RequestBody DepartmentDTO.CreateDepartmentRequest req) {
 
+        if (deptRepo.existsByDepartmentCodeAndIsDeletedFalse(req.departmentCode().toUpperCase())) {
+            throw new APIException(ErrorEnum.DEPARTMENT_EXIST);
+        }
 
         UserEntity head = userRepo.findById(req.departmentHeadId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,

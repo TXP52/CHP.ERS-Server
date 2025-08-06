@@ -1,10 +1,12 @@
 package com.chp.chpers.controller;
 
+import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.InputValidationException;
 import com.chp.chpers.config.security.authz.annotations.resources.CompanyPermissions; // Import mới
 import com.chp.chpers.dto.CompanyDTO;
+import com.chp.chpers.repository.CompanyRepository;
 import com.chp.chpers.service.CompanyService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -30,6 +32,7 @@ public class CompanyController {
     private final CompanyService companyService;
     private final ObjectMapper objectMapper;
     private final Validator validator;
+    private final CompanyRepository companyRepo;
 
     @PostMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     @Operation(summary = "Tạo mới công ty (Yêu cầu chờ phê duyệt, kèm upload logo)")
@@ -45,6 +48,10 @@ public class CompanyController {
                 throw new InputValidationException(
                         violations.stream().collect(Collectors.toMap(v -> v.getPropertyPath().toString(), ConstraintViolation::getMessage))
                 );
+            }
+
+            if (companyRepo.existsByTaxCodeAndIsDeletedFalse(req.taxCode())) {
+                throw new APIException(ErrorEnum.COMPANY_EXIST, "Công ty với mã số thuế '" + req.taxCode() + "' đã tồn tại.");
             }
 
             Integer id = companyService.createCompany(req);

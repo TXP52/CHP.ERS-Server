@@ -26,6 +26,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
@@ -97,12 +98,19 @@ public class CompanyServiceImpl implements CompanyService {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công ty với id: " + id);
         }
 
-        // Check if another company with the same tax code already exists
-        companyRepo.findByTaxCodeAndIsDeletedFalse(dto.taxCode()).ifPresent(existingCompany -> {
+        // Tìm kiếm xem có công ty nào khác (chưa bị xóa) đã sử dụng mã số thuế này chưa.
+        Optional<CompanyEntity> companyWithSameTaxCode = companyRepo.findByTaxCodeAndIsDeletedFalse(dto.taxCode());
+
+        // Nếu tìm thấy một công ty có cùng mã số thuế
+        if (companyWithSameTaxCode.isPresent()) {
+            // Lấy công ty đó ra
+            CompanyEntity existingCompany = companyWithSameTaxCode.get();
+            // Chỉ báo lỗi nếu ID của công ty tìm được khác với ID của công ty đang cập nhật.
+            // Điều này cho phép cập nhật các thông tin khác của công ty mà không thay đổi mã số thuế.
             if (!existingCompany.getId().equals(id)) {
                 throw new APIException(ErrorEnum.COMPANY_EXIST, "Công ty với mã số thuế '" + dto.taxCode() + "' đã tồn tại.");
             }
-        });
+        }
 
         UserEntity director = userRepo.findById(dto.directorId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy directorId: " + dto.directorId()));
