@@ -41,6 +41,7 @@ public class DepartmentController {
             throw new APIException(ErrorEnum.DEPARTMENT_EXIST);
         }
 
+        // <<< BẮT ĐẦU THAY ĐỔI: Làm giàu dữ liệu tại Controller >>>
         UserEntity head = userRepo.findById(req.departmentHeadId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy người dùng với ID: " + req.departmentHeadId()));
@@ -56,6 +57,7 @@ public class DepartmentController {
         );
 
         Integer id = departmentService.createDepartment(payload);
+        // <<< KẾT THÚC THAY ĐỔI >>>
 
         return APIResponse.build(id, "Tạo phòng ban thành công.");
     }

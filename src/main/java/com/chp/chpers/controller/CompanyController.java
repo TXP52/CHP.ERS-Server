@@ -4,9 +4,12 @@ import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.InputValidationException;
+import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.security.authz.annotations.resources.CompanyPermissions; // Import mới
 import com.chp.chpers.dto.CompanyDTO;
+import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.CompanyRepository;
+import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.CompanyService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -33,6 +36,7 @@ public class CompanyController {
     private final ObjectMapper objectMapper;
     private final Validator validator;
     private final CompanyRepository companyRepo;
+    private final UserRepository userRepo;
 
     @PostMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     @Operation(summary = "Tạo mới công ty (Yêu cầu chờ phê duyệt, kèm upload logo)")
@@ -54,7 +58,17 @@ public class CompanyController {
                 throw new APIException(ErrorEnum.COMPANY_EXIST, "Công ty với mã số thuế '" + req.taxCode() + "' đã tồn tại.");
             }
 
-            Integer id = companyService.createCompany(req);
+            UserEntity director = userRepo.findById(req.directorId())
+                    .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Director ID: " + req.directorId()));
+            String directorName = CommonUtil.generateFullName(director.getUserInfo());
+
+            var payload = new CompanyDTO.CreateCompanyPayload(
+                    req.directorId(), req.name(), req.taxCode(), req.address(), req.phone(), req.email(), req.logo(),
+                    req.representativeName(), req.establishedDate(), req.industry(), req.website(), directorName
+            );
+
+            Integer id = companyService.createCompany(payload);
+
             return APIResponse.build(id, "Yêu cầu tạo công ty đã được gửi đi.");
 
         } catch (JsonProcessingException e) {

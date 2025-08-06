@@ -43,6 +43,23 @@ public class CompanyDTO {
             String website
     ) {}
 
+    // <<< BẮT ĐẦU THAY ĐỔI: Thêm payload nội bộ để làm giàu dữ liệu >>>
+    public record CreateCompanyPayload(
+            Integer directorId,
+            String name,
+            String taxCode,
+            String address,
+            String phone,
+            String email,
+            String logo,
+            String representativeName,
+            LocalDate establishedDate,
+            String industry,
+            String website,
+            String directorName // Trường được làm giàu
+    ) {}
+    // <<< KẾT THÚC THAY ĐỔI >>>
+
 
     /*---------- Update Request (bỏ id) ----------*/
     public record UpdateCompanyRequest(

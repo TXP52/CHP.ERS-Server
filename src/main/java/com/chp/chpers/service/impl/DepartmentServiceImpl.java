@@ -51,19 +51,16 @@ public class DepartmentServiceImpl implements DepartmentService {
     @Transactional(noRollbackFor = ApprovalPendingException.class)
     @RequiresApproval(
             resourceCode = "DEPARTMENT",
-            // <<< BẮT ĐẦU THAY ĐỔI: Cập nhật template để sử dụng trường mới
             descriptionTemplate = "Yêu cầu tạo phòng ban '{{name}}' do '{{departmentHeadName}}' quản lý",
-            // <<< KẾT THÚC THAY ĐỔI
             targetMethodName = "createDepartment"
     )
-    // <<< THAY ĐỔI CHỮ KÝ PHƯƠNG THỨC
     public Integer createDepartment(DepartmentDTO.CreateDepartmentPayload dto) {
         UserEntity head = userRepo.findById(dto.departmentHeadId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy departmentHeadId: " + dto.departmentHeadId()));
 
         DepartmentEntity dept = new DepartmentEntity();
-        // Cập nhật hàm copyCreateFields để phù hợp với DTO mới
+
         copyCreateFields(dto, dept);
         dept.setDepartmentHead(head);
         dept.setCreatedAt(LocalDateTime.now());
