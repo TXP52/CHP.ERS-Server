@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
 
 @RestController
 @RequestMapping("/users/{userId}/certificates")
@@ -32,17 +33,13 @@ public class CertificateController {
     public ResponseEntity<APIResponse<Integer>> createCertificate(
             @RequestParam(required = false) Integer userId,
             @RequestPart("data") String certificateDtoString,
-            @RequestPart(value = "file", required = false) MultipartFile file) {
-        try {
-            CertificateDTO.CreateCertificateRequest req = objectMapper.readValue(
-                    certificateDtoString,
-                    CertificateDTO.CreateCertificateRequest.class
-            );
-            Integer certificateId = certificateService.createCertificate(req, file);
-            return APIResponse.build(certificateId, "Tạo chứng chỉ thành công. File (nếu có) sẽ được tải lên trong nền.");
-        } catch (Exception e) {
-            throw new APIException("Dữ liệu JSON không hợp lệ: " + e.getMessage());
-        }
+            @RequestPart(value = "file", required = false) MultipartFile file) throws IOException {
+        CertificateDTO.CreateCertificateRequest req = objectMapper.readValue(
+                certificateDtoString,
+                CertificateDTO.CreateCertificateRequest.class
+        );
+        Integer certificateId = certificateService.createCertificate(req, file);
+        return APIResponse.build(certificateId, "Tạo chứng chỉ thành công. File (nếu có) sẽ được tải lên trong nền.");
     }
 
     @PutMapping(value = "/{id}", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
@@ -52,17 +49,13 @@ public class CertificateController {
             @PathVariable Integer userId,
             @PathVariable Integer id,
             @RequestPart("data") String certificateDtoString,
-            @RequestPart(value = "file", required = false) MultipartFile file) {
-        try {
-            CertificateDTO.UpdateCertificateRequest req = objectMapper.readValue(
-                    certificateDtoString,
-                    CertificateDTO.UpdateCertificateRequest.class
-            );
-            certificateService.updateCertificate(id, req, file);
-            return APIResponse.build(null, "Cập nhật chứng chỉ thành công.");
-        } catch (Exception e) {
-            throw new APIException("Dữ liệu JSON không hợp lệ: " + e.getMessage());
-        }
+            @RequestPart(value = "file", required = false) MultipartFile file) throws IOException {
+        CertificateDTO.UpdateCertificateRequest req = objectMapper.readValue(
+                certificateDtoString,
+                CertificateDTO.UpdateCertificateRequest.class
+        );
+        certificateService.updateCertificate(id, req, file);
+        return APIResponse.build(null, "Cập nhật chứng chỉ thành công.");
     }
 
     @GetMapping("/{id}")

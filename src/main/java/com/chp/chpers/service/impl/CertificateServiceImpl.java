@@ -86,10 +86,10 @@ public class CertificateServiceImpl implements CertificateService {
 
     @Override
     @Transactional
-    @RequiresApproval(
-            resourceCode = "CERTIFICATE",
-            descriptionTemplate = "Yêu cầu tạo chứng chỉ cho người dùng",
-            targetMethodName = "createCertificate")
+//    @RequiresApproval(
+//            resourceCode = "CERTIFICATE",
+//            descriptionTemplate = "Yêu cầu tạo chứng chỉ cho người dùng",
+//            targetMethodName = "createCertificate")
     public Integer createCertificate(CertificateDTO.CreateCertificateRequest dto, MultipartFile file) {
         // 1. Tìm user sở hữu chứng chỉ
         UserEntity user = userRepo.findById(dto.userId())
@@ -174,10 +174,10 @@ public class CertificateServiceImpl implements CertificateService {
 
     @Override
     @Transactional
-    @RequiresApproval(
-            resourceCode = "CERTIFICATE",
-            descriptionTemplate = "Yêu cầu tạo chứng chỉ cho người dùng",
-            targetMethodName = "updateCertificate")
+//    @RequiresApproval(
+//            resourceCode = "CERTIFICATE",
+//            descriptionTemplate = "Yêu cầu tạo chứng chỉ cho người dùng",
+//            targetMethodName = "updateCertificate")
     public void updateCertificate(Integer id, CertificateDTO.UpdateCertificateRequest dto, MultipartFile file) {
         // 1. Tìm chứng chỉ hiện có trong DB
         CertificateEntity cert = certificateRepo.findById(id)
