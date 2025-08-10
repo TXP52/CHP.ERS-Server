@@ -30,7 +30,7 @@ public class RateLimitingInterceptor implements HandlerInterceptor {
 
         //    @Value("${rate.limiting.enabled:true}")
         boolean enabled = true;
-        if (!enabled) {
+        if (enabled) {
             return true;
         }
 
