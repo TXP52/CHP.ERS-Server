@@ -10,11 +10,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.beans.factory.annotation.Value; // Thêm import này
+
 
 
 @Component
 @RequiredArgsConstructor
 public class RateLimitingInterceptor implements HandlerInterceptor {
+
 
     private final RateLimitingService rateLimitingService;
     private final ObjectMapper objectMapper;
@@ -24,6 +27,12 @@ public class RateLimitingInterceptor implements HandlerInterceptor {
         String ipAddress = getClientIp(request);
         String requestUri = request.getRequestURI();
         Bucket tokenBucket;
+
+        //    @Value("${rate.limiting.enabled:true}")
+        boolean enabled = true;
+        if (!enabled) {
+            return true;
+        }
 
         if (requestUri.startsWith("/auth/login") || requestUri.startsWith("/auth/google")) {
             tokenBucket = rateLimitingService.resolveAuthBucket(ipAddress);
