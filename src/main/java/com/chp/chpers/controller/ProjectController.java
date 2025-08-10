@@ -15,6 +15,7 @@ import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.CompanyRepository;
 import com.chp.chpers.repository.DepartmentRepository;
+import com.chp.chpers.repository.ProjectRepository;
 import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.service.ProjectService;
 import com.chp.chpers.util.CommonUtils;
@@ -36,6 +37,7 @@ public class ProjectController {
     private final DepartmentRepository departmentRepo;
     private final CompanyRepository companyRepo;
     private final UserRepository userRepo;
+    private final ProjectRepository projectRepo;
 
     /*---------- 1. Tạo dự án ----------*/
     @PostMapping
@@ -43,7 +45,16 @@ public class ProjectController {
     public ResponseEntity<APIResponse<Integer>> createProject(
             @Valid @RequestBody ProjectDTO.CreateProjectRequest req) {
 
-        // --- BẮT ĐẦU LOGIC MỚI: VALIDATE VÀ TẠO PAYLOAD ---
+        // 1. Kiểm tra ngày bắt đầu và kết thúc
+        if (req.startDate() != null && req.endDate() != null && req.startDate().isAfter(req.endDate())) {
+            throw new APIException(ErrorEnum.ENDDATE_GREATER_THAN_STARTDATE, "Ngày bắt đầu không được sau ngày kết thúc.");
+        }
+
+        // 2. Kiểm tra sự tồn tại của dự án cha (nếu có)
+        if (req.parentId() != null && projectRepo.findByIdAndIsDeletedFalse(req.parentId()) == null) {
+            throw new APIException(ErrorEnum.PARENT_PROJECT_NOT_FOUND, "Không tìm thấy dự án cha với ID: " + req.parentId());
+        }
+
         UserEntity projectManager = userRepo.findById(req.projectManagerId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy projectManagerId: " + req.projectManagerId()));
 
@@ -73,7 +84,6 @@ public class ProjectController {
                 req.linkFolder(), req.estimatedStartDate(), req.estimatedEndDate(),
                 req.warrantyEndDate(), req.parentId()
         );
-        // --- KẾT THÚC LOGIC MỚI ---
 
         Integer id = projectService.createProject(payload);
         APIResponse<Integer> resp = new APIResponse<>();
@@ -90,6 +100,15 @@ public class ProjectController {
     public ResponseEntity<APIResponse<Void>> updateProject(
             @PathVariable Integer id,
             @Valid @RequestBody ProjectDTO.UpdateProjectRequest request) {
+
+        if (projectRepo.findByIdAndIsDeletedFalse(id) == null) {
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id);
+        }
+
+        if (request.startDate() != null && request.endDate() != null && request.startDate().isAfter(request.endDate())) {
+            throw new APIException(ErrorEnum.ENDDATE_GREATER_THAN_STARTDATE, "Ngày bắt đầu không được sau ngày kết thúc.");
+        }
+
         projectService.updateProject(id, request);
         APIResponse<Void> resp = new APIResponse<>();
         resp.setSuccess(true);

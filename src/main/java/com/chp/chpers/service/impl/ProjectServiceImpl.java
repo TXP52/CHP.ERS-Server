@@ -157,10 +157,6 @@ public class ProjectServiceImpl implements ProjectService {
         return savedProject.getId();
     }
 
-
-
-
-
     @Transactional(noRollbackFor = ApprovalPendingException.class)
     @Override
     @RequiresApproval(
@@ -169,9 +165,6 @@ public class ProjectServiceImpl implements ProjectService {
             targetMethodName = "updateProject")
     public void updateProject(Integer id, ProjectDTO.UpdateProjectRequest dto) {
         ProjectEntity projectUpdate = projectRepo.findByIdAndIsDeletedFalse(id);
-        if (projectUpdate == null) {
-            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id);
-        }
 
         String actorUsername = CommonUtils.getCurrentUserName();
         String oldName = projectUpdate.getName(); // Lưu lại tên cũ để dùng cho event
