@@ -1,4 +1,4 @@
-// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-cbdcd67fd18daed1ffd8a7e9ee476cec13136020/src/main/java/com/chp/chpers/controller/ProjectController.java
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-61e32690e6db178f1106ffb36679886be5e3096e/src/main/java/com/chp/chpers/controller/ProjectController.java
 package com.chp.chpers.controller;
 
 
@@ -9,6 +9,7 @@ import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.dto.CompanyDTO;
 import com.chp.chpers.dto.DepartmentDTO;
 import com.chp.chpers.dto.ProjectDTO;
+import com.chp.chpers.dto.UsersDTO; // Thêm import
 import com.chp.chpers.entity.CompanyEntity;
 import com.chp.chpers.entity.DepartmentEntity;
 import com.chp.chpers.entity.UserEntity;
@@ -58,6 +59,13 @@ public class ProjectController {
         UserEntity projectManager = userRepo.findById(req.projectManagerId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy projectManagerId: " + req.projectManagerId()));
 
+        var projectManagerDto = new UsersDTO.UserSearchItemDTO(
+                projectManager.getId(),
+                projectManager.getUsername(),
+                CommonUtil.generateFullName(projectManager.getUserInfo()),
+                projectManager.getAvatarUrl()
+        );
+
         DepartmentEntity department = null;
         if (req.departmentsId() != null) {
             department = departmentRepo.findByIdAndIsDeletedFalse(req.departmentsId());
@@ -76,7 +84,7 @@ public class ProjectController {
 
         var payload = new ProjectDTO.CreateProjectPayload(
                 req.name(), req.description(),
-                req.projectManagerId(), CommonUtil.generateFullName(projectManager.getUserInfo()),
+                req.projectManagerId(), projectManagerDto,
                 req.startDate(), req.endDate(), req.type(),
                 req.fundingSource(), req.investorName(),
                 req.departmentsId(), department != null ? department.getName() : null,

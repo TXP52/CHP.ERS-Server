@@ -41,11 +41,16 @@ public class DepartmentController {
             throw new APIException(ErrorEnum.DEPARTMENT_EXIST);
         }
 
-        // <<< BẮT ĐẦU THAY ĐỔI: Làm giàu dữ liệu tại Controller >>>
         UserEntity head = userRepo.findById(req.departmentHeadId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy người dùng với ID: " + req.departmentHeadId()));
-        String headName = CommonUtil.generateFullName(head.getUserInfo());
+
+        var headDto = new UsersDTO.UserSearchItemDTO(
+                head.getId(),
+                head.getUsername(),
+                CommonUtil.generateFullName(head.getUserInfo()),
+                head.getAvatarUrl()
+        );
 
         var payload = new DepartmentDTO.CreateDepartmentPayload(
                 req.departmentHeadId(),
@@ -53,11 +58,10 @@ public class DepartmentController {
                 req.name(),
                 req.description(),
                 req.establishedDate(),
-                headName // Thêm tên trưởng phòng
+                headDto
         );
 
         Integer id = departmentService.createDepartment(payload);
-        // <<< KẾT THÚC THAY ĐỔI >>>
 
         return APIResponse.build(id, "Tạo phòng ban thành công.");
     }

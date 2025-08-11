@@ -63,7 +63,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     @RequiresApproval(
             resourceCode = "PROJECT",
-            descriptionTemplate = "Yêu cầu tạo dự án '{{name}}' do '{{projectManagerName}}' quản lý",
+            descriptionTemplate = "Yêu cầu tạo dự án '{{name}}' do '{{projectManager.fullName}}' quản lý",
             targetMethodName = "createProject")
     public Integer createProject(ProjectDTO.CreateProjectPayload dto) {
         UserEntity projectManager = userRepo.findById(dto.projectManagerId())
@@ -155,6 +155,39 @@ public class ProjectServiceImpl implements ProjectService {
 
 
         return savedProject.getId();
+    }
+    // ... các phương thức khác không thay đổi ...
+
+    /*--------- Helper copy create fields ----------*/
+    // <<< THAY ĐỔI: Phương thức này bây giờ nhận payload >>>
+    private void copyCreateFieldsFromPayload(ProjectDTO.CreateProjectPayload src, ProjectEntity projectEntity) {
+        projectEntity.setName(src.name());
+        projectEntity.setDescription(src.description());
+        projectEntity.setStartDate(src.startDate());
+        projectEntity.setEndDate(src.endDate());
+        projectEntity.setType(src.type());
+        projectEntity.setFundingSource(src.fundingSource());
+        projectEntity.setInvestorName(src.investorName());
+        projectEntity.setLinkFolder(src.linkFolder());
+        projectEntity.setEstimatedStartDate(src.estimatedStartDate());
+        projectEntity.setEstimatedEndDate(src.estimatedEndDate());
+        projectEntity.setWarrantyEndDate(src.warrantyEndDate());
+
+        if (src.departmentsId() != null) {
+            DepartmentEntity department = departmentRepo.findByIdAndIsDeletedFalse(src.departmentsId());
+            if (department == null) {
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban với ID: " + src.departmentsId());
+            }
+            projectEntity.setDepartments(department);
+        }
+
+        if (src.companiesId() != null) {
+            CompanyEntity company = companyRepo.findByIdAndIsDeletedFalse(src.companiesId());
+            if(company == null) {
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công ty với ID: " + src.companiesId());
+            }
+            projectEntity.setCompanies(company);
+        }
     }
 
     @Transactional(noRollbackFor = ApprovalPendingException.class)
@@ -1319,36 +1352,4 @@ public class ProjectServiceImpl implements ProjectService {
         }).collect(Collectors.toList());
     }
 
-    private void copyCreateFieldsFromPayload(ProjectDTO.CreateProjectPayload src, ProjectEntity projectEntity) {
-        projectEntity.setName(src.name());
-        projectEntity.setDescription(src.description());
-        projectEntity.setStartDate(src.startDate());
-        projectEntity.setEndDate(src.endDate());
-        projectEntity.setType(src.type());
-        projectEntity.setFundingSource(src.fundingSource());
-        projectEntity.setInvestorName(src.investorName());
-        projectEntity.setLinkFolder(src.linkFolder());
-        projectEntity.setEstimatedStartDate(src.estimatedStartDate());
-        projectEntity.setEstimatedEndDate(src.estimatedEndDate());
-        projectEntity.setWarrantyEndDate(src.warrantyEndDate());
-
-        if (src.departmentsId() != null) {
-            DepartmentEntity department = departmentRepo.findByIdAndIsDeletedFalse(src.departmentsId());
-            if (department == null) {
-                // Lỗi này giờ đây rất khó xảy ra vì đã được validate ở controller,
-                // nhưng vẫn giữ lại để đảm bảo an toàn.
-                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban với ID: " + src.departmentsId());
-            }
-            projectEntity.setDepartments(department);
-        }
-
-        if (src.companiesId() != null) {
-            CompanyEntity company = companyRepo.findByIdAndIsDeletedFalse(src.companiesId());
-            if(company == null) {
-                // Lỗi này giờ đây rất khó xảy ra
-                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công ty với ID: " + src.companiesId());
-            }
-            projectEntity.setCompanies(company);
-        }
-    }
 }
