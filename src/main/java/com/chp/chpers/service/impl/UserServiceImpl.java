@@ -1,8 +1,7 @@
 package com.chp.chpers.service.impl;
 
-import com.chp.chpers.common.constant.CertificateTypeEnum;
-import com.chp.chpers.common.constant.ContractTypeEnum;
-import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.constant.*;
+import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
 import com.chp.chpers.common.event.user.UserProfileUpdatedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
@@ -49,6 +48,8 @@ public class UserServiceImpl implements UserService {
     private final CertificateTagRepository tagRepository;
     private final ProjectPermissionRepository projectPermissionRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final ApprovalRequestRepository approvalRepo;
+    private final PermissionRepository permissionRepo;
 
 
 
@@ -183,7 +184,6 @@ public class UserServiceImpl implements UserService {
         );
     }
 
-    // Lấy chi tiết thông tin người dùng
     @Override
     public UsersDTO.UserDTO getUserDetail(Integer userId) {
         UserEntity user = userRepository.findById(userId)
@@ -204,7 +204,11 @@ public class UserServiceImpl implements UserService {
                 info != null ? info.getTaxId() : null,
                 info != null ? info.getGender() : null,
                 info != null ? info.getUpdatedAt() : null,
-                info != null ? info.getUpdatedBy() : null
+                info != null ? info.getUpdatedBy() : null,
+                info != null ? info.getVerificationStatus() : null,
+                info != null ? info.getVerifiedBy() : null,
+                info != null ? info.getVerifiedAt() : null,
+                info != null ? info.getVerificationNotes() : null
         );
 
         return new UsersDTO.UserDTO(
@@ -317,27 +321,19 @@ public class UserServiceImpl implements UserService {
         );
     }
 
-    @Transactional(noRollbackFor = ApprovalPendingException.class)
+    @Transactional
     @Override
-    @RequiresApproval(
-            resourceCode = "USER",
-            descriptionTemplate = "Yêu cầu cập nhật thông tin nhân viên mới",
-            targetMethodName = "updateUser")
     public void updateUser(Integer userId, UsersDTO.UserInfoDTO dto) {
-
         UserEntity user = userRepository.findById(userId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
-                        "Không tìm thấy user ID " + userId));
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy user ID " + userId));
 
         UserInfoEntity ui = user.getUserInfo();
-        if (ui == null) throw new APIException(ErrorEnum.INVALID_REQUEST,"User chưa có UserInfo");
+        if (ui == null) throw new APIException(ErrorEnum.INVALID_REQUEST, "User chưa có UserInfo");
 
-        /*---- 1. Lưu snapshot vào history (JsonNode) ----*/
         ObjectNode snap = CommonUtils.toUserInfoSnapshot(ui);
         ArrayNode newHistory = CommonUtils.appendHistory(ui.getHistory(), snap);
-        ui.setHistory(newHistory);          // set trực tiếp JsonNode
+        ui.setHistory(newHistory);
 
-        /*---- 2. Cập nhật field ----*/
         ui.setFirstName(dto.firstName());
         ui.setLastName(dto.lastName());
         ui.setAddress(dto.address());
@@ -353,7 +349,14 @@ public class UserServiceImpl implements UserService {
         ui.setUpdatedAt(LocalDateTime.now());
         ui.setUpdatedBy(CommonUtils.getCurrentUserName());
 
+        ui.setVerificationStatus(VerificationStatusEnum.PENDING);
+        ui.setVerifiedAt(null);
+        ui.setVerifiedBy(null);
+        ui.setVerificationNotes(null);
+
         userRepository.save(user);
+
+        createVerificationRequestForProfile(user);
 
         eventPublisher.publishEvent(new UserProfileUpdatedEvent(
                 this,
@@ -361,6 +364,36 @@ public class UserServiceImpl implements UserService {
                 CommonUtils.getCurrentUserName()
         ));
     }
+
+    private void createVerificationRequestForProfile(UserEntity user) {
+        Set<RoleEntity> approverRoles = permissionRepo.findRolesByPermission("USER", OpEnum.APPROVE);
+        if (approverRoles.isEmpty()) {
+            return;
+        }
+
+        ObjectNode payload = CommonUtils.MAPPER.createObjectNode();
+        payload.put("entityType", "UserInfo");
+        payload.put("entityId", user.getUserInfo().getId());
+
+        ApprovalRequestEntity request = ApprovalRequestEntity.builder()
+                .requestType("VERIFY_USER_INFO")
+                .description("Yêu cầu xác minh thông tin cá nhân cho: " + user.getUsername())
+                .status(0) // PENDING
+                .payload(payload)
+                .payloadClassName(UserInfoEntity.class.getName())
+                .targetMethodName("verify")
+                .requesterId(CommonUtils.getCurrentUserId())
+                .requesterUsername(CommonUtils.getCurrentUserName())
+                .assigneeRoles(approverRoles) // Gán cho các vai trò có quyền
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .history(CommonUtils.MAPPER.createArrayNode())
+                .build();
+
+        ApprovalRequestEntity savedRequest = approvalRepo.save(request);
+        eventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
+    }
+
 
 
     @Transactional(noRollbackFor = ApprovalPendingException.class)

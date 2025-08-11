@@ -1,15 +1,17 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-61e32690e6db178f1106ffb36679886be5e3096e/src/main/java/com/chp/chpers/entity/UserSkillEntity.java
 package com.chp.chpers.entity;
 
+import com.chp.chpers.common.constant.VerificationStatusEnum; // Thêm import
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.proxy.HibernateProxy; // Thêm import
+import org.hibernate.proxy.HibernateProxy;
 import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
-import java.util.Objects; // Thêm import
+import java.util.Objects;
 import java.util.Set;
 
 @Entity
@@ -37,6 +39,20 @@ public class UserSkillEntity {
 
     @Column(name = "is_verified", nullable = false)
     private Boolean isVerified = false;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "verification_status")
+    private VerificationStatusEnum verificationStatus;
+
+    @Column(name = "verified_by")
+    private String verifiedBy;
+
+    @Column(name = "verified_at")
+    private LocalDateTime verifiedAt;
+
+    @Column(name = "verification_notes", columnDefinition = "TEXT")
+    private String verificationNotes;
+    // <<< KẾT THÚC THÊM TRƯỜNG MỚI >>>
 
     @Column(name ="description", length = 500)
     private String description;

@@ -1,3 +1,4 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-61e32690e6db178f1106ffb36679886be5e3096e/src/main/java/com/chp/chpers/common/listener/GenericApprovalListener.java
 package com.chp.chpers.common.listener;
 
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
@@ -29,7 +30,6 @@ public class GenericApprovalListener {
     private final ObjectMapper objectMapper;
     private final FailedApprovalEventRepository failedEventRepo;
 
-    // Ánh xạ từ `requestType` (resource code) sang class Service tương ứng
     private static final Map<String, Class<?>> SERVICE_MAP = Map.of(
             "COMPANY", CompanyService.class,
             "DEPARTMENT", DepartmentService.class,
@@ -37,7 +37,6 @@ public class GenericApprovalListener {
             "USER", UserService.class,
             "WORK_EXPERIENCE", WorkExperienceService.class,
             "PROJECT_PARTICIPATION", ProjectParticipationService.class
-            // Thêm các cặp key-value khác ở đây khi có thêm luồng phê duyệt mới
     );
 
     @Async
@@ -46,6 +45,11 @@ public class GenericApprovalListener {
     public void handleApprovalExecution(ApprovalExecutedEvent event) {
         ApprovalRequestEntity request = event.getRequest();
         String requestType = request.getRequestType();
+
+        if (requestType.startsWith("VERIFY_")) {
+            log.debug("Skipping approval execution for verification request type: {}", requestType);
+            return;
+        }
 
         Class<?> serviceClass = SERVICE_MAP.get(requestType);
         if (serviceClass == null) {
@@ -72,7 +76,6 @@ public class GenericApprovalListener {
             log.info("Successfully executed action '{}' for request ID: {}", methodName, request.getId());
 
         } catch (Exception e) {
-            // Xử lý lỗi và đưa vào Dead Letter Queue
             log.error("Failed to execute approved action for request ID: {}. Error: {}", request.getId(), e.getMessage(), e);
             FailedApprovalEventEntity failedEvent = FailedApprovalEventEntity.builder()
                     .approvalRequestId(request.getId())

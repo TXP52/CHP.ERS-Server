@@ -1,6 +1,7 @@
 package com.chp.chpers.dto;
 
 import com.chp.chpers.common.constant.ContractTypeEnum;
+import com.chp.chpers.common.constant.VerificationStatusEnum;
 import jakarta.validation.constraints.*;
 import org.hibernate.validator.constraints.URL;
 
@@ -11,7 +12,6 @@ import java.util.Set;
 
 public class UsersDTO {
 
-    // Record for User Info with more fields
     public record UserInfoDTO(
             @NotBlank(message = "Họ không được để trống")
             String firstName,
@@ -50,7 +50,12 @@ public class UsersDTO {
             Boolean gender,
 
             LocalDateTime updatedAt,
-            String updatedBy
+            String updatedBy,
+
+            VerificationStatusEnum verificationStatus,
+            String verifiedBy,
+            LocalDateTime verifiedAt,
+            String verificationNotes
     ) {}
 
     public record EmployeeContractDTO(

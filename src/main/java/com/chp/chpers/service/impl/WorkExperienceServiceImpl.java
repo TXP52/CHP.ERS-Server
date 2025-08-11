@@ -1,23 +1,29 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-61e32690e6db178f1106ffb36679886be5e3096e/src/main/java/com/chp/chpers/service/impl/WorkExperienceServiceImpl.java
 package com.chp.chpers.service.impl;
 
-import com.chp.chpers.common.constant.ErrorEnum; //
-import com.chp.chpers.common.exception.APIException; //
-import com.chp.chpers.config.approval.RequiresApproval;
+import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.constant.VerificationStatusEnum; // Thêm import
+import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent; // Thêm import
+import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.config.security.authz.OwnerPermissionChecker;
 import com.chp.chpers.dto.WorkExperienceDTO;
+import com.chp.chpers.entity.ApprovalRequestEntity; // Thêm import
 import com.chp.chpers.entity.CompanyCategoryEntity;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.entity.WorkExperienceEntity;
-import com.chp.chpers.model.PaginatedResponse; //
+import com.chp.chpers.model.PaginatedResponse;
+import com.chp.chpers.repository.ApprovalRequestRepository; // Thêm import
 import com.chp.chpers.repository.CompanyCategoryRepository;
-import com.chp.chpers.repository.UserRepository; //
+import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.repository.WorkExperienceRepository;
 import com.chp.chpers.service.WorkExperienceService;
-import com.chp.chpers.util.CommonUtils; //
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -29,14 +35,16 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j // Thêm annotation
 public class WorkExperienceServiceImpl implements WorkExperienceService {
 
     private final WorkExperienceRepository workExperienceRepo;
-    private final UserRepository userRepo; //
+    private final UserRepository userRepo;
     private final CompanyCategoryRepository companyCategoryRepo;
-    // CommonUtils đã có ObjectMapper được khởi tạo
+    private final ApprovalRequestRepository approvalRepo;
+    private final ApplicationEventPublisher eventPublisher;
+    private final OwnerPermissionChecker ownerPerm;
 
-    // Helper method để tạo snapshot, tương tự các hàm to...Snapshot trong CommonUtils
     private ObjectNode toWorkExperienceSnapshot(WorkExperienceEntity we) {
         ObjectNode node = CommonUtils.MAPPER.createObjectNode();
         if (we == null) return node;
@@ -55,19 +63,20 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
         node.put("isCurrentJob", we.getIsCurrentJob());
         node.put("achievements", we.getAchievements());
         node.put("version", we.getVersion());
-        node.put("updatedAt", LocalDateTime.now().toString()); // Ghi nhận thời điểm snapshot
-        node.put("updatedBy", CommonUtils.getCurrentUserName()); //
+        node.put("updatedAt", LocalDateTime.now().toString());
+        node.put("updatedBy", CommonUtils.getCurrentUserName());
         return node;
     }
+
 
     @Override
     @Transactional
     public Integer addWorkExperience(WorkExperienceDTO.CreateWorkExperienceRequest request) {
         UserEntity user = userRepo.findById(request.userId())
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy User ID: " + request.userId())); //
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User ID không tìm thấy: " + request.userId()));
 
         CompanyCategoryEntity companyCategory = companyCategoryRepo.findById(request.companyCategoryId())
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy CompanyCategory ID: " + request.companyCategoryId())); //
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "CompanyCategory ID không tìm thấy: " + request.companyCategoryId()));
 
         WorkExperienceEntity workExperience = WorkExperienceEntity.builder()
                 .user(user)
@@ -80,34 +89,44 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
                 .isCurrentJob(request.isCurrentJob() != null ? request.isCurrentJob() : false)
                 .achievements(request.achievements())
                 .createdAt(LocalDateTime.now())
-                .createdBy(CommonUtils.getCurrentUserName()) //
+                .createdBy(CommonUtils.getCurrentUserName())
                 .updatedAt(LocalDateTime.now())
-                .updatedBy(CommonUtils.getCurrentUserName()) //
+                .updatedBy(CommonUtils.getCurrentUserName())
                 .isDeleted(false)
                 .version(1)
-                .history(CommonUtils.MAPPER.createArrayNode()) //
+                .history(CommonUtils.MAPPER.createArrayNode())
                 .build();
 
+        if (ownerPerm.canAutoVerify(user, "WORK_EXPERIENCE")) {
+            workExperience.setVerificationStatus(VerificationStatusEnum.VERIFIED);
+            workExperience.setVerifiedAt(LocalDateTime.now());
+            workExperience.setVerifiedBy(CommonUtils.getCurrentUserName());
+            workExperience.setVerificationNotes("Auto-verified by authorized user.");
+        } else {
+            workExperience.setVerificationStatus(VerificationStatusEnum.PENDING);
+        }
+
         WorkExperienceEntity savedEntity = workExperienceRepo.save(workExperience);
+
+        if (savedEntity.getVerificationStatus() == VerificationStatusEnum.PENDING) {
+            createVerificationRequest(savedEntity.getUser(), savedEntity);
+        }
+
         return savedEntity.getId();
     }
 
     @Override
     @Transactional
-    @RequiresApproval(
-            resourceCode = "WORK_EXPERIENCE",
-            descriptionTemplate = "Yêu cập nhật kinh nghiệm làm việc cho nhân viên",
-            targetMethodName = "updateWorkExperience")
     public void updateWorkExperience(Integer workExperienceId, WorkExperienceDTO.UpdateWorkExperienceRequest request) {
         WorkExperienceEntity workExperience = workExperienceRepo.findById(workExperienceId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy WorkExperience ID: " + workExperienceId)); //
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy WorkExperience ID: " + workExperienceId));
 
         CompanyCategoryEntity companyCategory = companyCategoryRepo.findById(request.companyCategoryId())
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy CompanyCategory ID: " + request.companyCategoryId())); //
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy CompanyCategory ID: " + request.companyCategoryId()));
 
         // 1. Snapshot cũ vào history
         ObjectNode snapshot = toWorkExperienceSnapshot(workExperience);
-        ArrayNode newHistory = CommonUtils.appendHistory(workExperience.getHistory(), snapshot); //
+        ArrayNode newHistory = CommonUtils.appendHistory(workExperience.getHistory(), snapshot);
         workExperience.setHistory(newHistory);
 
         // 2. Cập nhật fields
@@ -120,25 +139,80 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
         workExperience.setIsCurrentJob(request.isCurrentJob() != null ? request.isCurrentJob() : false);
         workExperience.setAchievements(request.achievements());
         workExperience.setUpdatedAt(LocalDateTime.now());
-        workExperience.setUpdatedBy(CommonUtils.getCurrentUserName()); //
-        // Version sẽ tự tăng bởi @Version
+        workExperience.setUpdatedBy(CommonUtils.getCurrentUserName());
+
+        workExperience.setVerificationStatus(VerificationStatusEnum.PENDING);
+        workExperience.setVerifiedAt(null);
+        workExperience.setVerifiedBy(null);
+        workExperience.setVerificationNotes(null);
+
+        if (ownerPerm.canAutoVerify(workExperience.getUser(), "WORK_EXPERIENCE")) {
+            workExperience.setVerificationStatus(VerificationStatusEnum.VERIFIED);
+            workExperience.setVerifiedAt(LocalDateTime.now());
+            workExperience.setVerifiedBy(CommonUtils.getCurrentUserName());
+            workExperience.setVerificationNotes("Auto-verified during update.");
+        } else {
+            workExperience.setVerificationStatus(VerificationStatusEnum.PENDING);
+            workExperience.setVerifiedAt(null);
+            workExperience.setVerifiedBy(null);
+            workExperience.setVerificationNotes(null);
+        }
 
         workExperienceRepo.save(workExperience);
+
+        if (workExperience.getVerificationStatus() == VerificationStatusEnum.PENDING) {
+            createVerificationRequest(workExperience.getUser(), workExperience);
+        }
+
+        workExperienceRepo.save(workExperience);
+
+        createVerificationRequest(workExperience.getUser(), workExperience);
     }
+
+    private void createVerificationRequest(UserEntity user, WorkExperienceEntity experience) {
+        if (user.getDepartment() == null || user.getDepartment().getDepartmentHead() == null) {
+            log.warn("Không thể tạo yêu cầu xác minh cho WorkExperience ID {} vì user {} chưa có Trưởng phòng.", experience.getId(), user.getUsername());
+            return;
+        }
+        UserEntity approver = user.getDepartment().getDepartmentHead();
+
+        ObjectNode payload = CommonUtils.MAPPER.createObjectNode();
+        payload.put("entityType", "WorkExperience");
+        payload.put("entityId", experience.getId());
+
+        ApprovalRequestEntity request = ApprovalRequestEntity.builder()
+                .requestType("VERIFY_WORK_EXPERIENCE")
+                .description("Yêu cầu xác minh Kinh nghiệm làm việc cho: " + user.getUsername())
+                .status(0) // PENDING
+                .payload(payload)
+                .payloadClassName(WorkExperienceEntity.class.getName()) // Lưu tên class để listener biết
+                .targetMethodName("verify") // Đặt một tên giả để phân biệt
+                .requesterId(CommonUtils.getCurrentUserId())
+                .requesterUsername(CommonUtils.getCurrentUserName())
+                .assigneeId(approver.getId())
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .history(CommonUtils.MAPPER.createArrayNode())
+                .build();
+
+        ApprovalRequestEntity savedRequest = approvalRepo.save(request);
+        eventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
+    }
+
 
     @Override
     @Transactional
     public void deleteWorkExperience(Integer workExperienceId) {
         WorkExperienceEntity workExperience = workExperienceRepo.findById(workExperienceId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy WorkExperience ID: " + workExperienceId)); //
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy WorkExperience ID: " + workExperienceId));
 
         ObjectNode snapshot = toWorkExperienceSnapshot(workExperience);
-        ArrayNode newHistory = CommonUtils.appendHistory(workExperience.getHistory(), snapshot); //
+        ArrayNode newHistory = CommonUtils.appendHistory(workExperience.getHistory(), snapshot);
         workExperience.setHistory(newHistory);
 
         workExperience.setIsDeleted(true);
         workExperience.setUpdatedAt(LocalDateTime.now());
-        workExperience.setUpdatedBy(CommonUtils.getCurrentUserName()); //
+        workExperience.setUpdatedBy(CommonUtils.getCurrentUserName());
 
         workExperienceRepo.save(workExperience);
     }
@@ -147,7 +221,7 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
     public WorkExperienceDTO.WorkExperienceDetail getWorkExperienceDetail(Integer workExperienceId) {
         WorkExperienceEntity we = workExperienceRepo.findById(workExperienceId)
                 .filter(entity -> !Boolean.TRUE.equals(entity.getIsDeleted()))
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy WorkExperience ID: " + workExperienceId)); //
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy WorkExperience ID: " + workExperienceId));
 
         UserEntity user = we.getUser();
         CompanyCategoryEntity cc = we.getCompanyCategory();
@@ -155,7 +229,7 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
         return WorkExperienceDTO.WorkExperienceDetail.builder()
                 .id(we.getId())
                 .userId(user != null ? user.getId() : null)
-                .userName(user != null ? user.getUsername() : null) // Hoặc user.getFullName() nếu có
+                .userName(user != null ? user.getUsername() : null)
                 .companyCategoryId(cc != null ? cc.getId() : null)
                 .companyCategoryName(cc != null ? cc.getCompanyName() : null)
                 .companyNameSnapshot(we.getCompanyNameSnapshot())
@@ -170,6 +244,10 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
                 .updatedAt(we.getUpdatedAt())
                 .updatedBy(we.getUpdatedBy())
                 .version(we.getVersion())
+                .verificationStatus(we.getVerificationStatus()) // Trả về trạng thái
+                .verifiedBy(we.getVerifiedBy())
+                .verifiedAt(we.getVerifiedAt())
+                .verificationNotes(we.getVerificationNotes())
                 .build();
     }
 
@@ -178,12 +256,12 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
             Integer userId, int page, int size, String sortBy, String sortDir) {
 
         userRepo.findById(userId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy User ID: " + userId)); //
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy User ID: " + userId));
 
-        Sort sort = Sort.by(sortBy == null || sortBy.isBlank() ? "startDate" : sortBy); // Mặc định sort theo startDate
-        sort = "desc".equalsIgnoreCase(sortDir) ? sort.descending() : sort.ascending(); // Mặc định asc
+        Sort sort = Sort.by(sortBy == null || sortBy.isBlank() ? "startDate" : sortBy);
+        sort = "desc".equalsIgnoreCase(sortDir) ? sort.descending() : sort.ascending();
 
-        Pageable pageable = PageRequest.of(page, size, sort); //
+        Pageable pageable = PageRequest.of(page, size, sort);
         Page<WorkExperienceEntity> pageData = workExperienceRepo.findByUser_IdAndIsDeletedFalse(userId, pageable);
 
         var items = pageData.getContent().stream()
@@ -194,10 +272,11 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
                         .startDate(we.getStartDate())
                         .endDate(we.getEndDate())
                         .isCurrentJob(we.getIsCurrentJob())
+                        .verificationStatus(we.getVerificationStatus())
                         .build())
                 .collect(Collectors.toList());
 
-        return PaginatedResponse.<WorkExperienceDTO.WorkExperienceListItem>builder() //
+        return PaginatedResponse.<WorkExperienceDTO.WorkExperienceListItem>builder()
                 .data(items)
                 .currentPage(pageData.getNumber())
                 .pageSize(pageData.getSize())
