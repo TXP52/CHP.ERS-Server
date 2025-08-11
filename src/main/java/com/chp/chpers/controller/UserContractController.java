@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/users") // Giữ nguyên base path để nhất quán
+@RequestMapping("/contract") // Giữ nguyên base path để nhất quán
 @RequiredArgsConstructor
 @Tag(name = "Quản lý Hợp đồng Nhân viên", description = "APIs cho hợp đồng của nhân viên")
 public class UserContractController {
@@ -26,7 +26,7 @@ public class UserContractController {
     private final ContractService contractService;
     private final ObjectMapper objectMapper;
 
-    @PostMapping(value = "/contracts", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+    @PostMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     @Operation(summary = "Tạo hợp đồng mới cho nhân viên (kèm file upload)")
     @UserContractPermissions.CanCreate
     public ResponseEntity<APIResponse<Void>> createContract(
@@ -41,7 +41,7 @@ public class UserContractController {
         }
     }
 
-    @PutMapping(value = "/contracts", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+    @PutMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     @Operation(summary = "Cập nhật hợp đồng của nhân viên (kèm file upload)")
     @UserContractPermissions.CanUpdate
     public ResponseEntity<APIResponse<Void>> updateContract(
@@ -56,7 +56,7 @@ public class UserContractController {
         }
     }
 
-    @DeleteMapping("/contracts/{contractId}")
+    @DeleteMapping("/{contractId}")
     @Operation(summary = "Vô hiệu hoá hợp đồng của nhân viên")
     @UserContractPermissions.CanDelete
     public ResponseEntity<APIResponse<Void>> disableContract(@PathVariable Integer contractId) {
@@ -64,7 +64,7 @@ public class UserContractController {
         return APIResponse.build(null, "Vô hiệu hoá hợp đồng thành công.");
     }
 
-    @GetMapping("/contracts/{contractId}")
+    @GetMapping("/{contractId}")
     @Operation(summary = "Lấy chi tiết hợp đồng của nhân viên")
     @UserContractPermissions.CanRead
     public ResponseEntity<APIResponse<ContractsDTO.ContractDetail>> getContractDetail(
@@ -73,7 +73,7 @@ public class UserContractController {
         return APIResponse.build(detail);
     }
 
-    @GetMapping("/{userId}/contracts")
+    @GetMapping("/{userId}")
     @Operation(summary = "Lấy danh sách hợp đồng của một nhân viên (không phân trang)")
     @UserContractPermissions.CanRead
     public ResponseEntity<APIResponse<ContractsDTO.ContractListResponse>> listContracts(
@@ -82,7 +82,7 @@ public class UserContractController {
         return APIResponse.build(list);
     }
 
-    @GetMapping("/{userId}/contracts/search")
+    @GetMapping("/{userId}/search")
     @Operation(summary = "Lấy danh sách hợp đồng của một nhân viên (có tìm kiếm, phân trang)")
     @UserContractPermissions.CanRead
     public ResponseEntity<APIResponse<PaginatedResponse<ContractsDTO.ContractListItem>>> searchContracts(
@@ -96,7 +96,7 @@ public class UserContractController {
         return APIResponse.build(list);
     }
 
-    @GetMapping("/contracts/search")
+    @GetMapping("/search")
     @Operation(summary = "Tìm kiếm và lọc danh sách hợp đồng toàn bộ công ty")
     @UserContractPermissions.CanRead
     public ResponseEntity<APIResponse<PaginatedResponse<ContractsDTO.ContractManagementListItem>>> searchAllContracts(
@@ -116,7 +116,7 @@ public class UserContractController {
         return APIResponse.build(result);
     }
 
-    @GetMapping("/me/contracts/search")
+    @GetMapping("/me/search")
     @Operation(summary = "Lấy danh sách hợp đồng của người dùng hiện tại (có tìm kiếm, phân trang, dùng token)")
     public ResponseEntity<APIResponse<PaginatedResponse<ContractsDTO.ContractListItem>>> searchMyContracts(
             @RequestParam(required = false) String search,
