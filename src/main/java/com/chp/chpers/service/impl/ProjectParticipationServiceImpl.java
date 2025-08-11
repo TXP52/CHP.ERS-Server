@@ -1,23 +1,23 @@
-// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-61e32690e6db178f1106ffb36679886be5e3096e/src/main/java/com/chp/chpers/service/impl/ProjectParticipationServiceImpl.java
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-2d0c918971854b68040a8b3c006c6ac5787a7dc5/src/main/java/com/chp/chpers/service/impl/ProjectParticipationServiceImpl.java
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
-import com.chp.chpers.common.constant.VerificationStatusEnum; // Thêm import
-import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent; // Thêm import
+import com.chp.chpers.common.constant.VerificationStatusEnum;
+import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.security.authz.OwnerPermissionChecker;
 import com.chp.chpers.dto.ProjectParticipationDTO;
-import com.chp.chpers.entity.*; // Thêm import
+import com.chp.chpers.entity.*;
 import com.chp.chpers.model.PaginatedResponse;
-import com.chp.chpers.repository.*; // Thêm import
+import com.chp.chpers.repository.*;
 import com.chp.chpers.service.ProjectParticipationService;
 import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j; // Thêm import
-import org.springframework.context.ApplicationEventPublisher; // Thêm import
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -29,15 +29,15 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j // Thêm annotation
+@Slf4j
 public class ProjectParticipationServiceImpl implements ProjectParticipationService {
 
     private final ProjectParticipationRepository projectParticipationRepo;
     private final UserRepository userRepo;
     private final ProjectCategoryRepository projectCategoryRepo;
     private final CompanyCategoryRepository companyCategoryRepo;
-    private final ApprovalRequestRepository approvalRepo; // Thêm dependency
-    private final ApplicationEventPublisher eventPublisher; // Thêm dependency
+    private final ApprovalRequestRepository approvalRepo;
+    private final ApplicationEventPublisher eventPublisher;
     private final OwnerPermissionChecker ownerPerm;
 
     private ObjectNode toProjectParticipationSnapshot(ProjectParticipationEntity pp) {
@@ -62,11 +62,17 @@ public class ProjectParticipationServiceImpl implements ProjectParticipationServ
         node.put("technologiesUsed", pp.getTechnologiesUsed());
         node.put("achievements", pp.getAchievements());
         node.put("version", pp.getVersion());
+
+        // --- BỔ SUNG TRƯỜNG XÁC MINH VÀO SNAPSHOT ---
+        if (pp.getVerificationStatus() != null) {
+            node.put("verificationStatus", pp.getVerificationStatus().name());
+        }
+        // ---------------------------------------------
+
         node.put("updatedAt", LocalDateTime.now().toString());
         node.put("updatedBy", CommonUtils.getCurrentUserName());
         return node;
     }
-
 
     @Override
     @Transactional
@@ -86,7 +92,7 @@ public class ProjectParticipationServiceImpl implements ProjectParticipationServ
         ProjectParticipationEntity participation = ProjectParticipationEntity.builder()
                 .user(user)
                 .projectCategory(projectCategory)
-                .workedForCompanyCategory(workedForCompany) // Có thể null
+                .workedForCompanyCategory(workedForCompany)
                 .projectNameSnapshot(request.projectNameSnapshot() != null ? request.projectNameSnapshot() : projectCategory.getProjectName())
                 .projectRole(request.projectRole())
                 .responsibilities(request.responsibilities())
@@ -137,12 +143,10 @@ public class ProjectParticipationServiceImpl implements ProjectParticipationServ
                     .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "WorkedForCompanyCategory ID không tìm thấy: " + request.workedForCompanyCategoryId()));
         }
 
-        // 1. Snapshot
         ObjectNode snapshot = toProjectParticipationSnapshot(participation);
         ArrayNode newHistory = CommonUtils.appendHistory(participation.getHistory(), snapshot);
         participation.setHistory(newHistory);
 
-        // 2. Update fields
         participation.setProjectCategory(projectCategory);
         participation.setWorkedForCompanyCategory(workedForCompany);
         participation.setProjectNameSnapshot(request.projectNameSnapshot() != null ? request.projectNameSnapshot() : projectCategory.getProjectName());
@@ -156,17 +160,15 @@ public class ProjectParticipationServiceImpl implements ProjectParticipationServ
         participation.setUpdatedAt(LocalDateTime.now());
         participation.setUpdatedBy(CommonUtils.getCurrentUserName());
 
-        participation.setVerificationStatus(VerificationStatusEnum.PENDING);
-        participation.setVerifiedAt(null);
-        participation.setVerifiedBy(null);
-        participation.setVerificationNotes(null);
-
         if (ownerPerm.canAutoVerify(participation.getUser(), "PROJECT_PARTICIPATION")) {
             participation.setVerificationStatus(VerificationStatusEnum.VERIFIED);
             participation.setVerifiedAt(LocalDateTime.now());
             participation.setVerifiedBy(CommonUtils.getCurrentUserName());
         } else {
             participation.setVerificationStatus(VerificationStatusEnum.PENDING);
+            participation.setVerifiedAt(null);
+            participation.setVerifiedBy(null);
+            participation.setVerificationNotes(null);
         }
 
         projectParticipationRepo.save(participation);
@@ -174,7 +176,6 @@ public class ProjectParticipationServiceImpl implements ProjectParticipationServ
         if (participation.getVerificationStatus() == VerificationStatusEnum.PENDING) {
             createVerificationRequest(participation.getUser(), participation);
         }
-
     }
 
     private void createVerificationRequest(UserEntity user, ProjectParticipationEntity participation) {
@@ -191,7 +192,7 @@ public class ProjectParticipationServiceImpl implements ProjectParticipationServ
         ApprovalRequestEntity request = ApprovalRequestEntity.builder()
                 .requestType("VERIFY_PROJECT_PARTICIPATION")
                 .description("Yêu cầu xác minh Kinh nghiệm dự án '" + participation.getProjectNameSnapshot() + "' cho " + user.getUsername())
-                .status(0) // PENDING
+                .status(0)
                 .payload(payload)
                 .payloadClassName(ProjectParticipationEntity.class.getName())
                 .targetMethodName("verify")
@@ -255,10 +256,12 @@ public class ProjectParticipationServiceImpl implements ProjectParticipationServ
                 .updatedAt(pp.getUpdatedAt())
                 .updatedBy(pp.getUpdatedBy())
                 .version(pp.getVersion())
+                // --- TRẢ VỀ CÁC TRƯỜNG XÁC MINH ---
                 .verificationStatus(pp.getVerificationStatus())
                 .verifiedBy(pp.getVerifiedBy())
                 .verifiedAt(pp.getVerifiedAt())
                 .verificationNotes(pp.getVerificationNotes())
+                // ------------------------------------
                 .build();
     }
 
@@ -283,7 +286,9 @@ public class ProjectParticipationServiceImpl implements ProjectParticipationServ
                         .startDate(pp.getStartDate())
                         .endDate(pp.getEndDate())
                         .technologiesUsed(pp.getTechnologiesUsed())
+                        // --- TRẢ VỀ TRẠNG THÁI XÁC MINH ---
                         .verificationStatus(pp.getVerificationStatus())
+                        // ------------------------------------
                         .build())
                 .collect(Collectors.toList());
 

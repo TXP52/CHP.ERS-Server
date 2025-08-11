@@ -1,7 +1,7 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-2d0c918971854b68040a8b3c006c6ac5787a7dc5/src/main/java/com/chp/chpers/dto/ProjectParticipationDTO.java
 package com.chp.chpers.dto;
 
-import com.chp.chpers.common.constant.VerificationStatusEnum; // Thêm import
-import com.fasterxml.jackson.databind.JsonNode;
+import com.chp.chpers.common.constant.VerificationStatusEnum;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
@@ -85,10 +85,12 @@ public class ProjectParticipationDTO {
         private String technologiesUsed;
         private String achievements;
 
+        // --- TRƯỜNG XÁC MINH ---
         private VerificationStatusEnum verificationStatus;
         private String verifiedBy;
         private LocalDateTime verifiedAt;
         private String verificationNotes;
+        // -----------------------
 
         private LocalDateTime createdAt;
         private String createdBy;
@@ -106,6 +108,8 @@ public class ProjectParticipationDTO {
         private LocalDate endDate;
         private String technologiesUsed;
 
+        // --- TRƯỜNG XÁC MINH ---
         private VerificationStatusEnum verificationStatus;
+        // -----------------------
     }
 }

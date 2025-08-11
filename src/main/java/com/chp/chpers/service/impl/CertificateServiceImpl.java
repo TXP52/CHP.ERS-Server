@@ -1,3 +1,4 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-2d0c918971854b68040a8b3c006c6ac5787a7dc5/src/main/java/com/chp/chpers/service/impl/CertificateServiceImpl.java
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
@@ -5,7 +6,6 @@ import com.chp.chpers.common.constant.VerificationStatusEnum;
 import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
 import com.chp.chpers.common.event.user.UserSkillVerifiedEvent;
 import com.chp.chpers.common.exception.APIException;
-import com.chp.chpers.config.approval.RequiresApproval;
 import com.chp.chpers.config.security.authz.OwnerPermissionChecker;
 import com.chp.chpers.dto.CertificateDTO;
 import com.chp.chpers.dto.CertificateTagDTO;
@@ -19,20 +19,18 @@ import com.chp.chpers.util.CommonUtils;
 import com.chp.chpers.util.FileLocationHelper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
-import org.checkerframework.checker.units.qual.A;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-
+import jakarta.persistence.criteria.Predicate;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -60,9 +58,6 @@ public class CertificateServiceImpl implements CertificateService {
     private final ApplicationEventPublisher eventPublisher;
     private final ApprovalRequestRepository approvalRepo;
     private final OwnerPermissionChecker ownerPerm;
-
-
-
 
     public CertificateServiceImpl(
             CertificateRepository certificateRepo,
@@ -95,6 +90,76 @@ public class CertificateServiceImpl implements CertificateService {
             });
         };
     }
+
+    // --- HÀM SNAPSHOT ĐÃ ĐƯỢC CẬP NHẬT ---
+    private ObjectNode toCertificateSnapshot(CertificateEntity c) {
+        ObjectNode n = CommonUtils.MAPPER.createObjectNode();
+        if (c == null) return n;
+
+        n.put("certificateId", c.getId());
+        n.put("userId", c.getUser() != null ? c.getUser().getId() : null);
+
+        if (c.getStandard() != null) {
+            n.put("certificateStandardId", c.getStandard().getId());
+            n.put("certificateStandardName", c.getStandard().getName());
+        } else {
+            n.putNull("certificateStandardId");
+            n.putNull("certificateStandardName");
+        }
+
+        n.put("certificateType", c.getCertificateType() != null ? c.getCertificateType().name() : null);
+        n.put("name", c.getName());
+        n.put("institution", c.getInstitution() != null ? c.getInstitution() : "");
+
+        n.put("major", c.getMajor());
+        n.put("rank", c.getRank());
+
+        n.put("issueDate", c.getIssueDate() != null ? c.getIssueDate().toString() : null);
+        n.put("expiryDate", c.getExpiryDate() != null ? c.getExpiryDate().toString() : null);
+
+        // --- BỔ SUNG TRƯỜNG XÁC MINH VÀO SNAPSHOT ---
+        if (c.getVerificationStatus() != null) {
+            n.put("verificationStatus", c.getVerificationStatus().name());
+        }
+        // ---------------------------------------------
+
+        if (c.getTags() != null && !c.getTags().isEmpty()) {
+            ArrayNode tagNodes = CommonUtils.MAPPER.createArrayNode();
+            c.getTags().forEach(tag -> {
+                ObjectNode tagNode = CommonUtils.MAPPER.createObjectNode();
+                tagNode.put("id", tag.getId());
+                tagNode.put("name", tag.getName());
+                tagNodes.add(tagNode);
+            });
+            n.set("tags", tagNodes);
+        }
+
+        if (c.getValidatedUserSkills() != null && !c.getValidatedUserSkills().isEmpty()) {
+            ArrayNode validatedSkillNodes = CommonUtils.MAPPER.createArrayNode();
+            c.getValidatedUserSkills().forEach(link -> {
+                if (link.getUserSkill() != null) {
+                    ObjectNode skillLinkNode = CommonUtils.MAPPER.createObjectNode();
+                    skillLinkNode.put("userCertificateValidatesUserSkillId", link.getId());
+                    skillLinkNode.put("userSkillId", link.getUserSkill().getId());
+                    if (link.getUserSkill().getSkill() != null) {
+                        skillLinkNode.put("skillName", link.getUserSkill().getSkill().getName());
+                    }
+                    skillLinkNode.put("validationDescription", link.getValidationDescription());
+                    validatedSkillNodes.add(skillLinkNode);
+                }
+            });
+            n.set("validatedUserSkills", validatedSkillNodes);
+        }
+
+        n.put("createdAt", c.getCreatedAt() != null ? c.getCreatedAt().toString() : null);
+        n.put("createdBy", c.getCreatedBy());
+        n.put("updatedAt", c.getUpdatedAt() != null ? c.getUpdatedAt().toString() : null);
+        n.put("updatedBy", c.getUpdatedBy());
+        n.put("version", c.getVersion() != null ? c.getVersion() : 0);
+        n.put("isDeleted", Boolean.TRUE.equals(c.getIsDeleted()));
+        return n;
+    }
+
 
     @Override
     @Transactional
@@ -170,15 +235,13 @@ public class CertificateServiceImpl implements CertificateService {
     @Override
     @Transactional
     public void updateCertificate(Integer id, CertificateDTO.UpdateCertificateRequest dto, MultipartFile file) {
-        // --- BƯỚC 1: TÌM ENTITY VÀ TẠO SNAPSHOT LỊCH SỬ ---
         CertificateEntity cert = certificateRepo.findById(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Certificate ID không tìm thấy: " + id));
 
-        ObjectNode snap = CommonUtils.toCertificateSnapshot(cert);
+        ObjectNode snap = toCertificateSnapshot(cert);
         ArrayNode newHistory = CommonUtils.appendHistory(cert.getHistory(), snap);
         cert.setHistory(newHistory);
 
-        // --- BƯỚC 2: CẬP NHẬT CÁC TRƯỜNG THÔNG TIN CƠ BẢN ---
         cert.setCertificateType(dto.certificateType());
         cert.setName(dto.name());
         cert.setInstitution(dto.institution());
@@ -193,8 +256,6 @@ public class CertificateServiceImpl implements CertificateService {
             cert.setFileUrl(dto.fileUrl());
         }
 
-        // --- BƯỚC 3: CẬP NHẬT CÁC MỐI QUAN HỆ (TAGS VÀ SKILLS) ---
-        // Cập nhật Tags
         cert.getTags().clear();
         if (dto.tagNames() != null && !dto.tagNames().isEmpty()) {
             Set<CertificateTagEntity> tagsToAssociate = new HashSet<>();
@@ -206,7 +267,6 @@ public class CertificateServiceImpl implements CertificateService {
             cert.setTags(tagsToAssociate);
         }
 
-        // Cập nhật các kỹ năng được xác thực (validated skills)
         userCertValidatesSkillRepo.deleteByUserCertificateId(cert.getId());
         if (dto.validatedUserSkillIds() != null && !dto.validatedUserSkillIds().isEmpty()) {
             for (Integer userSkillId : dto.validatedUserSkillIds()) {
@@ -223,7 +283,6 @@ public class CertificateServiceImpl implements CertificateService {
                         .createdBy(CommonUtils.getCurrentUserName())
                         .build());
 
-                // Cập nhật cờ isVerified cho kỹ năng và phát sự kiện
                 if (!Boolean.TRUE.equals(userSkill.getIsVerified())) {
                     userSkill.setIsVerified(true);
                     userSkillRepo.save(userSkill);
@@ -232,7 +291,6 @@ public class CertificateServiceImpl implements CertificateService {
             }
         }
 
-        // --- BƯỚC 4: XỬ LÝ TRẠNG THÁI XÁC MINH (VERIFICATION) ---
         if (ownerPerm.canAutoVerify(cert.getUser(), "CERTIFICATE")) {
             cert.setVerificationStatus(VerificationStatusEnum.VERIFIED);
             cert.setVerifiedAt(LocalDateTime.now());
@@ -245,14 +303,12 @@ public class CertificateServiceImpl implements CertificateService {
             cert.setVerificationNotes(null);
         }
 
-        // --- BƯỚC 5: LƯU THAY ĐỔI VÀ TẠO YÊU CẦU XÁC MINH (NẾU CẦN) ---
         certificateRepo.save(cert);
 
         if (cert.getVerificationStatus() == VerificationStatusEnum.PENDING) {
             createVerificationRequest(cert.getUser(), cert);
         }
 
-        // --- BƯỚC 6: XỬ LÝ UPLOAD FILE BẤT ĐỒNG BỘ (NẾU CÓ) ---
         if (file != null && !file.isEmpty()) {
             try {
                 byte[] fileContent = file.getBytes();
@@ -276,7 +332,6 @@ public class CertificateServiceImpl implements CertificateService {
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Certificate ID không tìm thấy hoặc đã bị xóa: " + id));
 
         UserEntity user = cert.getUser();
-        CertificateStandardEntity standard = cert.getStandard();
 
         Set<CertificateTagDTO.TagListItem> tagItems = cert.getTags().stream()
                 .map(tag -> CertificateTagDTO.TagListItem.builder().id(tag.getId()).name(tag.getName()).description(tag.getDescription()).build())
@@ -292,6 +347,7 @@ public class CertificateServiceImpl implements CertificateService {
                             .skillName(us.getSkill().getName())
                             .isVerified(us.getIsVerified())
                             .description(us.getDescription())
+                            .verificationStatus(us.getVerificationStatus())
                             .build();
                 })
                 .collect(Collectors.toSet());
@@ -316,6 +372,12 @@ public class CertificateServiceImpl implements CertificateService {
                 .version(cert.getVersion())
                 .isDeleted(cert.getIsDeleted())
                 .fileUrl(cert.getFileUrl())
+                // --- TRẢ VỀ CÁC TRƯỜNG XÁC MINH ---
+                .verificationStatus(cert.getVerificationStatus())
+                .verifiedBy(cert.getVerifiedBy())
+                .verifiedAt(cert.getVerifiedAt())
+                .verificationNotes(cert.getVerificationNotes())
+                // ------------------------------------
                 .build();
     }
 
@@ -325,7 +387,7 @@ public class CertificateServiceImpl implements CertificateService {
         CertificateEntity cert = certificateRepo.findById(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Certificate ID không tìm thấy: " + id));
 
-        ObjectNode snap = CommonUtils.toCertificateSnapshot(cert);
+        ObjectNode snap = toCertificateSnapshot(cert);
         ArrayNode newHistory = CommonUtils.appendHistory(cert.getHistory(), snap);
         cert.setHistory(newHistory);
 
@@ -357,19 +419,7 @@ public class CertificateServiceImpl implements CertificateService {
         Page<CertificateEntity> pageData = certificateRepo.findByUserSkillIdViaValidationLink(userSkillId, pageable);
 
         List<CertificateDTO.CertificateListItem> items = pageData.getContent().stream()
-                .map(c -> {
-                    String standardName = c.getStandard() != null ? c.getStandard().getName() : null;
-                    return CertificateDTO.CertificateListItem.builder()
-                            .id(c.getId())
-                            .name(c.getName())
-                            .standardName(standardName)
-                            .certificateType(c.getCertificateType())
-                            .institution(c.getInstitution())
-                            .issueDate(c.getIssueDate())
-                            .expiryDate(c.getExpiryDate())
-                            .isDeleted(c.getIsDeleted())
-                            .build();
-                })
+                .map(this::mapEntityToListItem)
                 .collect(Collectors.toList());
 
         return PaginatedResponse.<CertificateDTO.CertificateListItem>builder()
@@ -385,39 +435,7 @@ public class CertificateServiceImpl implements CertificateService {
     @Transactional
     public PaginatedResponse<CertificateDTO.CertificateListItem> listCertificatesByUser(
             Integer userId, String sortBy, String sortDir, int page, int size) {
-
-        userRepo.findById(userId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User ID không tìm thấy: " + userId));
-
-        Sort sort = Sort.by(sortBy == null || sortBy.isBlank() ? "issueDate" : sortBy);
-        sort = "desc".equalsIgnoreCase(sortDir) ? sort.descending() : sort.ascending();
-        Pageable pageable = PageRequest.of(page, size, sort);
-
-        Page<CertificateEntity> pageData = certificateRepo.findByUser_IdAndIsDeletedFalse(userId, pageable);
-
-        List<CertificateDTO.CertificateListItem> items = pageData.getContent().stream()
-                .map(c -> {
-                    String standardName = c.getStandard() != null ? c.getStandard().getName() : null;
-                    return CertificateDTO.CertificateListItem.builder()
-                            .id(c.getId())
-                            .name(c.getName())
-                            .standardName(standardName)
-                            .certificateType(c.getCertificateType())
-                            .institution(c.getInstitution())
-                            .issueDate(c.getIssueDate())
-                            .expiryDate(c.getExpiryDate())
-                            .isDeleted(c.getIsDeleted())
-                            .build();
-                })
-                .collect(Collectors.toList());
-
-        return PaginatedResponse.<CertificateDTO.CertificateListItem>builder()
-                .data(items)
-                .currentPage(pageData.getNumber())
-                .pageSize(pageData.getSize())
-                .totalItems(pageData.getTotalElements())
-                .totalPages(pageData.getTotalPages())
-                .build();
+        return listCertificatesByUser(userId, null, sortBy, sortDir, page, size);
     }
 
     @Override
@@ -432,47 +450,25 @@ public class CertificateServiceImpl implements CertificateService {
         sort = "desc".equalsIgnoreCase(sortDir) ? sort.descending() : sort.ascending();
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        // Xây dựng Specification (ĐÃ SỬA LỖI)
         Specification<CertificateEntity> spec = (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
-
-            // Điều kiện mặc định: đúng user và chưa bị xóa
             predicates.add(criteriaBuilder.equal(root.get("user").get("id"), userId));
             predicates.add(criteriaBuilder.equal(root.get("isDeleted"), false));
 
-            // Nếu có searchTerm, thêm điều kiện tìm kiếm
             if (StringUtils.hasText(searchTerm)) {
                 String pattern = "%" + searchTerm.toLowerCase() + "%";
-                // Tìm kiếm theo tên chứng chỉ (name) HOẶC nơi cấp (institution)
-                Predicate searchPredicate = criteriaBuilder.or(
+                predicates.add(criteriaBuilder.or(
                         criteriaBuilder.like(criteriaBuilder.lower(root.get("name")), pattern),
                         criteriaBuilder.like(criteriaBuilder.lower(root.get("institution")), pattern)
-                );
-                predicates.add(searchPredicate);
+                ));
             }
-
-            // Kết hợp tất cả các điều kiện bằng phép AND
             return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
         };
 
-        // Gọi findAll với spec (đã đúng)
         Page<CertificateEntity> pageData = certificateRepo.findAll(spec, pageable);
 
-        // Phần còn lại của logic không thay đổi
         List<CertificateDTO.CertificateListItem> items = pageData.getContent().stream()
-                .map(c -> {
-                    String standardName = c.getStandard() != null ? c.getStandard().getName() : null;
-                    return CertificateDTO.CertificateListItem.builder()
-                            .id(c.getId())
-                            .name(c.getName())
-                            .standardName(standardName)
-                            .certificateType(c.getCertificateType())
-                            .institution(c.getInstitution())
-                            .issueDate(c.getIssueDate())
-                            .expiryDate(c.getExpiryDate())
-                            .isDeleted(c.getIsDeleted())
-                            .build();
-                })
+                .map(this::mapEntityToListItem)
                 .collect(Collectors.toList());
 
         return PaginatedResponse.<CertificateDTO.CertificateListItem>builder()
@@ -484,18 +480,32 @@ public class CertificateServiceImpl implements CertificateService {
                 .build();
     }
 
+    // --- HÀM HELPER MỚI ĐỂ MAP ENTITY -> LISTITEM DTO ---
+    private CertificateDTO.CertificateListItem mapEntityToListItem(CertificateEntity c) {
+        String standardName = c.getStandard() != null ? c.getStandard().getName() : null;
+        return CertificateDTO.CertificateListItem.builder()
+                .id(c.getId())
+                .name(c.getName())
+                .standardName(standardName)
+                .certificateType(c.getCertificateType())
+                .institution(c.getInstitution())
+                .issueDate(c.getIssueDate())
+                .expiryDate(c.getExpiryDate())
+                .isDeleted(c.getIsDeleted())
+                .verificationStatus(c.getVerificationStatus())
+                .build();
+    }
+
+
     @Scheduled(cron = "0 30 8 * * *")
     @Transactional
     public void checkAndNotifyExpiringCertificates() {
         LocalDate today = LocalDate.now();
-
         LocalDate thirtyDaysFromNow = today.plusDays(30);
-
         List<CertificateEntity> expiringCertificates = certificateRepo.findCertificatesExpiringBetween(today, thirtyDaysFromNow);
 
         for (CertificateEntity certificate : expiringCertificates) {
             long daysUntilExpiry = ChronoUnit.DAYS.between(today, certificate.getExpiryDate());
-
             if (daysUntilExpiry == 30 || daysUntilExpiry == 7) {
                 eventPublisher.publishEvent(new com.chp.chpers.common.event.user.CertificateExpiringEvent(this, certificate.getId(), daysUntilExpiry));
             }

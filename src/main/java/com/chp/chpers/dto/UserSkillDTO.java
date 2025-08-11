@@ -1,13 +1,11 @@
-// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-61e32690e6db178f1106ffb36679886be5e3096e/src/main/java/com/chp/chpers/dto/UserSkillDTO.java
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-2d0c918971854b68040a8b3c006c6ac5787a7dc5/src/main/java/com/chp/chpers/dto/UserSkillDTO.java
 package com.chp.chpers.dto;
 
-import com.chp.chpers.common.constant.VerificationStatusEnum; // Thêm import
-import com.fasterxml.jackson.databind.JsonNode;
+import com.chp.chpers.common.constant.VerificationStatusEnum;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 public class UserSkillDTO {
 
@@ -30,14 +28,15 @@ public class UserSkillDTO {
         private Integer userId;
         private Integer skillId;
         private String skillName;
-        private Boolean isVerified; // Giữ lại trường này
+        private Boolean isVerified;
         private String description;
 
-        // <<< THÊM CÁC TRƯỜNG MỚI >>>
+        // --- TRƯỜNG XÁC MINH ---
         private VerificationStatusEnum verificationStatus;
         private String verifiedBy;
         private LocalDateTime verifiedAt;
         private String verificationNotes;
+        // -----------------------
 
         private LocalDateTime createdAt;
         private String createdBy;
@@ -51,10 +50,11 @@ public class UserSkillDTO {
         private Integer id;
         private Integer skillId;
         private String skillName;
-        private Boolean isVerified; // Giữ lại trường này
+        private Boolean isVerified;
         private String description;
 
-        // <<< THÊM TRƯỜNG MỚI >>>
+        // --- TRƯỜNG XÁC MINH ---
         private VerificationStatusEnum verificationStatus;
+        // -----------------------
     }
 }

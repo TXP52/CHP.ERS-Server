@@ -1,10 +1,7 @@
-// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-61e32690e6db178f1106ffb36679886be5e3096e/src/main/java/com/chp/chpers/dto/WorkExperienceDTO.java
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-2d0c918971854b68040a8b3c006c6ac5787a7dc5/src/main/java/com/chp/chpers/dto/WorkExperienceDTO.java
 package com.chp.chpers.dto;
 
-import com.chp.chpers.common.constant.VerificationStatusEnum; // Thêm import
-import com.chp.chpers.entity.CompanyCategoryEntity; // Cần import
-import com.chp.chpers.entity.UserEntity; // Cần import
-import com.fasterxml.jackson.databind.JsonNode;
+import com.chp.chpers.common.constant.VerificationStatusEnum;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
