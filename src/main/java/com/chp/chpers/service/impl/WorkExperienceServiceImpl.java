@@ -1,18 +1,18 @@
-// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-61e32690e6db178f1106ffb36679886be5e3096e/src/main/java/com/chp/chpers/service/impl/WorkExperienceServiceImpl.java
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-2d0c918971854b68040a8b3c006c6ac5787a7dc5/src/main/java/com/chp/chpers/service/impl/WorkExperienceServiceImpl.java
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
-import com.chp.chpers.common.constant.VerificationStatusEnum; // Thêm import
-import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent; // Thêm import
+import com.chp.chpers.common.constant.VerificationStatusEnum;
+import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.security.authz.OwnerPermissionChecker;
 import com.chp.chpers.dto.WorkExperienceDTO;
-import com.chp.chpers.entity.ApprovalRequestEntity; // Thêm import
+import com.chp.chpers.entity.ApprovalRequestEntity;
 import com.chp.chpers.entity.CompanyCategoryEntity;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.entity.WorkExperienceEntity;
 import com.chp.chpers.model.PaginatedResponse;
-import com.chp.chpers.repository.ApprovalRequestRepository; // Thêm import
+import com.chp.chpers.repository.ApprovalRequestRepository;
 import com.chp.chpers.repository.CompanyCategoryRepository;
 import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.repository.WorkExperienceRepository;
@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j // Thêm annotation
+@Slf4j
 public class WorkExperienceServiceImpl implements WorkExperienceService {
 
     private final WorkExperienceRepository workExperienceRepo;
@@ -63,6 +63,13 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
         node.put("isCurrentJob", we.getIsCurrentJob());
         node.put("achievements", we.getAchievements());
         node.put("version", we.getVersion());
+
+        // --- BỔ SUNG TRƯỜNG XÁC MINH VÀO SNAPSHOT ---
+        if (we.getVerificationStatus() != null) {
+            node.put("verificationStatus", we.getVerificationStatus().name());
+        }
+        // ---------------------------------------------
+
         node.put("updatedAt", LocalDateTime.now().toString());
         node.put("updatedBy", CommonUtils.getCurrentUserName());
         return node;
@@ -141,11 +148,6 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
         workExperience.setUpdatedAt(LocalDateTime.now());
         workExperience.setUpdatedBy(CommonUtils.getCurrentUserName());
 
-        workExperience.setVerificationStatus(VerificationStatusEnum.PENDING);
-        workExperience.setVerifiedAt(null);
-        workExperience.setVerifiedBy(null);
-        workExperience.setVerificationNotes(null);
-
         if (ownerPerm.canAutoVerify(workExperience.getUser(), "WORK_EXPERIENCE")) {
             workExperience.setVerificationStatus(VerificationStatusEnum.VERIFIED);
             workExperience.setVerifiedAt(LocalDateTime.now());
@@ -163,10 +165,6 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
         if (workExperience.getVerificationStatus() == VerificationStatusEnum.PENDING) {
             createVerificationRequest(workExperience.getUser(), workExperience);
         }
-
-        workExperienceRepo.save(workExperience);
-
-        createVerificationRequest(workExperience.getUser(), workExperience);
     }
 
     private void createVerificationRequest(UserEntity user, WorkExperienceEntity experience) {
@@ -185,8 +183,8 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
                 .description("Yêu cầu xác minh Kinh nghiệm làm việc cho: " + user.getUsername())
                 .status(0) // PENDING
                 .payload(payload)
-                .payloadClassName(WorkExperienceEntity.class.getName()) // Lưu tên class để listener biết
-                .targetMethodName("verify") // Đặt một tên giả để phân biệt
+                .payloadClassName(WorkExperienceEntity.class.getName())
+                .targetMethodName("verify")
                 .requesterId(CommonUtils.getCurrentUserId())
                 .requesterUsername(CommonUtils.getCurrentUserName())
                 .assigneeId(approver.getId())
@@ -244,10 +242,12 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
                 .updatedAt(we.getUpdatedAt())
                 .updatedBy(we.getUpdatedBy())
                 .version(we.getVersion())
-                .verificationStatus(we.getVerificationStatus()) // Trả về trạng thái
+                // --- TRẢ VỀ CÁC TRƯỜNG XÁC MINH ---
+                .verificationStatus(we.getVerificationStatus())
                 .verifiedBy(we.getVerifiedBy())
                 .verifiedAt(we.getVerifiedAt())
                 .verificationNotes(we.getVerificationNotes())
+                // ------------------------------------
                 .build();
     }
 
@@ -272,7 +272,9 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
                         .startDate(we.getStartDate())
                         .endDate(we.getEndDate())
                         .isCurrentJob(we.getIsCurrentJob())
+                        // --- TRẢ VỀ TRẠNG THÁI XÁC MINH ---
                         .verificationStatus(we.getVerificationStatus())
+                        // ------------------------------------
                         .build())
                 .collect(Collectors.toList());
 

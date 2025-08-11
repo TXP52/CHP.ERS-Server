@@ -1,9 +1,9 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-2d0c918971854b68040a8b3c006c6ac5787a7dc5/src/main/java/com/chp/chpers/service/impl/UserSkillServiceImpl.java
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.VerificationStatusEnum;
 import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
-import com.chp.chpers.common.event.user.UserSkillVerifiedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.security.authz.OwnerPermissionChecker;
 import com.chp.chpers.dto.UserSkillDTO;
@@ -40,6 +40,24 @@ public class UserSkillServiceImpl implements UserSkillService {
     private final ApplicationEventPublisher eventPublisher;
     private final ApprovalRequestRepository approvalRepo;
     private final OwnerPermissionChecker ownerPerm;
+
+    // --- HÀM SNAPSHOT ĐÃ ĐƯỢC CẬP NHẬT ---
+    private ObjectNode toUserSkillSnapshot(UserSkillEntity u) {
+        ObjectNode n = CommonUtils.MAPPER.createObjectNode();
+        if (u == null) return n;
+
+        n.put("userId", u.getUser() != null ? u.getUser().getId() : null);
+        n.put("skillId", u.getSkill() != null ? u.getSkill().getId() : null);
+        n.put("description", u.getDescription() != null ? u.getDescription() : "");
+        n.put("isVerified", Boolean.TRUE.equals(u.getIsVerified()));
+        if (u.getVerificationStatus() != null) {
+            n.put("verificationStatus", u.getVerificationStatus().name());
+        }
+        n.put("updatedAt", u.getUpdatedAt() != null ? u.getUpdatedAt().toString() : null);
+        n.put("updatedBy", u.getUpdatedBy());
+        n.put("version", u.getVersion() != null ? u.getVersion() : 0);
+        return n;
+    }
 
     @Override
     @Transactional
@@ -117,7 +135,7 @@ public class UserSkillServiceImpl implements UserSkillService {
                         "Không tìm thấy UserSkill ID " + id
                 ));
 
-        ObjectNode snap = CommonUtils.toUserSkillSnapshot(us);
+        ObjectNode snap = toUserSkillSnapshot(us);
         ArrayNode newHistory = CommonUtils.appendHistory(us.getHistory(), snap);
         us.setHistory(newHistory);
 
@@ -173,6 +191,12 @@ public class UserSkillServiceImpl implements UserSkillService {
                 .skillName(us.getSkill().getName())
                 .isVerified(us.getIsVerified())
                 .description(us.getDescription())
+                // --- TRẢ VỀ CÁC TRƯỜNG XÁC MINH ---
+                .verificationStatus(us.getVerificationStatus())
+                .verifiedBy(us.getVerifiedBy())
+                .verifiedAt(us.getVerifiedAt())
+                .verificationNotes(us.getVerificationNotes())
+                // ------------------------------------
                 .createdAt(us.getCreatedAt())
                 .createdBy(us.getCreatedBy())
                 .updatedAt(us.getUpdatedAt())
@@ -184,26 +208,21 @@ public class UserSkillServiceImpl implements UserSkillService {
     public PaginatedResponse<UserSkillDTO.USListItem> listUserSkillsByUser(
             Integer userId, String search, String sortBy, String sortDir, int page, int size) {
 
-        // 1. Đảm bảo user tồn tại
         userRepo.findById(userId)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy user ID " + userId
                 ));
 
-        // 2. Xây sort
         Sort sort = Sort.by(sortBy == null || sortBy.isBlank() ? "skill.name" : sortBy);
         sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
 
-        // 3. Pageable
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        // 4. Query: tìm userSkill chưa xóa, skill.name chứa search (ignoreCase)
         Page<UserSkillEntity> pageData =
                 userSkillRepo.findByUser_IdAndIsDeletedFalseAndSkill_NameContainingIgnoreCase(
                         userId, search == null ? "" : search, pageable);
 
-        // 5. Map sang DTO
         var items = pageData.getContent().stream()
                 .map(us -> UserSkillDTO.USListItem.builder()
                         .id(us.getId())
@@ -211,10 +230,12 @@ public class UserSkillServiceImpl implements UserSkillService {
                         .skillName(us.getSkill().getName())
                         .isVerified(us.getIsVerified())
                         .description(us.getDescription())
+                        // --- TRẢ VỀ TRẠNG THÁI XÁC MINH ---
+                        .verificationStatus(us.getVerificationStatus())
+                        // ------------------------------------
                         .build())
                 .collect(Collectors.toList());
 
-        // 6. Trả về PaginatedResponse
         return PaginatedResponse.<UserSkillDTO.USListItem>builder()
                 .data(items)
                 .currentPage(pageData.getNumber())
@@ -252,5 +273,4 @@ public class UserSkillServiceImpl implements UserSkillService {
         ApprovalRequestEntity savedRequest = approvalRepo.save(request);
         eventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
     }
-
 }

@@ -1,3 +1,4 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-2d0c918971854b68040a8b3c006c6ac5787a7dc5/src/main/java/com/chp/chpers/util/CommonUtils.java
 package com.chp.chpers.util;
 
 import com.chp.chpers.common.constant.UserTaskEnum;
@@ -197,13 +198,13 @@ public class CommonUtils {
         ObjectNode n = MAPPER.createObjectNode();
         if (u == null) return n;
 
-        // ID của User
         n.put("userId", u.getUser() != null ? u.getUser().getId() : null);
-        // ID của Skill
         n.put("skillId", u.getSkill() != null ? u.getSkill().getId() : null);
-        // Mô tả (description)
         n.put("description", u.getDescription() != null ? u.getDescription() : "");
         n.put("isVerified", Boolean.TRUE.equals(u.getIsVerified()));
+        if (u.getVerificationStatus() != null) {
+            n.put("verificationStatus", u.getVerificationStatus().name());
+        }
         n.put("updatedAt", u.getUpdatedAt() != null ? u.getUpdatedAt().toString() : null);
         n.put("updatedBy", u.getUpdatedBy());
         n.put("version", u.getVersion() != null ? u.getVersion() : 0);
@@ -221,7 +222,6 @@ public class CommonUtils {
         n.put("certificateId", c.getId());
         n.put("userId", c.getUser() != null ? c.getUser().getId() : null);
 
-        // <<< THAY ĐỔI: Sử dụng standard thay vì template
         if (c.getStandard() != null) {
             n.put("certificateStandardId", c.getStandard().getId());
             n.put("certificateStandardName", c.getStandard().getName());
@@ -233,15 +233,21 @@ public class CommonUtils {
         n.put("certificateType", c.getCertificateType() != null ? c.getCertificateType().name() : null);
         n.put("name", c.getName());
         n.put("institution", c.getInstitution() != null ? c.getInstitution() : "");
-
-        // <<< THAY ĐỔI: Bổ sung các trường mới vào snapshot
         n.put("major", c.getMajor());
         n.put("rank", c.getRank());
-
         n.put("issueDate", c.getIssueDate() != null ? c.getIssueDate().toString() : null);
         n.put("expiryDate", c.getExpiryDate() != null ? c.getExpiryDate().toString() : null);
 
-        // Snapshot tags (logic giữ nguyên)
+        // --- BỔ SUNG TRƯỜNG XÁC MINH VÀO SNAPSHOT ---
+        if (c.getVerificationStatus() != null) {
+            n.put("verificationStatus", c.getVerificationStatus().name());
+        }
+        n.put("verifiedBy", c.getVerifiedBy());
+        if (c.getVerifiedAt() != null) {
+            n.put("verifiedAt", c.getVerifiedAt().toString());
+        }
+        // ---------------------------------------------
+
         if (c.getTags() != null && !c.getTags().isEmpty()) {
             ArrayNode tagNodes = MAPPER.createArrayNode();
             c.getTags().forEach(tag -> {
@@ -253,7 +259,6 @@ public class CommonUtils {
             n.set("tags", tagNodes);
         }
 
-        // Snapshot validatedUserSkills (logic giữ nguyên)
         if (c.getValidatedUserSkills() != null && !c.getValidatedUserSkills().isEmpty()) {
             ArrayNode validatedSkillNodes = MAPPER.createArrayNode();
             c.getValidatedUserSkills().forEach(link -> {
@@ -296,36 +301,30 @@ public class CommonUtils {
         return node;
     }
 
-    // Chuyển đổi danh sách UserTaskEntity thành ObjectNode chứa thông tin người thực hiện, người giao, người duyệt và người quan sát
     public static ObjectNode toUserAssignmentsSnapshot(List<UserTaskEntity> userTasks) {
         ObjectNode assignmentsNode = MAPPER.createObjectNode();
         if (userTasks == null || userTasks.isEmpty()) {
             return assignmentsNode;
         }
 
-        // Helper để lấy tên user, tránh lặp code
         java.util.function.Function<UserTaskEntity, String> getUserName = ut ->
                 ut.getUsers() != null ? ut.getUsers().getUsername() : "N/A";
 
-        // Gán người thực hiện (Assignee)
         userTasks.stream()
                 .filter(ut -> UserTaskEnum.ASSIGNEE.getCode().equals(ut.getRole()))
                 .findFirst()
                 .ifPresent(ut -> assignmentsNode.put("assignee", getUserName.apply(ut)));
 
-        // Gán người giao (Assigner)
         userTasks.stream()
                 .filter(ut -> UserTaskEnum.ASSIGNER.getCode().equals(ut.getRole()))
                 .findFirst()
                 .ifPresent(ut -> assignmentsNode.put("assigner", getUserName.apply(ut)));
 
-        // Gán người duyệt (Approver)
         userTasks.stream()
                 .filter(ut -> UserTaskEnum.APPROVER.getCode().equals(ut.getRole()))
                 .findFirst()
                 .ifPresent(ut -> assignmentsNode.put("approver", getUserName.apply(ut)));
 
-        // Gán người quan sát (Observers)
         List<String> observerNames = userTasks.stream()
                 .filter(ut -> UserTaskEnum.OBSERVER.getCode().equals(ut.getRole()))
                 .map(getUserName)
@@ -338,9 +337,6 @@ public class CommonUtils {
         return assignmentsNode;
     }
 
-    /**
-     * Tạo snapshot JSON của ProjectEntity (các field liên quan đến dự án)
-     */
     public static ObjectNode toProjectSnapshot(ProjectEntity p) {
         ObjectNode node = MAPPER.createObjectNode();
 
@@ -364,5 +360,4 @@ public class CommonUtils {
 
         return node;
     }
-
 }
