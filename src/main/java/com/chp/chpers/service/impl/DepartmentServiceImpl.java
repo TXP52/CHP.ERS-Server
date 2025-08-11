@@ -1,3 +1,4 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-61e32690e6db178f1106ffb36679886be5e3096e/src/main/java/com/chp/chpers/service/impl/DepartmentServiceImpl.java
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
@@ -49,11 +50,13 @@ public class DepartmentServiceImpl implements DepartmentService {
 
     @Override
     @Transactional(noRollbackFor = ApprovalPendingException.class)
+    // <<< BẮT ĐẦU THAY ĐỔI: Cập nhật template description >>>
     @RequiresApproval(
             resourceCode = "DEPARTMENT",
-            descriptionTemplate = "Yêu cầu tạo phòng ban '{{name}}' do '{{departmentHeadName}}' quản lý",
+            descriptionTemplate = "Yêu cầu tạo phòng ban '{{name}}' do '{{departmentHead.fullName}}' quản lý",
             targetMethodName = "createDepartment"
     )
+    // <<< KẾT THÚC THAY ĐỔI >>>
     public Integer createDepartment(DepartmentDTO.CreateDepartmentPayload dto) {
         UserEntity head = userRepo.findById(dto.departmentHeadId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
@@ -61,7 +64,8 @@ public class DepartmentServiceImpl implements DepartmentService {
 
         DepartmentEntity dept = new DepartmentEntity();
 
-        copyCreateFields(dto, dept);
+        // copyCreateFields bây giờ sẽ nhận payload
+        copyCreateFieldsFromPayload(dto, dept);
         dept.setDepartmentHead(head);
         dept.setCreatedAt(LocalDateTime.now());
         dept.setCreatedBy(CommonUtils.getCurrentUserName());
@@ -322,7 +326,7 @@ public class DepartmentServiceImpl implements DepartmentService {
 
 
     /*--------- Helper copy fields ----------*/
-    private static void copyCreateFields(DepartmentDTO.CreateDepartmentPayload src, DepartmentEntity dst) {
+    private static void copyCreateFieldsFromPayload(DepartmentDTO.CreateDepartmentPayload src, DepartmentEntity dst) {
         dst.setDepartmentCode(src.departmentCode());
         dst.setName(src.name());
         dst.setDescription(src.description());
@@ -335,9 +339,4 @@ public class DepartmentServiceImpl implements DepartmentService {
         dst.setDescription(src.description());
         dst.setEstablishedDate(src.establishedDate());
     }
-
-
-
-
-
 }

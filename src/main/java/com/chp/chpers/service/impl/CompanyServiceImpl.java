@@ -1,3 +1,4 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-61e32690e6db178f1106ffb36679886be5e3096e/src/main/java/com/chp/chpers/service/impl/CompanyServiceImpl.java
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
@@ -58,10 +59,12 @@ public class CompanyServiceImpl implements CompanyService {
 
     @Override
     @Transactional(noRollbackFor = ApprovalPendingException.class)
+    // <<< BẮT ĐẦU THAY ĐỔI: Cập nhật template description >>>
     @RequiresApproval(
             resourceCode = "COMPANY",
-            descriptionTemplate = "Yêu cầu tạo công ty mới '{{name}}' do '{{directorName}}' quản lý",
+            descriptionTemplate = "Yêu cầu tạo công ty mới '{{name}}' do '{{director.fullName}}' quản lý",
             targetMethodName = "createCompany")
+    // <<< KẾT THÚC THAY ĐỔI >>>
     public Integer createCompany(CompanyDTO.CreateCompanyPayload dto) {
 
         if (companyRepo.existsByTaxCodeAndIsDeletedFalse(dto.taxCode())) {
@@ -73,7 +76,7 @@ public class CompanyServiceImpl implements CompanyService {
                         "Không tìm thấy directorId: " + dto.directorId()));
 
         CompanyEntity company = new CompanyEntity();
-        copyCreateFields(dto, company); // Sử dụng helper mới
+        copyCreateFieldsFromPayload(dto, company);
         company.setDirector(director);
         company.setCreatedAt(LocalDateTime.now());
         company.setCreatedBy(CommonUtils.getCurrentUserName());
@@ -235,7 +238,8 @@ public class CompanyServiceImpl implements CompanyService {
 
 
     /*--------- Helper copy fields ----------*/
-    private static void copyCreateFields(CompanyDTO.CreateCompanyPayload src, CompanyEntity dst) {
+    // <<< THAY ĐỔI: Đổi tên phương thức để rõ ràng hơn >>>
+    private static void copyCreateFieldsFromPayload(CompanyDTO.CreateCompanyPayload src, CompanyEntity dst) {
         dst.setName(src.name());
         dst.setTaxCode(src.taxCode());
         dst.setAddress(src.address());
@@ -258,6 +262,4 @@ public class CompanyServiceImpl implements CompanyService {
         dst.setIndustry(src.industry());
         dst.setWebsite(src.website());
     }
-
-
 }

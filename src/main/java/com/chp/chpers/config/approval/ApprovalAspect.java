@@ -5,7 +5,7 @@ import com.chp.chpers.common.constant.OpEnum;
 import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
-import com.chp.chpers.config.security.authz.PermissionChecker; // <<< THÊM IMPORT
+import com.chp.chpers.config.security.authz.PermissionChecker;
 import com.chp.chpers.entity.ApprovalRequestEntity;
 import com.chp.chpers.entity.RoleEntity;
 import com.chp.chpers.repository.ApprovalRequestRepository;
@@ -68,7 +68,6 @@ public class ApprovalAspect {
         }
         Object payloadDto = args[0];
 
-        // Tìm các vai trò có quyền phê duyệt cho resource này
         Set<RoleEntity> approverRoles = permissionRepo.findRolesByPermission(requiresApproval.resourceCode(), OpEnum.APPROVE);
         if (approverRoles.isEmpty()) {
             throw new APIException(ErrorEnum.INTERNAL_SERVER_ERROR, "Không có vai trò nào có quyền duyệt yêu cầu này. Vui lòng kiểm tra cấu hình quyền.");
@@ -76,11 +75,10 @@ public class ApprovalAspect {
 
         String description = resolveDescriptionTemplate(requiresApproval.descriptionTemplate(), payloadDto);
 
-        // Tạo yêu cầu phê duyệt
         ApprovalRequestEntity request = ApprovalRequestEntity.builder()
                 .requestType(requiresApproval.resourceCode())
                 .description(description)
-                .status(0) // PENDING
+                .status(0)
                 .payload(objectMapper.convertValue(payloadDto, JsonNode.class))
                 .payloadClassName(payloadDto.getClass().getName())
                 .targetMethodName(requiresApproval.targetMethodName())
@@ -94,27 +92,35 @@ public class ApprovalAspect {
 
         ApprovalRequestEntity savedRequest = approvalRepo.save(request);
 
-        // Phát sự kiện để gửi thông báo
         eventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
         log.info("Published ApprovalRequestCreatedEvent for request ID: {}", savedRequest.getId());
 
         log.info("Approval request for resource '{}' created with ID {}. Assigned to roles: {}",
                 savedRequest.getRequestType(), savedRequest.getId(), approverRoles.stream().map(RoleEntity::getName).toList());
 
-        // Ném exception để dừng luồng thực thi gốc và thông báo cho client
         throw new ApprovalPendingException(savedRequest.getId());
     }
 
     private String resolveDescriptionTemplate(String template, Object dto) {
-        Pattern pattern = Pattern.compile("\\{\\{(\\w+)\\}\\}");
+        Pattern pattern = Pattern.compile("\\{\\{([\\w.]+)\\}\\}");
         Matcher matcher = pattern.matcher(template);
+
+        JsonNode rootNode = objectMapper.convertValue(dto, JsonNode.class);
+
         return matcher.replaceAll(match -> {
+            String fullPath = match.group(1);
             try {
-                JsonNode node = objectMapper.convertValue(dto, JsonNode.class);
-                String fieldName = match.group(1);
-                return node.has(fieldName) ? node.get(fieldName).asText() : match.group(0);
+                String[] fields = fullPath.split("\\.");
+                JsonNode currentNode = rootNode;
+                for (String field : fields) {
+                    if (currentNode == null || !currentNode.has(field)) {
+                        return match.group(0);
+                    }
+                    currentNode = currentNode.get(field);
+                }
+                return currentNode.asText();
             } catch (Exception e) {
-                log.warn("Could not resolve placeholder in approval description: {}", match.group(0), e);
+                log.warn("Could not resolve placeholder '{}' in approval description.", fullPath, e);
                 return match.group(0);
             }
         });

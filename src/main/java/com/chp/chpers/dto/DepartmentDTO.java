@@ -23,16 +23,14 @@ public class DepartmentDTO {
             LocalDate establishedDate
     ) {}
 
-    // <<< BẮT ĐẦU THAY ĐỔI: Thêm payload nội bộ để làm giàu dữ liệu >>>
     public record CreateDepartmentPayload(
             Integer departmentHeadId,
             String departmentCode,
             String name,
             String description,
             LocalDate establishedDate,
-            String departmentHeadName // Trường được làm giàu
+            UsersDTO.UserSearchItemDTO departmentHead
     ) {}
-    // <<< KẾT THÚC THAY ĐỔI >>>
 
 
     /*---------- Update Request (bỏ id) ----------*/

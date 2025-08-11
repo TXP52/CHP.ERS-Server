@@ -227,7 +227,7 @@ public class ProjectDTO {
             String name,
             String description,
             Integer projectManagerId,
-            String projectManagerName,
+            UsersDTO.UserSearchItemDTO projectManager,
             LocalDate startDate,
             LocalDate endDate,
             String type,

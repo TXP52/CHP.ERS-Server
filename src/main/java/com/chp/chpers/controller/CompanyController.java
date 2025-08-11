@@ -1,3 +1,4 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-61e32690e6db178f1106ffb36679886be5e3096e/src/main/java/com/chp/chpers/controller/CompanyController.java
 package com.chp.chpers.controller;
 
 import com.chp.chpers.common.constant.ErrorEnum;
@@ -7,6 +8,7 @@ import com.chp.chpers.common.exception.InputValidationException;
 import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.security.authz.annotations.resources.CompanyPermissions; // Import mới
 import com.chp.chpers.dto.CompanyDTO;
+import com.chp.chpers.dto.UsersDTO; // Thêm import
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.CompanyRepository;
 import com.chp.chpers.repository.UserRepository;
@@ -60,11 +62,17 @@ public class CompanyController {
 
             UserEntity director = userRepo.findById(req.directorId())
                     .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Director ID: " + req.directorId()));
-            String directorName = CommonUtil.generateFullName(director.getUserInfo());
+
+            var directorDto = new UsersDTO.UserSearchItemDTO(
+                    director.getId(),
+                    director.getUsername(),
+                    CommonUtil.generateFullName(director.getUserInfo()),
+                    director.getAvatarUrl()
+            );
 
             var payload = new CompanyDTO.CreateCompanyPayload(
                     req.directorId(), req.name(), req.taxCode(), req.address(), req.phone(), req.email(), req.logo(),
-                    req.representativeName(), req.establishedDate(), req.industry(), req.website(), directorName
+                    req.representativeName(), req.establishedDate(), req.industry(), req.website(), directorDto
             );
 
             Integer id = companyService.createCompany(payload);
