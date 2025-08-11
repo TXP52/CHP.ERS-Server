@@ -23,15 +23,13 @@ public class CompanyCategoryDTO {
             @Size(max = 255, message = "Người liên hệ không quá 255 ký tự")
             String contactPerson,
 
-            @Email(message = "Email liên hệ không hợp lệ")
             @Size(max = 255, message = "Email liên hệ không quá 255 ký tự")
             String contactEmail,
 
-            @Pattern(regexp = "^[0-9\\-\\+]{7,15}$", message = "Số điện thoại liên hệ không hợp lệ")
             String contactPhone,
 
-            LocalDate startDate, // Trường này có trong entity CompanyCategoryEntity
-            LocalDate endDate   // Trường này có trong entity CompanyCategoryEntity
+            LocalDate startDate,
+            LocalDate endDate
     ) {}
 
     public record UpdateCompanyCategoryRequest(
@@ -42,11 +40,9 @@ public class CompanyCategoryDTO {
             @Size(max = 255, message = "Người liên hệ không quá 255 ký tự")
             String contactPerson,
 
-            @Email(message = "Email liên hệ không hợp lệ")
             @Size(max = 255, message = "Email liên hệ không quá 255 ký tự")
             String contactEmail,
 
-            @Pattern(regexp = "^[0-9\\-\\+]{7,15}$", message = "Số điện thoại liên hệ không hợp lệ")
             String contactPhone,
 
             LocalDate startDate,

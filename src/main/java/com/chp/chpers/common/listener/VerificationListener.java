@@ -66,7 +66,6 @@ public class VerificationListener {
                     log.info("UserInfo ID {} has been VERIFIED.", entityId);
                 });
                 break;
-            // <<< THÊM CÁC CASE MỚI >>>
             case "VERIFY_PROJECT_PARTICIPATION":
                 projectParticipationRepo.findById(entityId).ifPresent(entity -> {
                     entity.setVerificationStatus(VerificationStatusEnum.VERIFIED);
