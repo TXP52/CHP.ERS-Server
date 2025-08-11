@@ -1,5 +1,6 @@
 package com.chp.chpers.dto;
 
+import com.chp.chpers.common.constant.VerificationStatusEnum; // Thêm import
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -22,9 +23,9 @@ public class ProjectParticipationDTO {
             @NotNull(message = "ProjectCategoryId không được để trống")
             Integer projectCategoryId,
 
-            Integer workedForCompanyCategoryId, // Nullable
+            Integer workedForCompanyCategoryId,
 
-            String projectNameSnapshot, // Backend tự điền hoặc front-end gửi
+            String projectNameSnapshot,
 
             @NotBlank(message = "Vai trò trong dự án không được để trống")
             String projectRole,
@@ -35,7 +36,7 @@ public class ProjectParticipationDTO {
             @PastOrPresent(message = "Ngày bắt đầu phải là quá khứ hoặc hiện tại")
             LocalDate startDate,
 
-            LocalDate endDate, // Nullable
+            LocalDate endDate,
 
             Integer teamSize,
             String technologiesUsed,
@@ -46,7 +47,7 @@ public class ProjectParticipationDTO {
             @NotNull(message = "ProjectCategoryId không được để trống")
             Integer projectCategoryId,
 
-            Integer workedForCompanyCategoryId, // Nullable
+            Integer workedForCompanyCategoryId,
 
             String projectNameSnapshot,
 
@@ -74,7 +75,7 @@ public class ProjectParticipationDTO {
         private Integer projectCategoryId;
         private String projectCategoryName;
         private Integer workedForCompanyCategoryId;
-        private String workedForCompanyCategoryName; // Tên công ty (nếu có)
+        private String workedForCompanyCategoryName;
         private String projectNameSnapshot;
         private String projectRole;
         private String responsibilities;
@@ -83,6 +84,12 @@ public class ProjectParticipationDTO {
         private Integer teamSize;
         private String technologiesUsed;
         private String achievements;
+
+        private VerificationStatusEnum verificationStatus;
+        private String verifiedBy;
+        private LocalDateTime verifiedAt;
+        private String verificationNotes;
+
         private LocalDateTime createdAt;
         private String createdBy;
         private LocalDateTime updatedAt;
@@ -98,5 +105,7 @@ public class ProjectParticipationDTO {
         private LocalDate startDate;
         private LocalDate endDate;
         private String technologiesUsed;
+
+        private VerificationStatusEnum verificationStatus;
     }
 }

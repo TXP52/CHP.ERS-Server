@@ -1,13 +1,18 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.constant.VerificationStatusEnum;
+import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
 import com.chp.chpers.common.event.user.UserSkillVerifiedEvent;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.config.security.authz.OwnerPermissionChecker;
 import com.chp.chpers.dto.UserSkillDTO;
+import com.chp.chpers.entity.ApprovalRequestEntity;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.entity.UserSkillEntity;
 import com.chp.chpers.entity.SkillEntity;
 import com.chp.chpers.model.PaginatedResponse;
+import com.chp.chpers.repository.ApprovalRequestRepository;
 import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.repository.UserSkillRepository;
 import com.chp.chpers.repository.SkillRepository;
@@ -33,38 +38,37 @@ public class UserSkillServiceImpl implements UserSkillService {
     private final UserRepository userRepo;
     private final SkillRepository skillRepo;
     private final ApplicationEventPublisher eventPublisher;
+    private final ApprovalRequestRepository approvalRepo;
+    private final OwnerPermissionChecker ownerPerm;
 
     @Override
     @Transactional
     public Integer addUserSkill(Integer userId, UserSkillDTO.CreateUSRequest dto) {
-        // 1. Tìm user
         UserEntity user = userRepo.findById(userId)
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy user ID " + userId
                 ));
 
-        // 2. Tìm skill
         SkillEntity skill = skillRepo.findById(dto.skillId())
                 .orElseThrow(() -> new APIException(
                         ErrorEnum.RESOURCE_NOT_FOUND,
                         "Không tìm thấy skill ID " + dto.skillId()
                 ));
 
-        // 3. Kiểm tra và xử lý trường hợp skill đã tồn tại (bao gồm cả bị xóa mềm)
         Optional<UserSkillEntity> existingUserSkillOpt = userSkillRepo.findByUser_IdAndSkill_Id(userId, dto.skillId());
         if (existingUserSkillOpt.isPresent()) {
             UserSkillEntity existing = existingUserSkillOpt.get();
             if (Boolean.TRUE.equals(existing.getIsDeleted())) {
-                // Nếu tồn tại và bị xóa mềm, khôi phục lại
                 existing.setIsDeleted(false);
-                existing.setDescription(dto.description()); // Cập nhật mô tả
+                existing.setDescription(dto.description());
                 existing.setUpdatedAt(LocalDateTime.now());
                 existing.setUpdatedBy(CommonUtils.getCurrentUserName());
-                userSkillRepo.save(existing);
-                return existing.getId();
+                existing.setVerificationStatus(VerificationStatusEnum.PENDING);
+                UserSkillEntity savedEntity = userSkillRepo.save(existing);
+                createVerificationRequest(savedEntity.getUser(), savedEntity);
+                return savedEntity.getId();
             } else {
-                // Nếu tồn tại và CHƯA bị xóa mềm, báo lỗi trùng lặp
                 throw new APIException(
                         ErrorEnum.INVALID_REQUEST,
                         "Người dùng đã sở hữu kỹ năng này"
@@ -72,7 +76,6 @@ public class UserSkillServiceImpl implements UserSkillService {
             }
         }
 
-        // 4. Khởi tạo mới nếu chưa tồn tại
         UserSkillEntity us = UserSkillEntity.builder()
                 .user(user)
                 .skill(skill)
@@ -84,10 +87,25 @@ public class UserSkillServiceImpl implements UserSkillService {
                 .isDeleted(false)
                 .version(1)
                 .history(CommonUtils.MAPPER.createArrayNode())
+                .isVerified(false)
                 .build();
 
-        userSkillRepo.save(us);
-        return us.getId();
+        if (ownerPerm.canAutoVerify(user, "USER_SKILL")) {
+            us.setVerificationStatus(VerificationStatusEnum.VERIFIED);
+            us.setVerifiedAt(LocalDateTime.now());
+            us.setVerifiedBy(CommonUtils.getCurrentUserName());
+            us.setVerificationNotes("Auto-verified by authorized user.");
+        } else {
+            us.setVerificationStatus(VerificationStatusEnum.PENDING);
+        }
+
+        UserSkillEntity savedEntity = userSkillRepo.save(us);
+
+        if (savedEntity.getVerificationStatus() == VerificationStatusEnum.PENDING) {
+            createVerificationRequest(savedEntity.getUser(), savedEntity);
+        }
+
+        return savedEntity.getId();
     }
 
     @Override
@@ -99,21 +117,30 @@ public class UserSkillServiceImpl implements UserSkillService {
                         "Không tìm thấy UserSkill ID " + id
                 ));
 
-        // 1. Snapshot cũ vào history
         ObjectNode snap = CommonUtils.toUserSkillSnapshot(us);
         ArrayNode newHistory = CommonUtils.appendHistory(us.getHistory(), snap);
         us.setHistory(newHistory);
 
-        // 2. Cập nhật
-        us.setIsVerified(dto.isVerified());
         us.setDescription(dto.description());
         us.setUpdatedAt(LocalDateTime.now());
         us.setUpdatedBy(CommonUtils.getCurrentUserName());
-        userSkillRepo.save(us);
-        boolean wasVerified = us.getIsVerified() != null && us.getIsVerified();
 
-        if (dto.isVerified() && !wasVerified) {
-            eventPublisher.publishEvent(new UserSkillVerifiedEvent(this, id, CommonUtils.getCurrentUserName()));
+        if (ownerPerm.canAutoVerify(us.getUser(), "USER_SKILL")) {
+            us.setVerificationStatus(VerificationStatusEnum.VERIFIED);
+            us.setVerifiedAt(LocalDateTime.now());
+            us.setVerifiedBy(CommonUtils.getCurrentUserName());
+            us.setVerificationNotes("Auto-verified by authorized user during update.");
+        } else {
+            us.setVerificationStatus(VerificationStatusEnum.PENDING);
+            us.setVerifiedAt(null);
+            us.setVerifiedBy(null);
+            us.setVerificationNotes(null);
+        }
+
+        userSkillRepo.save(us);
+
+        if (us.getVerificationStatus() == VerificationStatusEnum.PENDING) {
+            createVerificationRequest(us.getUser(), us);
         }
     }
 
@@ -196,4 +223,34 @@ public class UserSkillServiceImpl implements UserSkillService {
                 .totalPages(pageData.getTotalPages())
                 .build();
     }
+
+    private void createVerificationRequest(UserEntity user, UserSkillEntity userSkill) {
+        if (user.getDepartment() == null || user.getDepartment().getDepartmentHead() == null) {
+            return;
+        }
+        UserEntity approver = user.getDepartment().getDepartmentHead();
+
+        ObjectNode payload = CommonUtils.MAPPER.createObjectNode();
+        payload.put("entityType", "UserSkill");
+        payload.put("entityId", userSkill.getId());
+
+        ApprovalRequestEntity request = ApprovalRequestEntity.builder()
+                .requestType("VERIFY_USER_SKILL")
+                .description("Yêu cầu xác minh kỹ năng '" + userSkill.getSkill().getName() + "' cho " + user.getUsername())
+                .status(0)
+                .payload(payload)
+                .payloadClassName(UserSkillEntity.class.getName())
+                .targetMethodName("verify")
+                .requesterId(CommonUtils.getCurrentUserId())
+                .requesterUsername(CommonUtils.getCurrentUserName())
+                .assigneeId(approver.getId())
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .history(CommonUtils.MAPPER.createArrayNode())
+                .build();
+
+        ApprovalRequestEntity savedRequest = approvalRepo.save(request);
+        eventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
+    }
+
 }

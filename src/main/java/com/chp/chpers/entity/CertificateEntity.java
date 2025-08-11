@@ -1,6 +1,8 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-61e32690e6db178f1106ffb36679886be5e3096e/src/main/java/com/chp/chpers/entity/CertificateEntity.java
 package com.chp.chpers.entity;
 
 import com.chp.chpers.common.constant.CertificateTypeEnum;
+import com.chp.chpers.common.constant.VerificationStatusEnum; // Thêm import
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.*;
 import lombok.*;
@@ -30,9 +32,8 @@ public class CertificateEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private UserEntity user;
 
-    // <<< THAY ĐỔI: Liên kết tới CertificateStandardEntity
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "standard_id", nullable = true) // Cho phép null nếu nhập tự do
+    @JoinColumn(name = "standard_id", nullable = true)
     private CertificateStandardEntity standard;
 
     @Column(name = "certificate_type", nullable = false)
@@ -40,16 +41,14 @@ public class CertificateEntity {
     private CertificateTypeEnum certificateType;
 
     @Column(nullable = false, length = 255)
-    private String name; // Tên cụ thể trên bằng
+    private String name;
 
     @Column(length = 255)
-    private String institution; // Nơi cấp cụ thể
+    private String institution;
 
-    // <<< THAY ĐỔI: Bổ sung trường Chuyên ngành
     @Column(length = 255)
     private String major;
 
-    // <<< THAY ĐỔI: Bổ sung trường Hạng/Xếp loại
     @Column(length = 100)
     private String rank;
 
@@ -58,6 +57,19 @@ public class CertificateEntity {
 
     @Column(name = "expiry_date")
     private LocalDate expiryDate;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "verification_status")
+    private VerificationStatusEnum verificationStatus;
+
+    @Column(name = "verified_by")
+    private String verifiedBy;
+
+    @Column(name = "verified_at")
+    private LocalDateTime verifiedAt;
+
+    @Column(name = "verification_notes", columnDefinition = "TEXT")
+    private String verificationNotes;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
@@ -97,7 +109,6 @@ public class CertificateEntity {
     @Column(name = "file_url", length = 512)
     private String fileUrl;
 
-    // Các phương thức equals và hashCode giữ nguyên
     @Override
     public final boolean equals(Object o) {
         if (this == o) return true;

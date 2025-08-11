@@ -1,5 +1,6 @@
 package com.chp.chpers.entity;
 
+import com.chp.chpers.common.constant.VerificationStatusEnum;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.*;
 import lombok.*;
@@ -73,4 +74,17 @@ public class WorkExperienceEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "history", columnDefinition = "jsonb")
     private JsonNode history;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "verification_status")
+    private VerificationStatusEnum verificationStatus;
+
+    @Column(name = "verified_by")
+    private String verifiedBy;
+
+    @Column(name = "verified_at")
+    private LocalDateTime verifiedAt;
+
+    @Column(name = "verification_notes", columnDefinition = "TEXT")
+    private String verificationNotes;
 }

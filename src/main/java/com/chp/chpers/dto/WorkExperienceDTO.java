@@ -1,5 +1,7 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-61e32690e6db178f1106ffb36679886be5e3096e/src/main/java/com/chp/chpers/dto/WorkExperienceDTO.java
 package com.chp.chpers.dto;
 
+import com.chp.chpers.common.constant.VerificationStatusEnum; // Thêm import
 import com.chp.chpers.entity.CompanyCategoryEntity; // Cần import
 import com.chp.chpers.entity.UserEntity; // Cần import
 import com.fasterxml.jackson.databind.JsonNode;
@@ -17,7 +19,6 @@ import java.time.LocalDateTime;
 
 public class WorkExperienceDTO {
 
-    // DTO cho việc tạo mới kinh nghiệm làm việc
     public record CreateWorkExperienceRequest(
             @NotNull(message = "UserId không được để trống")
             Integer userId,
@@ -25,7 +26,7 @@ public class WorkExperienceDTO {
             @NotNull(message = "CompanyCategoryId không được để trống")
             Integer companyCategoryId,
 
-            String companyNameSnapshot, // Có thể để backend tự điền hoặc front-end gửi lên
+            String companyNameSnapshot,
 
             @NotBlank(message = "Chức danh không được để trống")
             String positionTitle,
@@ -43,9 +44,7 @@ public class WorkExperienceDTO {
             String achievements
     ) {}
 
-    // DTO cho việc cập nhật kinh nghiệm làm việc
     public record UpdateWorkExperienceRequest(
-            // UserId không cần ở đây vì sẽ lấy từ path, và không cho phép thay đổi user của work_experience
             @NotNull(message = "CompanyCategoryId không được để trống")
             Integer companyCategoryId,
 
@@ -67,14 +66,13 @@ public class WorkExperienceDTO {
             String achievements
     ) {}
 
-    // DTO chi tiết kinh nghiệm làm việc
     @Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor
     public static class WorkExperienceDetail {
         private Integer id;
         private Integer userId;
-        private String userName; // Tên user để hiển thị
+        private String userName;
         private Integer companyCategoryId;
-        private String companyCategoryName; // Tên company category để hiển thị
+        private String companyCategoryName;
         private String companyNameSnapshot;
         private String positionTitle;
         private String jobDescription;
@@ -82,22 +80,28 @@ public class WorkExperienceDTO {
         private LocalDate endDate;
         private Boolean isCurrentJob;
         private String achievements;
+
+        private VerificationStatusEnum verificationStatus;
+        private String verifiedBy;
+        private LocalDateTime verifiedAt;
+        private String verificationNotes;
+
         private LocalDateTime createdAt;
         private String createdBy;
         private LocalDateTime updatedAt;
         private String updatedBy;
         private Integer version;
-        // private JsonNode history; // Có thể không cần trả history trong DTO chi tiết thông thường
     }
 
-    // DTO cho item trong danh sách kinh nghiệm làm việc (phân trang)
     @Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor
     public static class WorkExperienceListItem {
         private Integer id;
-        private String companyNameSnapshot; // Hoặc tên từ CompanyCategory
+        private String companyNameSnapshot;
         private String positionTitle;
         private LocalDate startDate;
         private LocalDate endDate;
         private Boolean isCurrentJob;
+
+        private VerificationStatusEnum verificationStatus;
     }
 }

@@ -1,5 +1,7 @@
+// chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-61e32690e6db178f1106ffb36679886be5e3096e/src/main/java/com/chp/chpers/entity/ProjectParticipationEntity.java
 package com.chp.chpers.entity;
 
+import com.chp.chpers.common.constant.VerificationStatusEnum; // Thêm import
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.*;
 import lombok.*;
@@ -53,10 +55,23 @@ public class ProjectParticipationEntity {
     private Integer teamSize;
 
     @Column(name = "technologies_used", columnDefinition = "TEXT")
-    private String technologiesUsed; // Có thể lưu dưới dạng JSON string hoặc text phân tách bằng dấu phẩy
+    private String technologiesUsed;
 
     @Column(name = "achievements", columnDefinition = "TEXT")
     private String achievements;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "verification_status")
+    private VerificationStatusEnum verificationStatus;
+
+    @Column(name = "verified_by")
+    private String verifiedBy;
+
+    @Column(name = "verified_at")
+    private LocalDateTime verifiedAt;
+
+    @Column(name = "verification_notes", columnDefinition = "TEXT")
+    private String verificationNotes;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

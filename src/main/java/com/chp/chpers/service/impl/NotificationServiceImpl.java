@@ -479,14 +479,31 @@ public class NotificationServiceImpl implements NotificationService {
                 return Collections.emptySet();
             case "ALL_USERS":
                 return new HashSet<>(userRepo.findAll());
+
             case "APPROVERS":
                 Object requestObj = context.getAdditionalData().get("request");
                 if (requestObj instanceof ApprovalRequestEntity request) {
-                    Set<Integer> roleIds = request.getAssigneeRoles().stream().map(RoleEntity::getId).collect(Collectors.toSet());
-                    if (roleIds.isEmpty()) return Collections.emptySet();
-                    return userRepo.findByRoles_IdInAndIsDeletedFalse(roleIds);
+                    Set<UserEntity> recipients = new HashSet<>();
+
+                    Set<RoleEntity> assigneeRoles = request.getAssigneeRoles();
+                    if (assigneeRoles != null && !assigneeRoles.isEmpty()) {
+                        Set<Integer> roleIds = assigneeRoles.stream()
+                                .map(RoleEntity::getId)
+                                .collect(Collectors.toSet());
+                        if (!roleIds.isEmpty()) {
+                            recipients.addAll(userRepo.findByRoles_IdInAndIsDeletedFalse(roleIds));
+                        }
+                    }
+
+                    if (recipients.isEmpty() && request.getAssigneeId() != null) {
+                        userRepo.findById(request.getAssigneeId()).ifPresent(recipients::add);
+                    }
+
+                    return recipients;
                 }
                 return Collections.emptySet();
+            // <<< KẾT THÚC SỬA LỖI >>>
+
             case "ALL_USERS_IN_DEPARTMENT":
                 Object deptObj = context.getAdditionalData().get("department");
                 if (deptObj instanceof DepartmentEntity department) {
@@ -505,7 +522,6 @@ public class NotificationServiceImpl implements NotificationService {
                             .collect(Collectors.toSet());
                 }
                 return Collections.emptySet();
-            // === BỔ SUNG CASE MỚI ===
             case "ALL_PROJECT_MEMBERS":
                 Object projectObj = context.getAdditionalData().get("project");
                 if (projectObj instanceof ProjectEntity project) {
@@ -514,7 +530,6 @@ public class NotificationServiceImpl implements NotificationService {
                             .collect(Collectors.toSet());
                 }
                 return Collections.emptySet();
-            // =========================
             default:
                 log.warn("Unsupported recipient type in template: {}", recipientType);
                 return Collections.emptySet();

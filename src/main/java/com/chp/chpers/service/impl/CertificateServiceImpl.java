@@ -1,8 +1,12 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.constant.VerificationStatusEnum;
+import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
+import com.chp.chpers.common.event.user.UserSkillVerifiedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.approval.RequiresApproval;
+import com.chp.chpers.config.security.authz.OwnerPermissionChecker;
 import com.chp.chpers.dto.CertificateDTO;
 import com.chp.chpers.dto.CertificateTagDTO;
 import com.chp.chpers.dto.UserSkillDTO;
@@ -54,6 +58,10 @@ public class CertificateServiceImpl implements CertificateService {
     private final BiConsumer<Integer, String> certificateFileUpdater;
     private final FileLocationHelper fileLocationHelper;
     private final ApplicationEventPublisher eventPublisher;
+    private final ApprovalRequestRepository approvalRepo;
+    private final OwnerPermissionChecker ownerPerm;
+
+
 
 
     public CertificateServiceImpl(
@@ -64,8 +72,11 @@ public class CertificateServiceImpl implements CertificateService {
             UserSkillRepository userSkillRepo,
             UserCertificateValidatesUserSkillRepository userCertValidatesSkillRepo,
             AsyncFileService asyncFileService,
-            FileLocationHelper fileLocationHelper, ApplicationEventPublisher eventPublisher) {
+            FileLocationHelper fileLocationHelper, ApplicationEventPublisher eventPublisher,
+            ApprovalRequestRepository approvalRepo,
+            OwnerPermissionChecker ownerPerm) {
 
+        this.ownerPerm = ownerPerm;
         this.certificateRepo = certificateRepo;
         this.userRepo = userRepo;
         this.standardRepo = standardRepo;
@@ -75,6 +86,7 @@ public class CertificateServiceImpl implements CertificateService {
         this.asyncFileService = asyncFileService;
         this.fileLocationHelper = fileLocationHelper;
         this.eventPublisher = eventPublisher;
+        this.approvalRepo = approvalRepo;
 
         this.certificateFileUpdater = (certId, fileUrl) -> {
             this.certificateRepo.findById(certId).ifPresent(cert -> {
@@ -86,16 +98,10 @@ public class CertificateServiceImpl implements CertificateService {
 
     @Override
     @Transactional
-//    @RequiresApproval(
-//            resourceCode = "CERTIFICATE",
-//            descriptionTemplate = "Yêu cầu tạo chứng chỉ cho người dùng",
-//            targetMethodName = "createCertificate")
     public Integer createCertificate(CertificateDTO.CreateCertificateRequest dto, MultipartFile file) {
-        // 1. Tìm user sở hữu chứng chỉ
         UserEntity user = userRepo.findById(dto.userId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "User ID không tìm thấy: " + dto.userId()));
 
-        // 2. Build đối tượng CertificateEntity từ DTO
         CertificateEntity cert = CertificateEntity.builder()
                 .user(user)
                 .certificateType(dto.certificateType())
@@ -114,12 +120,10 @@ public class CertificateServiceImpl implements CertificateService {
                 .validatedUserSkills(new HashSet<>())
                 .build();
 
-        // 3. Xử lý fileUrl nếu người dùng cung cấp link trực tiếp (không upload file)
         if ((file == null || file.isEmpty()) && dto.fileUrl() != null && !dto.fileUrl().isBlank()) {
             cert.setFileUrl(dto.fileUrl());
         }
 
-        // 4. Xử lý tags
         if (dto.tagNames() != null && !dto.tagNames().isEmpty()) {
             Set<CertificateTagEntity> tagsToAssociate = new HashSet<>();
             for (String tagName : dto.tagNames()) {
@@ -130,65 +134,51 @@ public class CertificateServiceImpl implements CertificateService {
             cert.setTags(tagsToAssociate);
         }
 
-        // 5. Lưu entity vào DB để lấy ID
+        if (ownerPerm.canAutoVerify(user, "CERTIFICATE")) {
+            cert.setVerificationStatus(VerificationStatusEnum.VERIFIED);
+            cert.setVerifiedAt(LocalDateTime.now());
+            cert.setVerifiedBy(CommonUtils.getCurrentUserName());
+            cert.setVerificationNotes("Auto-verified by authorized user.");
+        } else {
+            cert.setVerificationStatus(VerificationStatusEnum.PENDING);
+        }
+
         CertificateEntity savedCert = certificateRepo.save(cert);
 
-        // 6. Xử lý upload file bất đồng bộ nếu có file được đính kèm
+        if (savedCert.getVerificationStatus() == VerificationStatusEnum.PENDING) {
+            createVerificationRequest(savedCert.getUser(), savedCert);
+        }
+
         if (file != null && !file.isEmpty()) {
             try {
                 byte[] fileContent = file.getBytes();
                 String contentType = file.getContentType();
+                String destinationPath = fileLocationHelper.generateDestinationPath("users", user.getId(), user.getUsername(), "certificates");
+                String newFileName = fileLocationHelper.generateNewFileName("CERT", savedCert.getId(), dto.name(), file);
 
-                // SỬ DỤNG HELPER ĐỂ TẠO ĐƯỜNG DẪN VÀ TÊN FILE CHUẨN HÓA
-                String destinationPath = fileLocationHelper.generateDestinationPath(
-                        "users",
-                        user.getId(),
-                        user.getUsername(),
-                        "certificates"
-                );
-                String newFileName = fileLocationHelper.generateNewFileName(
-                        "CERT",
-                        savedCert.getId(),
-                        dto.name(),
-                        file
-                );
-
-                // Gọi service bất đồng bộ với thông tin đã được chuẩn hóa
                 asyncFileService.uploadAndAssociateFile(
-                        fileContent,
-                        newFileName,
-                        contentType,
-                        destinationPath,
-                        savedCert.getId(),
-                        certificateFileUpdater
+                        fileContent, newFileName, contentType, destinationPath,
+                        savedCert.getId(), certificateFileUpdater
                 );
             } catch (IOException e) {
                 throw new APIException(ErrorEnum.STORAGE_ERROR, "Lỗi khi đọc nội dung file: " + e.getMessage());
             }
         }
-
-        // 7. Trả về ID của chứng chỉ vừa được tạo
         return savedCert.getId();
     }
 
-
     @Override
     @Transactional
-//    @RequiresApproval(
-//            resourceCode = "CERTIFICATE",
-//            descriptionTemplate = "Yêu cầu tạo chứng chỉ cho người dùng",
-//            targetMethodName = "updateCertificate")
     public void updateCertificate(Integer id, CertificateDTO.UpdateCertificateRequest dto, MultipartFile file) {
-        // 1. Tìm chứng chỉ hiện có trong DB
+        // --- BƯỚC 1: TÌM ENTITY VÀ TẠO SNAPSHOT LỊCH SỬ ---
         CertificateEntity cert = certificateRepo.findById(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Certificate ID không tìm thấy: " + id));
 
-        // 2. Tạo snapshot của trạng thái cũ để lưu vào lịch sử
         ObjectNode snap = CommonUtils.toCertificateSnapshot(cert);
         ArrayNode newHistory = CommonUtils.appendHistory(cert.getHistory(), snap);
         cert.setHistory(newHistory);
 
-        // 3. Cập nhật các trường thông tin từ DTO
+        // --- BƯỚC 2: CẬP NHẬT CÁC TRƯỜNG THÔNG TIN CƠ BẢN ---
         cert.setCertificateType(dto.certificateType());
         cert.setName(dto.name());
         cert.setInstitution(dto.institution());
@@ -199,15 +189,13 @@ public class CertificateServiceImpl implements CertificateService {
         cert.setUpdatedAt(LocalDateTime.now());
         cert.setUpdatedBy(CommonUtils.getCurrentUserName());
 
-        // 4. Xử lý file đính kèm
-        // Nếu có file mới được upload, URL sẽ được cập nhật bất đồng bộ sau.
-        // Nếu không có file mới, ta sẽ cập nhật URL từ DTO (cho phép người dùng dán link trực tiếp).
         if (file == null || file.isEmpty()) {
             cert.setFileUrl(dto.fileUrl());
         }
 
-        // 5. Cập nhật danh sách tags liên quan
-        cert.getTags().clear(); // Xóa các tag cũ
+        // --- BƯỚC 3: CẬP NHẬT CÁC MỐI QUAN HỆ (TAGS VÀ SKILLS) ---
+        // Cập nhật Tags
+        cert.getTags().clear();
         if (dto.tagNames() != null && !dto.tagNames().isEmpty()) {
             Set<CertificateTagEntity> tagsToAssociate = new HashSet<>();
             for (String tagName : dto.tagNames()) {
@@ -218,8 +206,8 @@ public class CertificateServiceImpl implements CertificateService {
             cert.setTags(tagsToAssociate);
         }
 
-        // 6. Cập nhật các kỹ năng được xác thực bởi chứng chỉ này
-        userCertValidatesSkillRepo.deleteByUserCertificateId(cert.getId()); // Xóa các liên kết cũ
+        // Cập nhật các kỹ năng được xác thực (validated skills)
+        userCertValidatesSkillRepo.deleteByUserCertificateId(cert.getId());
         if (dto.validatedUserSkillIds() != null && !dto.validatedUserSkillIds().isEmpty()) {
             for (Integer userSkillId : dto.validatedUserSkillIds()) {
                 UserSkillEntity userSkill = userSkillRepo.findById(userSkillId)
@@ -227,41 +215,53 @@ public class CertificateServiceImpl implements CertificateService {
                 if (!userSkill.getUser().getId().equals(cert.getUser().getId())) {
                     throw new APIException(ErrorEnum.INVALID_REQUEST, "UserSkill ID " + userSkillId + " không thuộc về user của chứng chỉ.");
                 }
-                userCertValidatesSkillRepo.save(UserCertificateValidatesUserSkill.builder().userCertificate(cert).userSkill(userSkill).createdAt(LocalDateTime.now()).createdBy(CommonUtils.getCurrentUserName()).build());
+
+                userCertValidatesSkillRepo.save(UserCertificateValidatesUserSkill.builder()
+                        .userCertificate(cert)
+                        .userSkill(userSkill)
+                        .createdAt(LocalDateTime.now())
+                        .createdBy(CommonUtils.getCurrentUserName())
+                        .build());
+
+                // Cập nhật cờ isVerified cho kỹ năng và phát sự kiện
+                if (!Boolean.TRUE.equals(userSkill.getIsVerified())) {
+                    userSkill.setIsVerified(true);
+                    userSkillRepo.save(userSkill);
+                    eventPublisher.publishEvent(new UserSkillVerifiedEvent(this, userSkill.getId(), CommonUtils.getCurrentUserName()));
+                }
             }
         }
 
-        // 7. Lưu lại các thay đổi vào DB
+        // --- BƯỚC 4: XỬ LÝ TRẠNG THÁI XÁC MINH (VERIFICATION) ---
+        if (ownerPerm.canAutoVerify(cert.getUser(), "CERTIFICATE")) {
+            cert.setVerificationStatus(VerificationStatusEnum.VERIFIED);
+            cert.setVerifiedAt(LocalDateTime.now());
+            cert.setVerifiedBy(CommonUtils.getCurrentUserName());
+            cert.setVerificationNotes("Auto-verified by authorized user during update.");
+        } else {
+            cert.setVerificationStatus(VerificationStatusEnum.PENDING);
+            cert.setVerifiedAt(null);
+            cert.setVerifiedBy(null);
+            cert.setVerificationNotes(null);
+        }
+
+        // --- BƯỚC 5: LƯU THAY ĐỔI VÀ TẠO YÊU CẦU XÁC MINH (NẾU CẦN) ---
         certificateRepo.save(cert);
 
-        // 8. Nếu có file mới, thực hiện upload bất đồng bộ
+        if (cert.getVerificationStatus() == VerificationStatusEnum.PENDING) {
+            createVerificationRequest(cert.getUser(), cert);
+        }
+
+        // --- BƯỚC 6: XỬ LÝ UPLOAD FILE BẤT ĐỒNG BỘ (NẾU CÓ) ---
         if (file != null && !file.isEmpty()) {
             try {
                 byte[] fileContent = file.getBytes();
                 String contentType = file.getContentType();
-
-                // Sử dụng helper để tạo đường dẫn và tên file chuẩn hóa
-                String destinationPath = fileLocationHelper.generateDestinationPath(
-                        "users",
-                        cert.getUser().getId(),
-                        cert.getUser().getUsername(),
-                        "certificates"
-                );
-                String newFileName = fileLocationHelper.generateNewFileName(
-                        "CERT",
-                        cert.getId(),
-                        dto.name(),
-                        file
-                );
-
-                // Gọi service bất đồng bộ
+                String destinationPath = fileLocationHelper.generateDestinationPath("users", cert.getUser().getId(), cert.getUser().getUsername(), "certificates");
+                String newFileName = fileLocationHelper.generateNewFileName("CERT", cert.getId(), dto.name(), file);
                 asyncFileService.uploadAndAssociateFile(
-                        fileContent,
-                        newFileName,
-                        contentType,
-                        destinationPath,
-                        cert.getId(),
-                        certificateFileUpdater
+                        fileContent, newFileName, contentType, destinationPath,
+                        cert.getId(), certificateFileUpdater
                 );
             } catch (IOException e) {
                 throw new APIException(ErrorEnum.STORAGE_ERROR, "Lỗi khi đọc nội dung file: " + e.getMessage());
@@ -500,5 +500,34 @@ public class CertificateServiceImpl implements CertificateService {
                 eventPublisher.publishEvent(new com.chp.chpers.common.event.user.CertificateExpiringEvent(this, certificate.getId(), daysUntilExpiry));
             }
         }
+    }
+
+    private void createVerificationRequest(UserEntity user, CertificateEntity certificate) {
+        if (user.getDepartment() == null || user.getDepartment().getDepartmentHead() == null) {
+            return;
+        }
+        UserEntity approver = user.getDepartment().getDepartmentHead();
+
+        ObjectNode payload = CommonUtils.MAPPER.createObjectNode();
+        payload.put("entityType", "Certificate");
+        payload.put("entityId", certificate.getId());
+
+        ApprovalRequestEntity request = ApprovalRequestEntity.builder()
+                .requestType("VERIFY_CERTIFICATE")
+                .description("Yêu cầu xác minh chứng chỉ '" + certificate.getName() + "' cho " + user.getUsername())
+                .status(0) // PENDING
+                .payload(payload)
+                .payloadClassName(CertificateEntity.class.getName())
+                .targetMethodName("verify")
+                .requesterId(CommonUtils.getCurrentUserId())
+                .requesterUsername(CommonUtils.getCurrentUserName())
+                .assigneeId(approver.getId())
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .history(CommonUtils.MAPPER.createArrayNode())
+                .build();
+
+        ApprovalRequestEntity savedRequest = approvalRepo.save(request);
+        eventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
     }
 }
