@@ -26,7 +26,7 @@ public class UserContractController {
     private final ContractService contractService;
     private final ObjectMapper objectMapper;
 
-    @PostMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+    @PostMapping(path = "/create", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     @Operation(summary = "Tạo hợp đồng mới cho nhân viên (kèm file upload)")
     @UserContractPermissions.CanCreate
     public ResponseEntity<APIResponse<Void>> createContract(
@@ -41,7 +41,7 @@ public class UserContractController {
         }
     }
 
-    @PutMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+    @PutMapping(path = "/update", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     @Operation(summary = "Cập nhật hợp đồng của nhân viên (kèm file upload)")
     @UserContractPermissions.CanUpdate
     public ResponseEntity<APIResponse<Void>> updateContract(
@@ -56,7 +56,7 @@ public class UserContractController {
         }
     }
 
-    @DeleteMapping("/{contractId}")
+    @DeleteMapping("/delete/{contractId}")
     @Operation(summary = "Vô hiệu hoá hợp đồng của nhân viên")
     @UserContractPermissions.CanDelete
     public ResponseEntity<APIResponse<Void>> disableContract(@PathVariable Integer contractId) {
@@ -64,7 +64,7 @@ public class UserContractController {
         return APIResponse.build(null, "Vô hiệu hoá hợp đồng thành công.");
     }
 
-    @GetMapping("/{contractId}")
+    @GetMapping("/detail/{contractId}")
     @Operation(summary = "Lấy chi tiết hợp đồng của nhân viên")
     @UserContractPermissions.CanRead
     public ResponseEntity<APIResponse<ContractsDTO.ContractDetail>> getContractDetail(
@@ -73,16 +73,8 @@ public class UserContractController {
         return APIResponse.build(detail);
     }
 
-    @GetMapping("/{userId}")
-    @Operation(summary = "Lấy danh sách hợp đồng của một nhân viên (không phân trang)")
-    @UserContractPermissions.CanRead
-    public ResponseEntity<APIResponse<ContractsDTO.ContractListResponse>> listContracts(
-            @PathVariable Integer userId) {
-        ContractsDTO.ContractListResponse list = contractService.listByUser(userId);
-        return APIResponse.build(list);
-    }
 
-    @GetMapping("/{userId}/search")
+    @GetMapping("/user/{userId}")
     @Operation(summary = "Lấy danh sách hợp đồng của một nhân viên (có tìm kiếm, phân trang)")
     @UserContractPermissions.CanRead
     public ResponseEntity<APIResponse<PaginatedResponse<ContractsDTO.ContractListItem>>> searchContracts(
