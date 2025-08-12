@@ -7,6 +7,7 @@ import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.approval.RequiresApproval;
+import com.chp.chpers.config.security.authz.OwnerPermissionChecker;
 import com.chp.chpers.dto.FilterOptionsDTO;
 import com.chp.chpers.dto.UserSearchRequestDTO;
 import com.chp.chpers.dto.UsersDTO;
@@ -50,6 +51,7 @@ public class UserServiceImpl implements UserService {
     private final ApplicationEventPublisher eventPublisher;
     private final ApprovalRequestRepository approvalRepo;
     private final PermissionRepository permissionRepo;
+    private final OwnerPermissionChecker ownerPerm;
 
 
 
@@ -349,14 +351,24 @@ public class UserServiceImpl implements UserService {
         ui.setUpdatedAt(LocalDateTime.now());
         ui.setUpdatedBy(CommonUtils.getCurrentUserName());
 
-        ui.setVerificationStatus(VerificationStatusEnum.PENDING);
-        ui.setVerifiedAt(null);
-        ui.setVerifiedBy(null);
-        ui.setVerificationNotes(null);
+        // Kiểm tra xem người dùng hiện tại có quyền tự động duyệt cho người dùng này không
+        if (ownerPerm.canAutoVerify(user, "USER_INFO")) {
+            ui.setVerificationStatus(VerificationStatusEnum.VERIFIED);
+            ui.setVerifiedAt(LocalDateTime.now());
+            ui.setVerifiedBy(CommonUtils.getCurrentUserName());
+            ui.setVerificationNotes("Auto-verified by authorized user.");
+        } else {
+            ui.setVerificationStatus(VerificationStatusEnum.PENDING);
+            ui.setVerifiedAt(null);
+            ui.setVerifiedBy(null);
+            ui.setVerificationNotes(null);
+        }
 
         userRepository.save(user);
 
-        createVerificationRequestForProfile(user);
+        if (ui.getVerificationStatus() == VerificationStatusEnum.PENDING) {
+            createVerificationRequestForProfile(user);
+        }
 
         eventPublisher.publishEvent(new UserProfileUpdatedEvent(
                 this,
@@ -381,10 +393,10 @@ public class UserServiceImpl implements UserService {
                 .status(0) // PENDING
                 .payload(payload)
                 .payloadClassName(UserInfoEntity.class.getName())
-                .targetMethodName("verify")
+                .targetMethodName("verify") // Tên phương thức giả định cho listener xử lý
                 .requesterId(CommonUtils.getCurrentUserId())
                 .requesterUsername(CommonUtils.getCurrentUserName())
-                .assigneeRoles(approverRoles) // Gán cho các vai trò có quyền
+                .assigneeRoles(approverRoles) // Gán cho các vai trò có quyền duyệt
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
                 .history(CommonUtils.MAPPER.createArrayNode())
