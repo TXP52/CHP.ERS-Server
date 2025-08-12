@@ -263,4 +263,25 @@ public class ApprovalDTO {
             String reason,
             Integer taskId
     ) {}
+
+    /**
+     * DTO dùng để phê duyệt hoặc từ chối một yêu cầu XÁC MINH
+     * dựa trên thông tin của thực thể gốc thay vì ID của yêu cầu.
+     */
+    public record ProcessVerificationRequest(
+            @NotBlank(message = "Loại yêu cầu không được để trống")
+            String requestType, // e.g., "VERIFY_WORK_EXPERIENCE"
+
+            @NotNull(message = "ID người yêu cầu không được để trống")
+            Integer requesterId,
+
+            @NotNull(message = "ID thực thể không được để trống")
+            Integer entityId,
+
+            @NotNull(message = "Trạng thái phê duyệt không được để trống")
+            Boolean isApproved,
+
+            // Lý do từ chối, chỉ bắt buộc khi isApproved = false
+            String reason
+    ) {}
 }

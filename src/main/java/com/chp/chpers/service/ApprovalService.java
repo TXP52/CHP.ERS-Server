@@ -67,5 +67,6 @@ public interface ApprovalService {
      */
     ApprovalDTO.MyApprovalsByProjectResponse getApprovalsForMeByProject(ApprovalDTO.MyApprovalsByProjectFilter filter);
 
+    void processVerificationRequest(ApprovalDTO.ProcessVerificationRequest request);
 
 }

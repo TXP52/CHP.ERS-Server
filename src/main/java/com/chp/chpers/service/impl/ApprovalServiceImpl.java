@@ -55,6 +55,29 @@ public class ApprovalServiceImpl implements ApprovalService {
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
+    @Transactional
+    public void processVerificationRequest(ApprovalDTO.ProcessVerificationRequest request) {
+        // 1. Kiểm tra logic đầu vào
+        if (Boolean.FALSE.equals(request.isApproved()) && (request.reason() == null || request.reason().isBlank())) {
+            throw new APIException(ErrorEnum.INVALID_INPUT, "Lý do từ chối là bắt buộc khi từ chối yêu cầu.");
+        }
+
+        // 2. Tìm yêu cầu phê duyệt tương ứng trong DB
+        ApprovalRequestEntity approvalRequest = approvalRepo.findPendingVerificationRequest(
+                request.requestType(),
+                request.requesterId(),
+                request.entityId()
+        ).orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy yêu cầu xác minh đang chờ xử lý phù hợp."));
+
+        // 3. Gọi lại các hàm approve/reject đã có sẵn để tái sử dụng logic
+        if (Boolean.TRUE.equals(request.isApproved())) {
+            approveRequest(approvalRequest.getId());
+        } else {
+            rejectRequest(approvalRequest.getId(), new ApprovalDTO.RejectionRequest(request.reason()));
+        }
+    }
+
+    @Override
     public PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getPendingRequestsForCurrentUser(ApprovalDTO.MyPendingApprovalsFilter filter) {
         Integer currentUserId = CommonUtils.getCurrentUserId();
         UserEntity currentUser = userRepo.findById(currentUserId)
