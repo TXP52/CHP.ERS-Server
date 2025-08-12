@@ -116,4 +116,13 @@ public class ApprovalController {
         ApprovalDTO.MyApprovalsByProjectResponse response = approvalService.getApprovalsForMeByProject(filter);
         return APIResponse.build(response);
     }
+
+    @PostMapping("/process-verification")
+    @Operation(summary = "Phê duyệt hoặc từ chối một yêu cầu xác minh theo thông tin thực thể")
+    public ResponseEntity<APIResponse<String>> processVerificationRequest(
+            @Valid @RequestBody ApprovalDTO.ProcessVerificationRequest request) {
+        approvalService.processVerificationRequest(request);
+        String message = Boolean.TRUE.equals(request.isApproved()) ? "Yêu cầu đã được phê duyệt thành công." : "Yêu cầu đã được từ chối.";
+        return APIResponse.build(message);
+    }
 }

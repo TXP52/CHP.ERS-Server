@@ -162,4 +162,26 @@ public interface ApprovalRequestRepository extends JpaRepository<ApprovalRequest
         )
     """, nativeQuery = true)
     long countByAssigneeIdAndStatusAndProject(@Param("assigneeId") Integer assigneeId, @Param("status") Integer status, @Param("projectId") Integer projectId);
+
+    /**
+     * Tìm một yêu cầu đang chờ xử lý (status=0) dựa trên loại yêu cầu,
+     * người gửi và ID của thực thể chứa trong payload JSON.
+     * @param requestType Loại yêu cầu (ví dụ: "VERIFY_WORK_EXPERIENCE")
+     * @param requesterId ID của người gửi yêu cầu
+     * @param entityId ID của thực thể (ví dụ: work_experience_id)
+     * @return Optional chứa ApprovalRequestEntity nếu tìm thấy.
+     */
+    @Query(value = """
+        SELECT * FROM approval_requests ar
+        WHERE ar.request_type = :requestType
+          AND ar.requester_id = :requesterId
+          AND ar.status = 0 
+          AND CAST(ar.payload ->> 'entityId' AS INTEGER) = :entityId
+        LIMIT 1
+        """, nativeQuery = true)
+    Optional<ApprovalRequestEntity> findPendingVerificationRequest(
+            @Param("requestType") String requestType,
+            @Param("requesterId") Integer requesterId,
+            @Param("entityId") Integer entityId
+    );
 }
