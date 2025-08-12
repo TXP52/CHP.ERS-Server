@@ -13,6 +13,8 @@ import java.util.Set;
 public class UsersDTO {
 
     public record UserInfoDTO(
+            Integer id,
+
             @NotBlank(message = "Họ không được để trống")
             String firstName,
 
