@@ -193,6 +193,7 @@ public class UserServiceImpl implements UserService {
 
         UserInfoEntity info = user.getUserInfo();
         UsersDTO.UserInfoDTO infoDto = new UsersDTO.UserInfoDTO(
+                info != null ? info.getId() : null,
                 info != null ? info.getFirstName() : null,
                 info != null ? info.getLastName() : null,
                 info != null ? info.getAddress() : null,
