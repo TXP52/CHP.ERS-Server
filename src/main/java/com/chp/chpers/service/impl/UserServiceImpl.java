@@ -353,7 +353,7 @@ public class UserServiceImpl implements UserService {
         ui.setUpdatedBy(CommonUtils.getCurrentUserName());
 
         // Kiểm tra xem người dùng hiện tại có quyền tự động duyệt cho người dùng này không
-        if (ownerPerm.canAutoVerify(user, "USER_INFO")) {
+        if (ownerPerm.canAutoVerify(user, "USER")) {
             ui.setVerificationStatus(VerificationStatusEnum.VERIFIED);
             ui.setVerifiedAt(LocalDateTime.now());
             ui.setVerifiedBy(CommonUtils.getCurrentUserName());
