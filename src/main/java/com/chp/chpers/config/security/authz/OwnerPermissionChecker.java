@@ -61,7 +61,7 @@ public class OwnerPermissionChecker {
 
         // 3. Kiểm tra xem người dùng hiện tại có phải là Trưởng phòng của người dùng mục tiêu không.
         // Logic này chỉ áp dụng cho các resource do Trưởng phòng quản lý.
-        // Đối với "USER_INFO", người duyệt là HR nên sẽ không rơi vào trường hợp này.
+        // Đối với "USER", người duyệt là HR nên sẽ không rơi vào trường hợp này.
         if (targetUser.getDepartment() != null && targetUser.getDepartment().getDepartmentHead() != null) {
             if (currentUserId.equals(targetUser.getDepartment().getDepartmentHead().getId())) {
                 log.info("Bypass verification: User {} is the Department Head of target user {}.", currentUserId, targetUser.getId());
