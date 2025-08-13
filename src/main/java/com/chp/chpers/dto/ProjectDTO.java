@@ -47,9 +47,6 @@ public class ProjectDTO {
             @NotBlank(message = "Mô tả dự án không được để trống")
             String description,
 
-            @NotNull(message = "Quản lý dự án không được để trống")
-            Integer projectManagerId,
-
             @NotNull(message = "Ngày bắt đầu không được để trống")
             LocalDate startDate,
 
