@@ -78,19 +78,19 @@ public class UserSkillController {
         return APIResponse.build(responsePage);
     }
 
-//    @GetMapping("/me/skills")
-//    @Operation(summary = "Lấy danh sách kỹ năng của người dùng hiện tại (phân trang, tìm kiếm, dùng token)")
-//    public ResponseEntity<APIResponse<PaginatedResponse<UserSkillDTO.USListItem>>> listMySkills(
-//            @RequestParam(name = "search", required = false) String search,
-//            @RequestParam(name = "sortBy", defaultValue = "skill.name") String sortBy,
-//            @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
-//            @RequestParam(name = "page", defaultValue = "0") int page,
-//            @RequestParam(name = "size", defaultValue = "10") int size
-//    ) {
-//        Integer currentUserId = CommonUtils.getCurrentUserId();
-//        PaginatedResponse<UserSkillDTO.USListItem> responsePage =
-//                userSkillService.listUserSkillsByUser(currentUserId, search, sortBy, sortDir, page, size);
-//        return APIResponse.build(responsePage);
-//    }
+    @GetMapping("/me/skills")
+    @Operation(summary = "Lấy danh sách kỹ năng của người dùng hiện tại (phân trang, tìm kiếm, dùng token)")
+    public ResponseEntity<APIResponse<PaginatedResponse<UserSkillDTO.USListItem>>> listMySkills(
+            @RequestParam(name = "search", required = false) String search,
+            @RequestParam(name = "sortBy", defaultValue = "skill.name") String sortBy,
+            @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size
+    ) {
+        Integer currentUserId = CommonUtils.getCurrentUserId();
+        PaginatedResponse<UserSkillDTO.USListItem> responsePage =
+                userSkillService.listUserSkillsByUser(currentUserId, search, sortBy, sortDir, page, size);
+        return APIResponse.build(responsePage);
+    }
 
 }
