@@ -1,14 +1,14 @@
 package com.chp.chpers.service.impl;
 
-import com.chp.chpers.common.constant.ApprovalStatusEnum;
-import com.chp.chpers.common.constant.ErrorEnum;
-import com.chp.chpers.common.constant.TaskEnum;
-import com.chp.chpers.common.constant.UserTaskEnum;
+import com.chp.chpers.common.constant.*;
 import com.chp.chpers.common.event.approval.ApprovalCancelledEvent;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.event.approval.ApprovalRejectedEvent;
 import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
-import com.chp.chpers.common.event.task.*;
+import com.chp.chpers.common.event.task.TaskAssignmentChangedEvent;
+import com.chp.chpers.common.event.task.TaskCreatedEvent;
+import com.chp.chpers.common.event.task.TaskDeletedEvent;
+import com.chp.chpers.common.event.task.TaskInfoUpdatedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.common.util.CommonUtil;
@@ -26,11 +26,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
-import org.springframework.scheduling.annotation.Async;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -39,16 +34,17 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
-import org.springframework.context.event.EventListener;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
@@ -973,16 +969,19 @@ public class TaskServiceImpl implements TaskService {
         UserEntity currentUser = userRepository.findById(currentUserId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID: " + currentUserId));
 
-        boolean isAdmin = currentUser.getRoles().stream()
-                .anyMatch(role -> "ADMIN".equalsIgnoreCase(role.getName()));
 
-        // Kiểm tra vai trò Project Manager hoặc Phó dự án
-        boolean isProjectManagerOrDeputy = false;
+        //  Kiểm tra các vai trò quản lý cấp cao trong dự án
+        boolean isRoleManagerInProject = false;
         if (task.getProjects() != null) {
-            isProjectManagerOrDeputy = projectPermissionRepository
+            isRoleManagerInProject = projectPermissionRepository
                     .findByProjects_IdAndUsers_IdAndIsDeletedFalse(task.getProjects().getId(), currentUserId)
-                    .map(p -> "Project Manager".equalsIgnoreCase(p.getRole()) || "Phó dự án".equalsIgnoreCase(p.getRole()))
-                    .orElse(false);
+                    .map(p -> {
+                        String roleCode = p.getRole();
+                        return String.valueOf(ProjectRoleEnum.PROJECT_DIRECTOR.getCode()).equals(roleCode) ||
+                                String.valueOf(ProjectRoleEnum.DEPUTY_PROJECT_DIRECTOR.getCode()).equals(roleCode) ||
+                                String.valueOf(ProjectRoleEnum.PROJECT_MANAGER.getCode()).equals(roleCode) ||
+                                String.valueOf(ProjectRoleEnum.DEPUTY_PROJECT_MANAGER.getCode()).equals(roleCode);
+                    }).orElse(false);
         }
 
         // Xác định vai trò của người dùng hiện tại đối với công việc này
@@ -994,7 +993,7 @@ public class TaskServiceImpl implements TaskService {
 
         ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
 
-        if (isApprover || isAdmin || isProjectManagerOrDeputy) {
+        if (isApprover || isRoleManagerInProject) {
             // Nếu là Approver, cập nhật thẳng trạng thái và requestStatus
             log.info("User {} (Approver) is directly updating status for task {}", currentUserId, taskId);
             task.setStatus(request.newStatus());
@@ -1011,7 +1010,7 @@ public class TaskServiceImpl implements TaskService {
                 if (task.getStatus().equals(TaskEnum.Status.COMPLETED.getCode())) {
                     throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Công việc này đã được hoàn thành trước đó.");
                 }
-                if (Integer.valueOf(TaskEnum.RequestStatus.PENDING.getCode()).equals(task.getRequestStatus())) {
+                if (TaskEnum.RequestStatus.PENDING.getCode().equals(task.getRequestStatus())) {
                     throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Yêu cầu hoàn thành công việc này đang chờ duyệt.");
                 }
                 UserTaskEntity approverAssignment = task.getUserTasks().stream()
