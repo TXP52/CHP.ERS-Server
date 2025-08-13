@@ -501,9 +501,14 @@ public class ProjectServiceImpl implements ProjectService {
         Page<ProjectEntity> projectPage = projectRepo.findAll(spec, pageable);
         List<ProjectEntity> projects = projectPage.getContent();
 
-        // 4. Lấy thông tin quản lý dự án trong một truy vấn duy nhất để tránh vấn đề N+1
+        // 4. Lấy thông tin quản lý dự án (role "2") trong một truy vấn duy nhất
         List<Integer> projectIds = projects.stream().map(ProjectEntity::getId).toList();
-        Map<Integer, UserEntity> projectIdToManagerMap = projectPermissionRepo.findProjectManagersMapForProjects(projectIds);
+
+        // Group permissions by project ID
+        Map<Integer, List<ProjectPermissionEntity>> managersByProjectId = projectPermissionRepo
+                .findProjectManagersForProjects(projectIds)
+                .stream()
+                .collect(Collectors.groupingBy(p -> p.getProjects().getId()));
 
         // 5. Ánh xạ từ thực thể sang DTO
         List<ProjectDTO.ProjectListItem> projectListItems = projects.stream()
@@ -531,16 +536,21 @@ public class ProjectServiceImpl implements ProjectService {
 
                     String companyNameStr = project.getCompanies() != null ? project.getCompanies().getName() : null;
 
-                    UserEntity pmUser = projectIdToManagerMap.get(project.getId());
-                    UsersDTO.UserSearchItemDTO projectManagerDTO = null;
-                    if (pmUser != null) {
-                        projectManagerDTO = new UsersDTO.UserSearchItemDTO(
-                                pmUser.getId(),
-                                pmUser.getUsername(),
-                                CommonUtil.generateFullName(pmUser.getUserInfo()),
-                                pmUser.getAvatarUrl()
-                        );
-                    }
+                    // Lấy danh sách trưởng dự án cho project hiện tại từ map
+                    List<UsersDTO.UserSearchItemDTO> projectManagerDTOs = managersByProjectId
+                            .getOrDefault(project.getId(), Collections.emptyList())
+                            .stream()
+                            .map(permission -> {
+                                UserEntity pmUser = permission.getUsers();
+                                return new UsersDTO.UserSearchItemDTO(
+                                        pmUser.getId(),
+                                        pmUser.getUsername(),
+                                        CommonUtil.generateFullName(pmUser.getUserInfo()),
+                                        pmUser.getAvatarUrl()
+                                );
+                            })
+                            .collect(Collectors.toList());
+
 
                     // Lấy ID và tên của dự án cha nếu có
                     Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
@@ -552,7 +562,7 @@ public class ProjectServiceImpl implements ProjectService {
                             project.getCode(),
                             departmentDTO,
                             companyNameStr,
-                            projectManagerDTO,
+                            projectManagerDTOs, // <<< THAY ĐỔI TẠI ĐÂY
                             project.getStartDate(),
                             project.getEndDate(),
                             project.getIsDeleted(),
@@ -617,13 +627,12 @@ public class ProjectServiceImpl implements ProjectService {
         Page<ProjectEntity> projectPage = projectRepo.findAll(spec, pageable);
         List<ProjectEntity> projects = projectPage.getContent();
 
-        // 5. Lấy thông tin quản lý dự án trong một truy vấn duy nhất để tránh vấn đề N+1
+        // 5. Lấy thông tin quản lý dự án (role "2") trong một truy vấn duy nhất
         List<Integer> projectIds = projects.stream().map(ProjectEntity::getId).toList();
-        Map<Integer, UserEntity> projectIdToManagerMap = projectPermissionRepo.findAll().stream()
-                .filter(p -> projectIds.contains(p.getProjects().getId())
-                        && "Project Manager".equalsIgnoreCase(p.getRole())
-                        && !Boolean.TRUE.equals(p.getIsDeleted()))
-                .collect(Collectors.toMap(p -> p.getProjects().getId(), ProjectPermissionEntity::getUsers, (u1, u2) -> u1));
+        Map<Integer, List<ProjectPermissionEntity>> managersByProjectId = projectPermissionRepo
+                .findProjectManagersForProjects(projectIds)
+                .stream()
+                .collect(Collectors.groupingBy(p -> p.getProjects().getId()));
 
         // 6. Ánh xạ từ thực thể sang DTO
         List<ProjectDTO.ProjectListItem> projectListItems = projects.stream()
@@ -651,16 +660,19 @@ public class ProjectServiceImpl implements ProjectService {
 
                     String companyNameStr = project.getCompanies() != null ? project.getCompanies().getName() : null;
 
-                    UserEntity pmUser = projectIdToManagerMap.get(project.getId());
-                    UsersDTO.UserSearchItemDTO projectManagerDTO = null;
-                    if (pmUser != null) {
-                        projectManagerDTO = new UsersDTO.UserSearchItemDTO(
-                                pmUser.getId(),
-                                pmUser.getUsername(),
-                                CommonUtil.generateFullName(pmUser.getUserInfo()),
-                                pmUser.getAvatarUrl()
-                        );
-                    }
+                    List<UsersDTO.UserSearchItemDTO> projectManagerDTOs = managersByProjectId
+                            .getOrDefault(project.getId(), Collections.emptyList())
+                            .stream()
+                            .map(permission -> {
+                                UserEntity pmUser = permission.getUsers();
+                                return new UsersDTO.UserSearchItemDTO(
+                                        pmUser.getId(),
+                                        pmUser.getUsername(),
+                                        CommonUtil.generateFullName(pmUser.getUserInfo()),
+                                        pmUser.getAvatarUrl()
+                                );
+                            })
+                            .collect(Collectors.toList());
 
                     // Lấy ID và tên của dự án cha nếu có
                     Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
@@ -672,7 +684,7 @@ public class ProjectServiceImpl implements ProjectService {
                             project.getCode(),
                             departmentDTO,
                             companyNameStr,
-                            projectManagerDTO,
+                            projectManagerDTOs,
                             project.getStartDate(),
                             project.getEndDate(),
                             project.getIsDeleted(),
@@ -737,13 +749,12 @@ public class ProjectServiceImpl implements ProjectService {
         Page<ProjectEntity> projectPage = projectRepo.findAll(spec, pageable);
         List<ProjectEntity> projects = projectPage.getContent();
 
-        // 5. Lấy thông tin quản lý dự án trong một truy vấn duy nhất để tránh vấn đề N+1
+        // 5. Lấy thông tin quản lý dự án (role "2") trong một truy vấn duy nhất
         List<Integer> projectIds = projects.stream().map(ProjectEntity::getId).toList();
-        Map<Integer, UserEntity> projectIdToManagerMap = projectPermissionRepo.findAll().stream()
-                .filter(p -> projectIds.contains(p.getProjects().getId())
-                        && "Project Manager".equalsIgnoreCase(p.getRole())
-                        && !Boolean.TRUE.equals(p.getIsDeleted()))
-                .collect(Collectors.toMap(p -> p.getProjects().getId(), ProjectPermissionEntity::getUsers, (u1, u2) -> u1));
+        Map<Integer, List<ProjectPermissionEntity>> managersByProjectId = projectPermissionRepo
+                .findProjectManagersForProjects(projectIds)
+                .stream()
+                .collect(Collectors.groupingBy(p -> p.getProjects().getId()));
 
         // 6. Ánh xạ từ thực thể sang DTO
         List<ProjectDTO.ProjectListItem> projectListItems = projects.stream()
@@ -771,16 +782,19 @@ public class ProjectServiceImpl implements ProjectService {
 
                     String companyNameStr = project.getCompanies() != null ? project.getCompanies().getName() : null;
 
-                    UserEntity pmUser = projectIdToManagerMap.get(project.getId());
-                    UsersDTO.UserSearchItemDTO projectManagerDTO = null;
-                    if (pmUser != null) {
-                        projectManagerDTO = new UsersDTO.UserSearchItemDTO(
-                                pmUser.getId(),
-                                pmUser.getUsername(),
-                                CommonUtil.generateFullName(pmUser.getUserInfo()),
-                                pmUser.getAvatarUrl()
-                        );
-                    }
+                    List<UsersDTO.UserSearchItemDTO> projectManagerDTOs = managersByProjectId
+                            .getOrDefault(project.getId(), Collections.emptyList())
+                            .stream()
+                            .map(permission -> {
+                                UserEntity pmUser = permission.getUsers();
+                                return new UsersDTO.UserSearchItemDTO(
+                                        pmUser.getId(),
+                                        pmUser.getUsername(),
+                                        CommonUtil.generateFullName(pmUser.getUserInfo()),
+                                        pmUser.getAvatarUrl()
+                                );
+                            })
+                            .collect(Collectors.toList());
 
                     // Lấy ID và tên của dự án cha nếu có
                     Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
@@ -792,7 +806,7 @@ public class ProjectServiceImpl implements ProjectService {
                             project.getCode(),
                             departmentDTO,
                             companyNameStr,
-                            projectManagerDTO,
+                            projectManagerDTOs,
                             project.getStartDate(),
                             project.getEndDate(),
                             project.getIsDeleted(),
