@@ -34,20 +34,18 @@ public class ApprovalController {
 
     @GetMapping("/my-requests")
     @Operation(summary = "Lấy danh sách các yêu cầu do tôi đã gửi")
-    public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalRequestListItem>>> getMySubmittedRequests(
+    public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalTaskRequestListItem>>> getMySubmittedRequests(
             @Valid ApprovalDTO.MySubmittedApprovalsFilter filter) {
 
-        PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> response =
+        PaginatedResponse<ApprovalDTO.ApprovalTaskRequestListItem> response =
                 approvalService.getRequestsByRequester(filter);
         return APIResponse.build(response);
     }
 
     @GetMapping("/my-processed-requests")
     @Operation(summary = "Lấy danh sách các yêu cầu tôi đã xử lý (phê duyệt/từ chối)")
-    public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalRequestListItem>>> getMyProcessedRequests(
-            @Valid ApprovalDTO.MyProcessedRequestsFilter filter) {
-        PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> response =
-                approvalService.getMyProcessedRequests(filter);
+    public ResponseEntity<APIResponse<PaginatedResponse<ApprovalDTO.ApprovalTaskRequestListItem>>> getMyProcessedRequests(@Valid ApprovalDTO.MyProcessedRequestsFilter filter) {
+        PaginatedResponse<ApprovalDTO.ApprovalTaskRequestListItem> response = approvalService.getMyProcessedRequests(filter);
         return APIResponse.build(response);
     }
 

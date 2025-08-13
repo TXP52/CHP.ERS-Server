@@ -260,6 +260,7 @@ public class ApprovalDTO {
             Integer status,
             String requesterUsername,
             LocalDateTime createdAt,
+            LocalDateTime processedAt,
             String reason,
             Integer taskId
     ) {}
