@@ -37,19 +37,7 @@ public class ProjectPermissionChecker {
         }
         Integer currentUserId = ((UserDetailsImpl) auth.getPrincipal()).getId();
 
-        // Tầng 1: Kiểm tra quyền chung (RBAC)
-        try {
-            String generalPermission = "PROJECT:UPDATE";
-            if (cacheService.loadPermissionsForUser(currentUserId).contains(generalPermission)) {
-                log.info("User ID {} has general permission '{}' for project ID {}. Access granted.", currentUserId, generalPermission, projectId);
-                return true;
-            }
-        } catch (Exception e) {
-            log.warn("General permission check failed for user {}. Proceeding to contextual check for project ID {}.", currentUserId, projectId, e);
-        }
-
-        // Tầng 2: Kiểm tra quyền theo ngữ cảnh (vai trò trong dự án)
-        // Nếu không có quyền chung, mới thực hiện các truy vấn DB để kiểm tra quyền riêng.
+        //Kiểm tra quyền theo ngữ cảnh (vai trò trong dự án)
         log.info("User ID {} lacks general permission. Checking contextual role for project ID {}.", currentUserId, projectId);
         Optional<ProjectPermissionEntity> projectPermOpt = projectPermissionRepo
                 .findByProjects_IdAndUsers_IdAndIsDeletedFalse(projectId, currentUserId);
@@ -86,20 +74,7 @@ public class ProjectPermissionChecker {
         }
         Integer currentUserId = ((UserDetailsImpl) auth.getPrincipal()).getId();
 
-        // Tầng 1: Kiểm tra quyền chung (RBAC)
-        try {
-            String createPermission = "PROJECT_PERMISSION:CREATE";
-            String updatePermission = "PROJECT_PERMISSION:UPDATE";
-            var userPermissions = cacheService.loadPermissionsForUser(currentUserId);
-            if (userPermissions.contains(createPermission) || userPermissions.contains(updatePermission)) {
-                log.info("User ID {} has general permission for project permission management. Access granted.", currentUserId);
-                return true;
-            }
-        } catch (Exception e) {
-            log.warn("General permission check failed for user {}. Proceeding to contextual check for project ID {}.", currentUserId, projectId, e);
-        }
-
-        // Tầng 2: Kiểm tra quyền theo ngữ cảnh (vai trò trong dự án)
+        //Kiểm tra quyền theo ngữ cảnh (vai trò trong dự án)
         log.info("User ID {} lacks general permission. Checking contextual role for project ID {}.", currentUserId, projectId);
         Optional<ProjectPermissionEntity> projectPermOpt = projectPermissionRepo
                 .findByProjects_IdAndUsers_IdAndIsDeletedFalse(projectId, currentUserId);
