@@ -12,13 +12,11 @@ public interface ApprovalService {
             ApprovalDTO.MyPendingApprovalsFilter filter
     );
 
-    PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getRequestsByRequester(
+    PaginatedResponse<ApprovalDTO.ApprovalTaskRequestListItem> getRequestsByRequester(
             ApprovalDTO.MySubmittedApprovalsFilter filter
     );
 
-    PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getMyProcessedRequests(
-            ApprovalDTO.MyProcessedRequestsFilter filter
-    );
+    PaginatedResponse<ApprovalDTO.ApprovalTaskRequestListItem> getMyProcessedRequests(ApprovalDTO.MyProcessedRequestsFilter filter);
     /**
      * Lấy thông tin chi tiết của một yêu cầu phê duyệt.
      */
