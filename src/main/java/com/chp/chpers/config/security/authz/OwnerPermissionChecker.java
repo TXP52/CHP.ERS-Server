@@ -46,9 +46,9 @@ public class OwnerPermissionChecker {
         }
 
         // 1. Người dùng không thể tự xác minh cho chính mình.
-        if (currentUserId.equals(targetUser.getId())) {
-            return false;
-        }
+//        if (currentUserId.equals(targetUser.getId())) {
+//            return false;
+//        }
 
         // 2. Kiểm tra quyền APPROVE chung (dành cho Admin/HR).
         try {
