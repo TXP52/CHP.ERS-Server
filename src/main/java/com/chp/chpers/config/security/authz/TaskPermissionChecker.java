@@ -2,16 +2,14 @@ package com.chp.chpers.config.security.authz;
 
 import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.OpEnum;
+import com.chp.chpers.common.constant.ProjectRoleEnum;
 import com.chp.chpers.common.constant.UserTaskEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.config.cache.PermissionCacheService;
 import com.chp.chpers.config.cache.UserContextCacheService;
 import com.chp.chpers.config.security.user.UserDetailsImpl;
-import com.chp.chpers.dto.UserContextDTO;
-import com.chp.chpers.entity.ProjectEntity;
 import com.chp.chpers.entity.ProjectPermissionEntity;
 import com.chp.chpers.entity.TaskEntity;
-import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.*;
 import com.chp.chpers.util.CommonUtils;
 import lombok.RequiredArgsConstructor;
@@ -99,17 +97,36 @@ public class TaskPermissionChecker {
     }
 
     /**
-     * Kiểm tra quyền trong đầu mục công việc.
+     * Kiểm tra quyền ĐỌC công việc.
+     * Bất kỳ ai liên quan đến công việc hoặc là quản lý cấp cao của dự án đều có quyền đọc.
      */
-    public boolean checkTaskReadPermission(Integer taskId) {
-        return checkTaskPermission(taskId, OpEnum.READ);
+    public boolean checkTaskDetailReadPermission(Integer taskId) {
+        Integer currentUserId = getCurrentUserId();
+        if (isUserRelatedToTask(taskId, currentUserId) ||
+                isProjectDirector(taskId, currentUserId) ||
+                isDeputyProjectDirector(taskId, currentUserId) ||
+                isProjectManager(taskId, currentUserId) ||
+                isDeputyProjectManager(taskId, currentUserId)) {
+            return true;
+        }
+        throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền xem công việc này.");
     }
 
     /**
-     * Kiểm tra quyền CẬP NHẬT công việc.
+     * Kiểm tra quyền CẬP NHẬT thông tin công việc.
+     * Chỉ người giao việc (Assigner), người duyệt (Approver), hoặc các cấp quản lý dự án mới có quyền.
      */
     public boolean checkTaskUpdatePermission(Integer taskId) {
-        return checkTaskPermission(taskId, OpEnum.UPDATE);
+        Integer currentUserId = getCurrentUserId();
+        if (isAssigner(taskId, currentUserId) ||
+                isApprover(taskId, currentUserId) ||
+                isProjectDirector(taskId, currentUserId) ||
+                isDeputyProjectDirector(taskId, currentUserId) ||
+                isProjectManager(taskId, currentUserId) ||
+                isDeputyProjectManager(taskId, currentUserId)) {
+            return true;
+        }
+        throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền cập nhật công việc này.");
     }
 
     /** Kiểm tra xem người dùng có phải là thành viên của dự án chứa công việc này không.
@@ -134,48 +151,35 @@ public class TaskPermissionChecker {
     }
 
     /**
-     * @param taskId ID của công việc cần kiểm tra.
-     * @return true nếu là Assignee hoặc Approver.
-     * @throws APIException nếu không phải.
+     * Kiểm tra quyền CẬP NHẬT TRẠNG THÁI công việc.
+     * Cho phép các cấp quản lý dự án, người thực hiện (Assignee) và người duyệt (Approver).
      */
     public boolean checkTaskStatusUpdatePermission(Integer taskId) {
         Integer currentUserId = getCurrentUserId();
-
-        if (isUserAdmin(currentUserId) || isProjectManagerOrDeputy(taskId, currentUserId)) {
+        if (isProjectDirector(taskId, currentUserId) ||
+                isDeputyProjectDirector(taskId, currentUserId) ||
+                isProjectManager(taskId, currentUserId) ||
+                isDeputyProjectManager(taskId, currentUserId) ||
+                isAssignee(taskId, currentUserId) ||
+                isApprover(taskId, currentUserId)) {
             return true;
         }
-
-        boolean canUpdate = userTaskRepo.existsByTasks_IdAndUsers_IdAndRole(
-                taskId,
-                currentUserId,
-                UserTaskEnum.ASSIGNEE.getCode()
-        ) || userTaskRepo.existsByTasks_IdAndUsers_IdAndRole(
-                taskId,
-                currentUserId,
-                UserTaskEnum.APPROVER.getCode()
-        );
-
-        if (canUpdate) {
-            return true;
-        } else {
-            throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không phải là người được chỉ định hoặc người duyệt cho công việc này.");
-        }
+        throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền cập nhật trạng thái cho công việc này.");
     }
+
     /**
-     * Kiểm tra quyền khôi phục trạng thái công việc.
-     * Chỉ cho phép Admin, Project Manager hoặc Phó dự án.
-     * @param taskId ID của công việc cần kiểm tra.
-     * @return true nếu có quyền.
-     * @throws APIException nếu không có quyền.
+     * Kiểm tra quyền HOÀN TÁC trạng thái công việc.
+     * Chỉ cho phép người phê duyệt (Approver) hoặc các cấp quản lý dự án.
      */
     public boolean checkTaskRevertPermission(Integer taskId) {
         Integer currentUserId = getCurrentUserId();
-
-        if (isUserAdmin(currentUserId) || isProjectManagerOrDeputy(taskId, currentUserId)) {
+        if (isApprover(taskId, currentUserId) ||
+                isProjectDirector(taskId, currentUserId) ||
+                isDeputyProjectDirector(taskId, currentUserId) ||
+                isProjectManager(taskId, currentUserId) ||
+                isDeputyProjectManager(taskId, currentUserId)) {
             return true;
         }
-
-        // Nếu không thuộc các vai trò trên, từ chối
         throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền khôi phục trạng thái công việc này.");
     }
 
@@ -234,38 +238,6 @@ public class TaskPermissionChecker {
     }
 
     /**
-     * Phương thức private kiểm tra vai trò Admin từ DB.
-     * @param userId ID của người dùng cần kiểm tra.
-     * @return true nếu người dùng là Admin.
-     */
-    private boolean isUserAdmin(Integer userId) {
-        UserEntity currentUser = userRepo.findById(userId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID: " + userId));
-
-        return currentUser.getRoles().stream()
-                .anyMatch(role -> "ADMIN".equalsIgnoreCase(role.getName()));
-    }
-
-    /**
-     * Phương thức private kiểm tra vai trò PM/Phó dự án trong một dự án cụ thể.
-     * @param taskId ID của công việc để xác định dự án.
-     * @param userId ID của người dùng cần kiểm tra.
-     * @return true nếu người dùng là PM hoặc Phó dự án.
-     */
-    private boolean isProjectManagerOrDeputy(Integer taskId, Integer userId) {
-        TaskEntity task = taskRepo.findById(taskId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công việc với ID: " + taskId));
-
-        if (task.getProjects() != null) {
-            return projectPermissionRepo
-                    .findByProjects_IdAndUsers_IdAndIsDeletedFalse(task.getProjects().getId(), userId)
-                    .map(p -> "Project Manager".equalsIgnoreCase(p.getRole()) || "Phó dự án".equalsIgnoreCase(p.getRole()))
-                    .orElse(false);
-        }
-        return false;
-    }
-
-    /**
      * Phương thức private để lấy ID người dùng hiện tại từ SecurityContext.
      * @return ID của người dùng hiện tại.
      * @throws APIException nếu không thể xác thực người dùng.
@@ -276,6 +248,54 @@ public class TaskPermissionChecker {
             throw new APIException(ErrorEnum.UNAUTHORIZED, "Không thể xác thực người dùng.");
         }
         return ((UserDetailsImpl) auth.getPrincipal()).getId();
+    }
+
+    // Các hàm check vai trò trong công việc
+    private boolean isUserRelatedToTask(Integer taskId, Integer userId) {
+        return userTaskRepo.existsByTasks_IdAndUsers_Id(taskId, userId);
+    }
+
+    private boolean isAssigner(Integer taskId, Integer userId) {
+        return userTaskRepo.existsByTasks_IdAndUsers_IdAndRole(taskId, userId, UserTaskEnum.ASSIGNER.getCode());
+    }
+
+    private boolean isApprover(Integer taskId, Integer userId) {
+        return userTaskRepo.existsByTasks_IdAndUsers_IdAndRole(taskId, userId, UserTaskEnum.APPROVER.getCode());
+    }
+
+    private boolean isAssignee(Integer taskId, Integer userId) {
+        return userTaskRepo.existsByTasks_IdAndUsers_IdAndRole(taskId, userId, UserTaskEnum.ASSIGNEE.getCode());
+    }
+
+    private boolean isObserver(Integer taskId, Integer userId) {
+        return userTaskRepo.existsByTasks_IdAndUsers_IdAndRole(taskId, userId, UserTaskEnum.OBSERVER.getCode());
+    }
+
+    // Các hàm check vai trò trong dự án
+    private boolean hasProjectRole(Integer projectId, Integer userId, ProjectRoleEnum role) {
+        return projectPermissionRepo.findByProjects_IdAndUsers_IdAndIsDeletedFalse(projectId, userId)
+                .map(permission -> String.valueOf(role.getCode()).equals(permission.getRole()))
+                .orElse(false);
+    }
+
+    private boolean isProjectDirector(Integer projectId, Integer userId) {
+        return hasProjectRole(projectId, userId, ProjectRoleEnum.PROJECT_DIRECTOR);
+    }
+
+    private boolean isDeputyProjectDirector(Integer projectId, Integer userId) {
+        return hasProjectRole(projectId, userId, ProjectRoleEnum.DEPUTY_PROJECT_DIRECTOR);
+    }
+
+    private boolean isProjectManager(Integer projectId, Integer userId) {
+        return hasProjectRole(projectId, userId, ProjectRoleEnum.PROJECT_MANAGER);
+    }
+
+    private boolean isDeputyProjectManager(Integer projectId, Integer userId) {
+        return hasProjectRole(projectId, userId, ProjectRoleEnum.DEPUTY_PROJECT_MANAGER);
+    }
+
+    private boolean isEmployee(Integer projectId, Integer userId) {
+        return hasProjectRole(projectId, userId, ProjectRoleEnum.EMPLOYEE);
     }
 
 

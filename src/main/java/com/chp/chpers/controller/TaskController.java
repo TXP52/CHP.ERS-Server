@@ -8,7 +8,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -104,7 +103,7 @@ public class TaskController {
     //*----------  Lấy chi tiết công việc ----------*/
     @GetMapping("/{id}")
     @Operation(summary = "Lấy chi tiết công việc")
-    @PreAuthorize("@permTask.checkTaskReadPermission(#id)")
+    @PreAuthorize("@permTask.checkTaskDetailReadPermission(#id)")
     public ResponseEntity<APIResponse<TaskDTO.TaskDetailDTO>> getTaskDetail(@PathVariable Integer id) {
         TaskDTO.TaskDetailDTO taskDetail = taskService.getTaskDetail(id);
         return APIResponse.build(taskDetail);
