@@ -4,6 +4,7 @@ public enum CertificateTypeEnum {
     BACHELORS,
     MASTERS,
     PHD,
-    OTHER
+    OTHER,
+    ENGINEER
 }
 
