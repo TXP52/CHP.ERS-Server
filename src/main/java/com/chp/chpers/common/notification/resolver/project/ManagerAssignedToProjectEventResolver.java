@@ -33,8 +33,10 @@ public class ManagerAssignedToProjectEventResolver implements NotificationEventC
     public Optional<NotificationContext> resolve(ManagerAssignedToProjectEvent event) {
         Optional<UserEntity> managerOpt = userRepo.findById(event.getManagerId());
         Optional<ProjectEntity> projectOpt = projectRepo.findById(event.getProjectId());
+        Optional<UserEntity> actorOpt = userRepo.findOneByUsername(event.getActorUsername());
 
-        if (managerOpt.isEmpty() || projectOpt.isEmpty()) {
+
+        if (managerOpt.isEmpty() || projectOpt.isEmpty() || actorOpt.isEmpty()) {
             return Optional.empty();
         }
 
@@ -45,6 +47,7 @@ public class ManagerAssignedToProjectEventResolver implements NotificationEventC
         payload.set("params", params);
 
         return Optional.of(NotificationContext.builder()
+                .actor(actorOpt.get()) // Bổ sung actor vào context
                 .targetUser(managerOpt.get())
                 .additionalData(Map.of("project", projectOpt.get()))
                 .navigationPayload(payload)
