@@ -125,7 +125,7 @@ public class ApprovalServiceImpl implements ApprovalService {
     }
 
     @Override
-    public PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getRequestsByRequester(ApprovalDTO.MySubmittedApprovalsFilter filter) {
+    public PaginatedResponse<ApprovalDTO.ApprovalTaskRequestListItem> getRequestsByRequester(ApprovalDTO.MySubmittedApprovalsFilter filter) {
         Integer currentUserId = CommonUtils.getCurrentUserId();
 
         Sort sort = Sort.by(Sort.Direction.fromString(filter.sortDir() != null ? filter.sortDir() : "desc"), filter.sortBy() != null ? filter.sortBy() : "createdAt");
@@ -150,7 +150,7 @@ public class ApprovalServiceImpl implements ApprovalService {
         Page<ApprovalRequestEntity> page = approvalRepo.findAll(spec, pageable);
 
         return new PaginatedResponse<>(
-                page.getContent().stream().map(this::toListItemDto).collect(Collectors.toList()),
+                page.getContent().stream().map(this::toTaskListItemDto).collect(Collectors.toList()),
                 page.getNumber(),
                 page.getSize(),
                 page.getTotalElements(),
@@ -159,7 +159,7 @@ public class ApprovalServiceImpl implements ApprovalService {
     }
 
     @Override
-    public PaginatedResponse<ApprovalDTO.ApprovalRequestListItem> getMyProcessedRequests(ApprovalDTO.MyProcessedRequestsFilter filter) {
+    public PaginatedResponse<ApprovalDTO.ApprovalTaskRequestListItem> getMyProcessedRequests(ApprovalDTO.MyProcessedRequestsFilter filter) {
         Integer currentUserId = CommonUtils.getCurrentUserId();
 
         Sort sort = Sort.by(Sort.Direction.fromString(filter.sortDir()), filter.sortBy());
@@ -190,7 +190,7 @@ public class ApprovalServiceImpl implements ApprovalService {
         Page<ApprovalRequestEntity> page = approvalRepo.findAll(spec, pageable);
 
         return new PaginatedResponse<>(
-                page.getContent().stream().map(this::toListItemDto).collect(Collectors.toList()),
+                page.getContent().stream().map(this::toTaskListItemDto).collect(Collectors.toList()), // Sử dụng toTaskListItemDto
                 page.getNumber(),
                 page.getSize(),
                 page.getTotalElements(),
@@ -560,6 +560,7 @@ public class ApprovalServiceImpl implements ApprovalService {
                 entity.getStatus(),
                 entity.getRequesterUsername(),
                 entity.getCreatedAt(),
+                entity.getProcessedAt(),
                 entity.getNotes(),
                 taskId
         );
