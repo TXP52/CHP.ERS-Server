@@ -28,12 +28,6 @@ public class RateLimitingInterceptor implements HandlerInterceptor {
         String requestUri = request.getRequestURI();
         Bucket tokenBucket;
 
-        //    @Value("${rate.limiting.enabled:true}")
-        boolean enabled = true;
-        if (enabled) {
-            return true;
-        }
-
         if (requestUri.startsWith("/auth/login") || requestUri.startsWith("/auth/google")) {
             tokenBucket = rateLimitingService.resolveAuthBucket(ipAddress);
         } else {
