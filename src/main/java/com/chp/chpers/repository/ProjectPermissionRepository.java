@@ -60,7 +60,7 @@ public interface ProjectPermissionRepository extends JpaRepository<ProjectPermis
         JOIN FETCH p.users u
         LEFT JOIN FETCH u.userInfo
         WHERE p.projects.id IN :projectIds
-        AND p.role = '2'
+        AND p.role = '0'
         AND p.isDeleted = false
     """)
     List<ProjectPermissionEntity> findProjectManagersForProjects(@Param("projectIds") List<Integer> projectIds);
