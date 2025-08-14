@@ -1088,10 +1088,12 @@ public class TaskServiceImpl implements TaskService {
         // Chụp snapshot trạng thái CŨ để ghi lịch sử
         ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
 
-        // Chỉ cho phép revert nếu trạng thái hiện tại là COMPLETED
-        if (!task.getStatus().equals(TaskEnum.Status.COMPLETED.getCode())
-                && !task.getRequestStatus().equals(TaskEnum.RequestStatus.APPROVED.getCode())) {
-            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Chỉ có thể revert công việc đã hoàn thành và đã phê duyệt mới được khôi phục này.");
+        // Lấy ra các mã trạng thái cần so sánh
+        Integer completedStatus = TaskEnum.Status.COMPLETED.getCode();
+        Integer approvedStatus = TaskEnum.RequestStatus.APPROVED.getCode();
+
+        if (!completedStatus.equals(task.getStatus()) || !approvedStatus.equals(task.getRequestStatus())) {
+            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Chỉ có thể hoàn tác công việc đã ở trạng thái 'Hoàn thành' và đã được 'Phê duyệt'.");
         }
 
         // Cập nhật trạng thái về ASSIGNED
