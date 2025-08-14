@@ -889,16 +889,15 @@ public class ProjectServiceImpl implements ProjectService {
         List<Integer> pIdsOnPage = projects.stream().map(ProjectEntity::getId).toList();
 
         // 6. Lấy thông tin quản lý dự án và số lượng task trong các truy vấn tối ưu
-        Map<Integer, UserEntity> projectIdToManagerMap = new HashMap<>();
+        Map<Integer, List<ProjectPermissionEntity>> managersByProjectId = new HashMap<>();
         Map<Integer, Long> projectToTaskCountMap = new HashMap<>();
 
         if (!pIdsOnPage.isEmpty()) {
-            // Lấy PM
-            projectIdToManagerMap = projectPermissionRepo.findAll().stream()
-                    .filter(p -> pIdsOnPage.contains(p.getProjects().getId())
-                            && "Project Manager".equalsIgnoreCase(p.getRole())
-                            && !Boolean.TRUE.equals(p.getIsDeleted()))
-                    .collect(Collectors.toMap(p -> p.getProjects().getId(), ProjectPermissionEntity::getUsers, (u1, u2) -> u1));
+            // Lấy user với role 0
+            managersByProjectId = projectPermissionRepo
+                    .findProjectManagersForProjects(pIdsOnPage)
+                    .stream()
+                    .collect(Collectors.groupingBy(p -> p.getProjects().getId()));
 
             // Lấy số lượng task
             List<Integer> activeStatuses = List.of(
@@ -912,7 +911,7 @@ public class ProjectServiceImpl implements ProjectService {
         }
 
         // 7. Ánh xạ từ thực thể sang DTO
-        final Map<Integer, UserEntity> finalProjectIdToManagerMap = projectIdToManagerMap;
+        final Map<Integer, List<ProjectPermissionEntity>> finalManagersByProjectId = managersByProjectId;
         final Map<Integer, Long> finalProjectToTaskCountMap = projectToTaskCountMap;
         List<ProjectDTO.ProjectListOfCurrentUserItem> projectListItems = projects.stream()
                 .map(project -> {
@@ -939,16 +938,19 @@ public class ProjectServiceImpl implements ProjectService {
 
                     String companyNameStr = project.getCompanies() != null ? project.getCompanies().getName() : null;
 
-                    UserEntity pmUser = finalProjectIdToManagerMap.get(project.getId());
-                    UsersDTO.UserSearchItemDTO projectManagerDTO = null;
-                    if (pmUser != null) {
-                        projectManagerDTO = new UsersDTO.UserSearchItemDTO(
-                                pmUser.getId(),
-                                pmUser.getUsername(),
-                                CommonUtil.generateFullName(pmUser.getUserInfo()),
-                                pmUser.getAvatarUrl()
-                        );
-                    }
+                    List<UsersDTO.UserSearchItemDTO> projectManagerDTOs = finalManagersByProjectId
+                            .getOrDefault(project.getId(), Collections.emptyList())
+                            .stream()
+                            .map(permission -> {
+                                UserEntity pmUser = permission.getUsers();
+                                return new UsersDTO.UserSearchItemDTO(
+                                        pmUser.getId(),
+                                        pmUser.getUsername(),
+                                        CommonUtil.generateFullName(pmUser.getUserInfo()),
+                                        pmUser.getAvatarUrl()
+                                );
+                            })
+                            .collect(Collectors.toList());
 
                     // Lấy ID và tên của dự án cha nếu có
                     Integer parentId = project.getParent() != null ? project.getParent().getId() : null;
@@ -966,7 +968,7 @@ public class ProjectServiceImpl implements ProjectService {
                             project.getCode(),
                             departmentDTO,
                             companyNameStr,
-                            projectManagerDTO,
+                            projectManagerDTOs,
                             project.getStartDate(),
                             project.getEndDate(),
                             project.getIsDeleted(),
