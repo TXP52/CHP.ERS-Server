@@ -965,10 +965,9 @@ public class TaskServiceImpl implements TaskService {
         TaskEntity task = taskRepository.findByIdWithDetails(taskId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
 
-        // Lấy thông tin xác thực để kiểm tra vai trò Admin
-        UserEntity currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID: " + currentUserId));
-
+        if (task.getIsDeleted()) {
+            throw new APIException(ErrorEnum.TASK_ALREADY_DELETED, "Công việc này đã được xóa trước đó.");
+        }
 
         //  Kiểm tra các vai trò quản lý cấp cao trong dự án
         boolean isRoleManagerInProject = false;
