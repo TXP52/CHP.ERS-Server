@@ -131,7 +131,7 @@ public class ProjectDTO {
             String code,
             DepartmentDTO.DepartmentListItem departmentName,
             String companyName,
-            UsersDTO.UserSearchItemDTO projectManager,
+            List<UsersDTO.UserSearchItemDTO> projectManagers,
             LocalDate startDate,
             LocalDate endDate,
             Boolean isDeleted,
