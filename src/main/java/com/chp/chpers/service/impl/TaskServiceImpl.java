@@ -5,10 +5,7 @@ import com.chp.chpers.common.event.approval.ApprovalCancelledEvent;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.event.approval.ApprovalRejectedEvent;
 import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
-import com.chp.chpers.common.event.task.TaskAssignmentChangedEvent;
-import com.chp.chpers.common.event.task.TaskCreatedEvent;
-import com.chp.chpers.common.event.task.TaskDeletedEvent;
-import com.chp.chpers.common.event.task.TaskInfoUpdatedEvent;
+import com.chp.chpers.common.event.task.*;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.common.util.CommonUtil;
@@ -965,10 +962,9 @@ public class TaskServiceImpl implements TaskService {
         TaskEntity task = taskRepository.findByIdWithDetails(taskId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy Task ID: " + taskId));
 
-        // Lấy thông tin xác thực để kiểm tra vai trò Admin
-        UserEntity currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID: " + currentUserId));
-
+        if (task.getIsDeleted()) {
+            throw new APIException(ErrorEnum.TASK_ALREADY_DELETED, "Công việc này đã được xóa trước đó.");
+        }
 
         //  Kiểm tra các vai trò quản lý cấp cao trong dự án
         boolean isRoleManagerInProject = false;
@@ -996,7 +992,22 @@ public class TaskServiceImpl implements TaskService {
         if (isApprover || isRoleManagerInProject) {
             // Nếu là Approver, cập nhật thẳng trạng thái và requestStatus
             log.info("User {} (Approver) is directly updating status for task {}", currentUserId, taskId);
+
+            String oldStatusDesc = TaskEnum.Status.getDescriptionByCode(task.getStatus());
+            String newStatusDesc = TaskEnum.Status.getDescriptionByCode(request.newStatus());
+
             task.setStatus(request.newStatus());
+
+            applicationEventPublisher.publishEvent(new TaskStatusChangedEvent(
+                    this,
+                    task.getId(),
+                    oldStatusDesc,
+                    newStatusDesc,
+//                    task.getCompletionPercentage(),
+                    CommonUtils.getCurrentUserName(),
+                    task.getProjects().getId()
+            ));
+
             if (request.newStatus().equals(TaskEnum.Status.COMPLETED.getCode())) {
                 task.setRequestStatus(ApprovalStatusEnum.APPROVED.getCode());
             }
@@ -1027,8 +1038,22 @@ public class TaskServiceImpl implements TaskService {
                 throw new ApprovalPendingException(savedRequest.getId());
             } else {
                 // Nếu Assignee cập nhật sang các trạng thái khác, cho phép trực tiếp
+                String oldStatusDesc = TaskEnum.Status.getDescriptionByCode(task.getStatus());
+                String newStatusDesc = TaskEnum.Status.getDescriptionByCode(request.newStatus());
+
                 task.setStatus(request.newStatus());
+
+                applicationEventPublisher.publishEvent(new TaskStatusChangedEvent(
+                        this,
+                        task.getId(),
+                        oldStatusDesc,
+                        newStatusDesc,
+                        CommonUtils.getCurrentUserName(),
+                        task.getProjects().getId()
+                ));
+
                 saveHistory(task, "Cập nhật trạng thái", beforeSnapshot);
+
             }
         } else {
             throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền cập nhật trạng thái cho công việc này.");
@@ -1077,10 +1102,12 @@ public class TaskServiceImpl implements TaskService {
         // Chụp snapshot trạng thái CŨ để ghi lịch sử
         ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
 
-        // Chỉ cho phép revert nếu trạng thái hiện tại là COMPLETED
-        if (!task.getStatus().equals(TaskEnum.Status.COMPLETED.getCode())
-                && !task.getRequestStatus().equals(TaskEnum.RequestStatus.APPROVED.getCode())) {
-            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Chỉ có thể revert công việc đã hoàn thành và đã phê duyệt mới được khôi phục này.");
+        // Lấy ra các mã trạng thái cần so sánh
+        Integer completedStatus = TaskEnum.Status.COMPLETED.getCode();
+        Integer approvedStatus = TaskEnum.RequestStatus.APPROVED.getCode();
+
+        if (!completedStatus.equals(task.getStatus()) || !approvedStatus.equals(task.getRequestStatus())) {
+            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Chỉ có thể hoàn tác công việc đã ở trạng thái 'Hoàn thành' và đã được 'Phê duyệt'.");
         }
 
         // Cập nhật trạng thái về ASSIGNED
@@ -1614,14 +1641,28 @@ public class TaskServiceImpl implements TaskService {
         // Chụp snapshot TRƯỚC khi thay đổi
         ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
 
+        String oldStatusDesc = TaskEnum.Status.getDescriptionByCode(task.getStatus());
+
         // 1. Thực hiện thay đổi nghiệp vụ chính
         task.setStatus(payload.get("finalStatus").asInt());
         task.setRequestStatus(TaskEnum.RequestStatus.APPROVED.getCode());
         task.setUpdatedAt(LocalDateTime.now());
         task.setUpdatedBy(request.getProcessedByUsername());
 
+        String newStatusDesc = TaskEnum.Status.getDescriptionByCode(task.getStatus()); // Lấy trạng thái mới
+
         // 2. Lưu lại thay đổi nghiệp vụ ngay lập tức (quan trọng!)
         TaskEntity updatedTask = taskRepository.save(task);
+
+        applicationEventPublisher.publishEvent(new TaskStatusChangedEvent(
+                this,
+                updatedTask.getId(),
+                oldStatusDesc,
+                newStatusDesc,
+//                updatedTask.getCompletionPercentage(),
+                request.getProcessedByUsername(),
+                updatedTask.getProjects().getId()
+        ));
 
         // 3. Tạo và lưu lịch sử (dựa trên trạng thái trước và sau khi save)
         ObjectNode afterSnapshot = buildTaskSnapshot(updatedTask, updatedTask.getUserTasks());

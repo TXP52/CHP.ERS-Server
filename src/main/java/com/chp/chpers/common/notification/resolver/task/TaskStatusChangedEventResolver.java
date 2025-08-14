@@ -2,6 +2,7 @@ package com.chp.chpers.common.notification.resolver.task;
 
 import com.chp.chpers.common.event.task.TaskStatusChangedEvent;
 import com.chp.chpers.common.notification.NotificationEventContextResolver;
+import com.chp.chpers.entity.ProjectEntity;
 import com.chp.chpers.entity.TaskEntity;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.TaskRepository;
@@ -34,6 +35,9 @@ public class TaskStatusChangedEventResolver implements NotificationEventContextR
         Optional<UserEntity> actorOpt = userRepo.findOneByUsername(event.getChangedByUsername());
         Optional<TaskEntity> taskOpt = taskRepo.findById(event.getTaskId());
 
+        TaskEntity task = taskOpt.get();
+        ProjectEntity project = task.getProjects();
+
         if (actorOpt.isEmpty() || taskOpt.isEmpty()) {
             return Optional.empty();
         }
@@ -52,10 +56,11 @@ public class TaskStatusChangedEventResolver implements NotificationEventContextR
                 // TargetUser sẽ được xác định bởi recipientType trong template
                 .targetUser(null)
                 .additionalData(Map.of(
-                        "task", taskOpt.get(),
+                        "task", task,
+                        "project", project,
                         "oldStatus", event.getOldStatus(),
-                        "newStatus", event.getNewStatus(),
-                        "completionPercentage", event.getCompletionPercentage()
+                        "newStatus", event.getNewStatus()
+//                        "completionPercentage", event.getCompletionPercentage()
                 ))
                 .navigationPayload(payload)
                 .build());
