@@ -100,7 +100,7 @@ public class ProjectServiceImpl implements ProjectService {
         ProjectPermissionEntity permission = new ProjectPermissionEntity();
         permission.setProjects(savedProject);
         permission.setUsers(projectManager);
-        permission.setRole("2");
+        permission.setRole("0");
         permission.setIsDeleted(false);
         permission.setCreatedAt(java.time.Instant.now());
         permission.setCreatedBy(CommonUtils.getCurrentUserName());
@@ -156,7 +156,6 @@ public class ProjectServiceImpl implements ProjectService {
 
         return savedProject.getId();
     }
-    // ... các phương thức khác không thay đổi ...
 
     /*--------- Helper copy create fields ----------*/
     // <<< THAY ĐỔI: Phương thức này bây giờ nhận payload >>>
@@ -201,29 +200,6 @@ public class ProjectServiceImpl implements ProjectService {
 
         String actorUsername = CommonUtils.getCurrentUserName();
         String oldName = projectUpdate.getName(); // Lưu lại tên cũ để dùng cho event
-
-
-//        // 1. Thông báo khi thay đổi Quản lý dự án
-//        if (dto.projectManagerId() != null) {
-//            var currentPMPermissionOpt = projectPermissionRepo.findByProjects_IdAndUsers_IdAndIsDeletedFalse(id, dto.projectManagerId());
-//            if (currentPMPermissionOpt.isEmpty() || !currentPMPermissionOpt.get().getUsers().getId().equals(dto.projectManagerId())) {
-//                currentPMPermissionOpt.ifPresent(permission -> {
-//                    permission.setIsDeleted(true);
-//                    projectPermissionRepo.save(permission);
-//                });
-//                UserEntity newProjectManager = userRepo.findById(dto.projectManagerId()).orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy projectManagerId: " + dto.projectManagerId()));
-//
-//                ProjectPermissionEntity newPermission = projectPermissionRepo.findByProjects_IdAndUsers_IdAndIsDeletedFalse(id, dto.projectManagerId()).orElse(new ProjectPermissionEntity());
-//                newPermission.setProjects(projectUpdate);
-//                newPermission.setUsers(newProjectManager);
-//                newPermission.setRole("2");
-//                newPermission.setIsDeleted(false);
-//                projectPermissionRepo.save(newPermission);
-//
-//                // Gửi thông báo cho PM mới
-//                eventPublisher.publishEvent(new ManagerAssignedToProjectEvent(this, id, projectUpdate.getName(), dto.projectManagerId(), actorUsername));
-//            }
-//        }
 
         // 2. <<< LOGIC MỚI: Thông báo khi thay đổi Phòng ban >>>
         Integer oldDepartmentId = projectUpdate.getDepartments() != null ? projectUpdate.getDepartments().getId() : null;
