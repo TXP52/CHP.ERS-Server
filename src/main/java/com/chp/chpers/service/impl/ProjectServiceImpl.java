@@ -100,7 +100,7 @@ public class ProjectServiceImpl implements ProjectService {
         ProjectPermissionEntity permission = new ProjectPermissionEntity();
         permission.setProjects(savedProject);
         permission.setUsers(projectManager);
-        permission.setRole("2");
+        permission.setRole("0");
         permission.setIsDeleted(false);
         permission.setCreatedAt(java.time.Instant.now());
         permission.setCreatedBy(CommonUtils.getCurrentUserName());
