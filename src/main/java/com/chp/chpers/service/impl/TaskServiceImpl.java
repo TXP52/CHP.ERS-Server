@@ -5,10 +5,7 @@ import com.chp.chpers.common.event.approval.ApprovalCancelledEvent;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.event.approval.ApprovalRejectedEvent;
 import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
-import com.chp.chpers.common.event.task.TaskAssignmentChangedEvent;
-import com.chp.chpers.common.event.task.TaskCreatedEvent;
-import com.chp.chpers.common.event.task.TaskDeletedEvent;
-import com.chp.chpers.common.event.task.TaskInfoUpdatedEvent;
+import com.chp.chpers.common.event.task.*;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.common.util.CommonUtil;
@@ -995,7 +992,22 @@ public class TaskServiceImpl implements TaskService {
         if (isApprover || isRoleManagerInProject) {
             // Nếu là Approver, cập nhật thẳng trạng thái và requestStatus
             log.info("User {} (Approver) is directly updating status for task {}", currentUserId, taskId);
+
+            String oldStatusDesc = TaskEnum.Status.getDescriptionByCode(task.getStatus());
+            String newStatusDesc = TaskEnum.Status.getDescriptionByCode(request.newStatus());
+
             task.setStatus(request.newStatus());
+
+            applicationEventPublisher.publishEvent(new TaskStatusChangedEvent(
+                    this,
+                    task.getId(),
+                    oldStatusDesc,
+                    newStatusDesc,
+//                    task.getCompletionPercentage(),
+                    CommonUtils.getCurrentUserName(),
+                    task.getProjects().getId()
+            ));
+
             if (request.newStatus().equals(TaskEnum.Status.COMPLETED.getCode())) {
                 task.setRequestStatus(ApprovalStatusEnum.APPROVED.getCode());
             }
@@ -1613,14 +1625,28 @@ public class TaskServiceImpl implements TaskService {
         // Chụp snapshot TRƯỚC khi thay đổi
         ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
 
+        String oldStatusDesc = TaskEnum.Status.getDescriptionByCode(task.getStatus());
+
         // 1. Thực hiện thay đổi nghiệp vụ chính
         task.setStatus(payload.get("finalStatus").asInt());
         task.setRequestStatus(TaskEnum.RequestStatus.APPROVED.getCode());
         task.setUpdatedAt(LocalDateTime.now());
         task.setUpdatedBy(request.getProcessedByUsername());
 
+        String newStatusDesc = TaskEnum.Status.getDescriptionByCode(task.getStatus()); // Lấy trạng thái mới
+
         // 2. Lưu lại thay đổi nghiệp vụ ngay lập tức (quan trọng!)
         TaskEntity updatedTask = taskRepository.save(task);
+
+        applicationEventPublisher.publishEvent(new TaskStatusChangedEvent(
+                this,
+                updatedTask.getId(),
+                oldStatusDesc,
+                newStatusDesc,
+//                updatedTask.getCompletionPercentage(),
+                request.getProcessedByUsername(),
+                updatedTask.getProjects().getId()
+        ));
 
         // 3. Tạo và lưu lịch sử (dựa trên trạng thái trước và sau khi save)
         ObjectNode afterSnapshot = buildTaskSnapshot(updatedTask, updatedTask.getUserTasks());
