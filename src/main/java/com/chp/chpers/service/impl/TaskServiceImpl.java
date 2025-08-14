@@ -1038,8 +1038,22 @@ public class TaskServiceImpl implements TaskService {
                 throw new ApprovalPendingException(savedRequest.getId());
             } else {
                 // Nếu Assignee cập nhật sang các trạng thái khác, cho phép trực tiếp
+                String oldStatusDesc = TaskEnum.Status.getDescriptionByCode(task.getStatus());
+                String newStatusDesc = TaskEnum.Status.getDescriptionByCode(request.newStatus());
+
                 task.setStatus(request.newStatus());
+
+                applicationEventPublisher.publishEvent(new TaskStatusChangedEvent(
+                        this,
+                        task.getId(),
+                        oldStatusDesc,
+                        newStatusDesc,
+                        CommonUtils.getCurrentUserName(),
+                        task.getProjects().getId()
+                ));
+
                 saveHistory(task, "Cập nhật trạng thái", beforeSnapshot);
+
             }
         } else {
             throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền cập nhật trạng thái cho công việc này.");
