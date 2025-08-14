@@ -3,6 +3,7 @@ package com.chp.chpers.common.notification.resolver.task;
 
 import com.chp.chpers.common.event.task.TaskCreatedEvent;
 import com.chp.chpers.common.notification.NotificationEventContextResolver;
+import com.chp.chpers.entity.ProjectEntity;
 import com.chp.chpers.entity.TaskEntity;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.TaskRepository;
@@ -34,7 +35,8 @@ public class TaskCreatedEventResolver implements NotificationEventContextResolve
     public Optional<NotificationContext> resolve(TaskCreatedEvent event) {
         Optional<UserEntity> creatorOpt = userRepo.findOneByUsername(event.getCreatorUsername());
         Optional<TaskEntity> taskOpt = taskRepo.findById(event.getTaskId());
-
+        TaskEntity task = taskOpt.get();
+        ProjectEntity project = task.getProjects();
         if (creatorOpt.isEmpty() || taskOpt.isEmpty()) {
             return Optional.empty();
         }
@@ -52,7 +54,7 @@ public class TaskCreatedEventResolver implements NotificationEventContextResolve
                 .actor(creatorOpt.get())
                 // TargetUser sẽ được xác định bởi recipientType trong template
                 .targetUser(null)
-                .additionalData(Map.of("task", taskOpt.get()))
+                .additionalData(Map.of("task", task, "project", project))
                 .navigationPayload(payload)
                 .build());
     }
