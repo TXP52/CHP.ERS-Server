@@ -53,6 +53,7 @@ public class TaskAssignmentChangedEventResolver implements NotificationEventCont
                 .targetUser(targetUserOpt.get()) // Target user rõ ràng cho assignment
                 .additionalData(Map.of(
                         "task", taskOpt.get(),
+                        "project", taskOpt.get().getProjects(),
                         "changeType", event.getChangeType(),
                         "role", event.getRole()
                 ))
