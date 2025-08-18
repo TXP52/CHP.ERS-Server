@@ -34,4 +34,7 @@ public interface CertificateStandardRepository extends JpaRepository<Certificate
             "LOWER(cs.description) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
             "LOWER(cs.issuingOrganization) LIKE LOWER(CONCAT('%', :searchTerm, '%')))")
     Page<CertificateStandardEntity> searchAndIsDeletedFalse(@Param("searchTerm") String searchTerm, Pageable pageable);
+
+    Optional<CertificateStandardEntity> findByNameIgnoreCase(String name);
+
 }
