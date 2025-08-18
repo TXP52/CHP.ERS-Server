@@ -100,63 +100,44 @@ public class CompanyServiceImpl implements CompanyService {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công ty với id: " + id);
         }
 
-        // Tìm kiếm xem có công ty nào khác (chưa bị xóa) đã sử dụng mã số thuế này chưa.
+        // (Logic kiểm tra tax code và director giữ nguyên...)
         Optional<CompanyEntity> companyWithSameTaxCode = companyRepo.findByTaxCodeAndIsDeletedFalse(dto.taxCode());
-
-        // Nếu tìm thấy một công ty có cùng mã số thuế
         if (companyWithSameTaxCode.isPresent()) {
-            // Lấy công ty đó ra
             CompanyEntity existingCompany = companyWithSameTaxCode.get();
-            // Chỉ báo lỗi nếu ID của công ty tìm được khác với ID của công ty đang cập nhật.
-            // Điều này cho phép cập nhật các thông tin khác của công ty mà không thay đổi mã số thuế.
             if (!existingCompany.getId().equals(id)) {
                 throw new APIException(ErrorEnum.COMPANY_EXIST, "Công ty với mã số thuế '" + dto.taxCode() + "' đã tồn tại.");
             }
         }
-
         UserEntity director = userRepo.findById(dto.directorId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy directorId: " + dto.directorId()));
 
+
+        // --- BẮT ĐẦU THAY ĐỔI LOGIC ---
+
+        // 1. Ghi lại lịch sử
         ObjectNode snap = CommonUtils.toCompanySnapshot(company);
         ArrayNode newHistory = CommonUtils.appendHistory(company.getHistory(), snap);
         company.setHistory(newHistory);
 
+        // 2. Sao chép tất cả các trường từ DTO (bao gồm cả trường logo nếu có)
         copyUpdateFields(dto, company);
         company.setDirector(director);
         company.setUpdatedAt(LocalDateTime.now());
         company.setUpdatedBy(CommonUtils.getCurrentUserName());
-        companyRepo.save(company);
-        String oldName = company.getName();
-        eventPublisher.publishEvent(new CompanyUpdatedEvent(
-                this,
-                company.getId(),
-                oldName,
-                company.getName()
-        ));
-        eventPublisher.publishEvent(new CompanyInfoUpdatedEvent(this, id, CommonUtils.getCurrentUserName()));
 
-
+        // 3. Xử lý file upload (nếu có, nó sẽ ghi đè lên URL logo từ DTO)
         if (logoFile != null && !logoFile.isEmpty()) {
             try {
                 byte[] fileContent = logoFile.getBytes();
+                String destinationPath = fileLocationHelper.generateDestinationPath("companies", id, company.getName(), "logos");
+                String newFileName = fileLocationHelper.generateNewFileName("COMPANY", id, "logo", logoFile);
 
-                // === SỬ DỤNG HELPER ===
-                String destinationPath = fileLocationHelper.generateDestinationPath(
-                        "companies",
-                        id,
-                        company.getName(),
-                        "logos"
-                );
-                String newFileName = fileLocationHelper.generateNewFileName(
-                        "COMPANY",
-                        id,
-                        "logo",
-                        logoFile
-                );
+                // Xóa URL cũ trước khi upload file mới để tránh hiển thị link cũ tạm thời
+                company.setLogo(null);
 
                 asyncFileService.uploadAndAssociateFile(
                         fileContent,
-                        newFileName, // <-- Dùng tên file mới
+                        newFileName,
                         logoFile.getContentType(),
                         destinationPath,
                         id,
@@ -165,8 +146,15 @@ public class CompanyServiceImpl implements CompanyService {
             } catch (IOException e) {
                 throw new APIException(ErrorEnum.STORAGE_ERROR, "Lỗi khi đọc file logo: " + e.getMessage());
             }
-
         }
+
+        // 4. Lưu lại các thay đổi vào DB
+        companyRepo.save(company);
+
+        // 5. Phát sự kiện (giữ nguyên)
+        String oldName = company.getName(); // Giả sử oldName được lấy trước khi copy
+        eventPublisher.publishEvent(new CompanyUpdatedEvent(this, company.getId(), oldName, company.getName()));
+        eventPublisher.publishEvent(new CompanyInfoUpdatedEvent(this, id, CommonUtils.getCurrentUserName()));
     }
 
 
@@ -261,5 +249,6 @@ public class CompanyServiceImpl implements CompanyService {
         dst.setEstablishedDate(src.establishedDate());
         dst.setIndustry(src.industry());
         dst.setWebsite(src.website());
+        dst.setLogo(src.logo());
     }
 }
