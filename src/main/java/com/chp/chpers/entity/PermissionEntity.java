@@ -47,6 +47,9 @@ public class PermissionEntity {
     @Column(nullable = false, length = 20)
     private OpEnum operation;          // READ | CREATE | UPDATE | DELETE | EXPORT | CUSTOM
 
+    @Column(columnDefinition = "TEXT")
+    private String guidance;
+
     /* ==== Quan hệ với Role & User ==== */
 
     @ManyToMany(mappedBy = "permissions")

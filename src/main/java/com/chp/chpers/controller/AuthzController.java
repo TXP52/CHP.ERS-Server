@@ -1,5 +1,6 @@
 package com.chp.chpers.controller;
 
+import com.chp.chpers.common.constant.OpEnum;
 import com.chp.chpers.common.dto.APIResponse;
 import com.chp.chpers.config.security.authz.annotations.resources.RolePermissions;
 import com.chp.chpers.config.security.authz.annotations.resources.UserPermissions;
@@ -35,6 +36,16 @@ public class AuthzController {
             @Valid @RequestBody CreateRoleRequest request) {
         RoleDto created = authzService.createRole(request);
         return APIResponse.build(created);
+    }
+
+    @GetMapping("/permissions/guidance")
+    @Operation(summary = "Lấy hướng dẫn sử dụng cho một quyền cụ thể")
+    public ResponseEntity<APIResponse<String>> getPermissionGuidance(
+            @RequestParam Integer resourceId,
+            @RequestParam OpEnum operation) {
+
+        String guidance = authzService.getPermissionGuidance(resourceId, operation);
+        return APIResponse.build(guidance);
     }
 
     @PutMapping("/roles")

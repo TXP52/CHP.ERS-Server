@@ -92,6 +92,19 @@ public class AuthzServiceImpl implements AuthzService {
         return toDto(saved);
     }
 
+    @Override
+    public String getPermissionGuidance(Integer resourceId, OpEnum operation) {
+        // Tìm quyền dựa trên resourceId và operation
+        PermissionEntity permission = permRepo.findByResourceIdAndOperation(resourceId, operation)
+                .orElseThrow(() -> new APIException(
+                        ErrorEnum.RESOURCE_NOT_FOUND,
+                        "Không tìm thấy quyền cho resourceId=" + resourceId + " và operation=" + operation
+                ));
+
+        // Trả về trực tiếp chuỗi hướng dẫn, hoặc một chuỗi rỗng nếu nó null
+        return permission.getGuidance() != null ? permission.getGuidance() : "";
+    }
+
 
     @Transactional
     @Override

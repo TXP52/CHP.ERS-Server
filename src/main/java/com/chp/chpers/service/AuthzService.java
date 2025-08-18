@@ -51,6 +51,9 @@ public interface AuthzService {
 
     ResourceWithPermissionDto getResourcesByUser(Integer userId);
 
+    String getPermissionGuidance(Integer resourceId, OpEnum operation);
+
+
 
 
 }
