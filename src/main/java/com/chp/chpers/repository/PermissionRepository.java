@@ -10,9 +10,7 @@ import jakarta.validation.constraints.NotBlank;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 public interface PermissionRepository
         extends JpaRepository<PermissionEntity, Integer>,
@@ -75,22 +73,28 @@ public interface PermissionRepository
             AND (up.expiresAt > CURRENT_TIMESTAMP)
         """)
     List<UserPermissionEntity> findAllDirectByUserId(@Param("userId") Integer userId);
+    @Query("""
+    SELECT DISTINCT p FROM PermissionEntity p
+    JOIN p.roles r
+    JOIN r.users u
+    WHERE u.id = :userId AND r.isDeleted = false
+""")
+    List<PermissionEntity> findPermissionsFromRolesByUserId(@Param("userId") Integer userId);
 
     @Query("""
-        SELECT DISTINCT p
-        FROM PermissionEntity p
-            LEFT JOIN p.roles r
-            LEFT JOIN r.users u
-            LEFT JOIN UserPermissionEntity up
-                ON up.permission = p
-                   AND up.user.id = :userId
-                   AND up.expiresAt > CURRENT_TIMESTAMP
-        WHERE 
-            (u.id = :userId AND r.isDeleted = false)
-            OR 
-            (up.user.id = :userId)
-    """)
-    List<PermissionEntity> findAllEffectivePermissionsByUserId(@Param("userId") Integer userId);
+    SELECT DISTINCT p FROM PermissionEntity p
+    JOIN p.userPermissions up
+    WHERE up.user.id = :userId
+      AND (up.expiresAt IS NULL OR up.expiresAt > CURRENT_TIMESTAMP)
+""")
+    List<PermissionEntity> findDirectPermissionsByUserId(@Param("userId") Integer userId);
+
+    default List<PermissionEntity> findAllEffectivePermissionsByUserId(Integer userId) {
+        Set<PermissionEntity> effectivePermissions = new HashSet<>();
+        effectivePermissions.addAll(findPermissionsFromRolesByUserId(userId));
+        effectivePermissions.addAll(findDirectPermissionsByUserId(userId));
+        return new ArrayList<>(effectivePermissions);
+    }
 
     /**
      * Tìm permission theo resource và operation
