@@ -349,7 +349,11 @@ public class AuthzServiceImpl implements AuthzService {
         // 5. Lưu lại user (với cascade ALL, Hibernate sẽ tự thêm record trong bảng user_permissions)
         userRepo.save(user);
 
+        permCache.clearPermissionsForUser(request.userId());
+
+
         eventPublisher.publishEvent(new DirectPermissionAssignedEvent(this, request.userId(), permission.getId(), request.expirationDate(), currentUsername));
+
 
 
         log.info("Gán trực tiếp quyền {}:{} cho user {}",
@@ -388,6 +392,9 @@ public class AuthzServiceImpl implements AuthzService {
 
         // 4. Lưu lại user để Hibernate đẩy các thay đổi (delete UserPermissionEntity) vào DB
         userRepo.save(user);
+
+        permCache.clearPermissionsForUser(request.userId());
+
         eventPublisher.publishEvent(new DirectPermissionRevokedEvent(this, request.userId(), permission.getId(), currentUsername));
 
 
