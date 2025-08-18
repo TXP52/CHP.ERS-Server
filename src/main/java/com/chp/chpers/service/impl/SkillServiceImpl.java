@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -25,18 +26,32 @@ public class SkillServiceImpl implements SkillService {
 
     private final SkillRepository skillRepo;
 
+    // chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-ac25f20a62993c9aa0689285f31f774d9a9f2b1c/src/main/java/com/chp/chpers/service/impl/SkillServiceImpl.java
+
     @Override
     @Transactional
     public Integer createSkill(SkillDTO.CreateSkillRequest dto) {
-        // Kiểm tra không trùng tên (có thể add thêm nếu cần)
-        if (skillRepo.findByIsDeletedFalseAndNameContainingIgnoreCase(dto.name(), Pageable.ofSize(1))
-                .hasContent()) {
-            throw new APIException(
-                    ErrorEnum.SKILL_EXIST,
-                    "Kỹ năng '" + dto.name() + "' đã tồn tại"
-            );
+        Optional<SkillEntity> existingSkillOpt = skillRepo.findByNameIgnoreCase(dto.name());
+
+        if (existingSkillOpt.isPresent()) {
+            SkillEntity existingSkill = existingSkillOpt.get();
+            if (Boolean.TRUE.equals(existingSkill.getIsDeleted())) {
+                // Khôi phục skill đã bị xóa
+                existingSkill.setIsDeleted(false);
+                existingSkill.setDescription(dto.description());
+                existingSkill.setUpdatedAt(LocalDateTime.now());
+                existingSkill.setUpdatedBy(CommonUtils.getCurrentUserName());
+                skillRepo.save(existingSkill);
+                return existingSkill.getId();
+            } else {
+                throw new APIException(
+                        ErrorEnum.SKILL_EXIST,
+                        "Kỹ năng '" + dto.name() + "' đã tồn tại"
+                );
+            }
         }
 
+        // Tạo mới nếu chưa tồn tại
         SkillEntity skill = SkillEntity.builder()
                 .name(dto.name())
                 .description(dto.description())

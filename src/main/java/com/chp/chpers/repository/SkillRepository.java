@@ -12,10 +12,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-public interface SkillRepository extends JpaRepository<SkillEntity, Integer>, JpaSpecificationExecutor<SkillEntity> { // Thêm JpaSpecificationExecutor
+public interface SkillRepository extends JpaRepository<SkillEntity, Integer>, JpaSpecificationExecutor<SkillEntity> {
     Page<SkillEntity> findByIsDeletedFalseAndNameContainingIgnoreCase(String name, Pageable pageable);
     Optional<SkillEntity> findByNameIgnoreCaseAndIsDeletedFalse(String name);
     List<SkillEntity> findByIdInAndIsDeletedFalse(Set<Integer> ids);
 
-
+    Optional<SkillEntity> findByNameIgnoreCase(String name);
 }
