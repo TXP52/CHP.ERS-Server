@@ -5,6 +5,7 @@ import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.VerificationStatusEnum;
 import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.security.authz.OwnerPermissionChecker;
 import com.chp.chpers.dto.WorkExperienceDTO;
 import com.chp.chpers.entity.ApprovalRequestEntity;
@@ -178,10 +179,14 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
         payload.put("entityType", "WorkExperience");
         payload.put("entityId", experience.getId());
 
+        String description = String.format("Xác minh kinh nghiệm làm việc tại '%s' cho %s",
+                experience.getCompanyNameSnapshot(),
+                CommonUtil.generateFullName(user.getUserInfo()));
+
         ApprovalRequestEntity request = ApprovalRequestEntity.builder()
                 .requestType("VERIFY_WORK_EXPERIENCE")
-                .description("Yêu cầu xác minh Kinh nghiệm làm việc cho: " + user.getUsername())
-                .status(0) // PENDING
+                .description(description)
+                .status(0)
                 .payload(payload)
                 .payloadClassName(WorkExperienceEntity.class.getName())
                 .targetMethodName("verify")

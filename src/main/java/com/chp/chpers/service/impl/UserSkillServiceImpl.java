@@ -5,6 +5,7 @@ import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.VerificationStatusEnum;
 import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.security.authz.OwnerPermissionChecker;
 import com.chp.chpers.dto.UserSkillDTO;
 import com.chp.chpers.entity.ApprovalRequestEntity;
@@ -255,9 +256,13 @@ public class UserSkillServiceImpl implements UserSkillService {
         payload.put("entityType", "UserSkill");
         payload.put("entityId", userSkill.getId());
 
+        String description = String.format("Xác minh kỹ năng '%s' cho %s",
+                userSkill.getSkill().getName(),
+                CommonUtil.generateFullName(user.getUserInfo()));
+
         ApprovalRequestEntity request = ApprovalRequestEntity.builder()
                 .requestType("VERIFY_USER_SKILL")
-                .description("Yêu cầu xác minh kỹ năng '" + userSkill.getSkill().getName() + "' cho " + user.getUsername())
+                .description(description)
                 .status(0)
                 .payload(payload)
                 .payloadClassName(UserSkillEntity.class.getName())

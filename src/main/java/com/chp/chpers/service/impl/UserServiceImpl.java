@@ -388,16 +388,19 @@ public class UserServiceImpl implements UserService {
         payload.put("entityType", "UserInfo");
         payload.put("entityId", user.getUserInfo().getId());
 
+        String description = String.format("Xác minh thông tin cá nhân cho: %s",
+                CommonUtil.generateFullName(user.getUserInfo()));
+
         ApprovalRequestEntity request = ApprovalRequestEntity.builder()
                 .requestType("VERIFY_USER_INFO")
-                .description("Yêu cầu xác minh thông tin cá nhân cho: " + user.getUsername())
-                .status(0) // PENDING
+                .description(description)
+                .status(0)
                 .payload(payload)
                 .payloadClassName(UserInfoEntity.class.getName())
-                .targetMethodName("verify") // Tên phương thức giả định cho listener xử lý
+                .targetMethodName("verify")
                 .requesterId(CommonUtils.getCurrentUserId())
                 .requesterUsername(CommonUtils.getCurrentUserName())
-                .assigneeRoles(approverRoles) // Gán cho các vai trò có quyền duyệt
+                .assigneeRoles(approverRoles)
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
                 .history(CommonUtils.MAPPER.createArrayNode())
@@ -406,6 +409,7 @@ public class UserServiceImpl implements UserService {
         ApprovalRequestEntity savedRequest = approvalRepo.save(request);
         eventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
     }
+
 
 
 

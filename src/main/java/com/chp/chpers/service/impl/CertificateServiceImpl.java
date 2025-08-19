@@ -6,6 +6,7 @@ import com.chp.chpers.common.constant.VerificationStatusEnum;
 import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
 import com.chp.chpers.common.event.user.UserSkillVerifiedEvent;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.security.authz.OwnerPermissionChecker;
 import com.chp.chpers.dto.CertificateDTO;
 import com.chp.chpers.dto.CertificateTagDTO;
@@ -522,9 +523,13 @@ public class CertificateServiceImpl implements CertificateService {
         payload.put("entityType", "Certificate");
         payload.put("entityId", certificate.getId());
 
+        String description = String.format("Xác minh chứng chỉ '%s' cho %s",
+                certificate.getName(),
+                CommonUtil.generateFullName(user.getUserInfo()));
+
         ApprovalRequestEntity request = ApprovalRequestEntity.builder()
                 .requestType("VERIFY_CERTIFICATE")
-                .description("Yêu cầu xác minh chứng chỉ '" + certificate.getName() + "' cho " + user.getUsername())
+                .description(description) // Sử dụng description mới
                 .status(0) // PENDING
                 .payload(payload)
                 .payloadClassName(CertificateEntity.class.getName())

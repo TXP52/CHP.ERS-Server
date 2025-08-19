@@ -5,6 +5,7 @@ import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.constant.VerificationStatusEnum;
 import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
 import com.chp.chpers.common.exception.APIException;
+import com.chp.chpers.common.util.CommonUtil;
 import com.chp.chpers.config.security.authz.OwnerPermissionChecker;
 import com.chp.chpers.dto.ProjectParticipationDTO;
 import com.chp.chpers.entity.*;
@@ -189,9 +190,13 @@ public class ProjectParticipationServiceImpl implements ProjectParticipationServ
         payload.put("entityType", "ProjectParticipation");
         payload.put("entityId", participation.getId());
 
+        String description = String.format("Xác minh kinh nghiệm dự án '%s' cho %s",
+                participation.getProjectNameSnapshot(),
+                CommonUtil.generateFullName(user.getUserInfo()));
+
         ApprovalRequestEntity request = ApprovalRequestEntity.builder()
                 .requestType("VERIFY_PROJECT_PARTICIPATION")
-                .description("Yêu cầu xác minh Kinh nghiệm dự án '" + participation.getProjectNameSnapshot() + "' cho " + user.getUsername())
+                .description(description)
                 .status(0)
                 .payload(payload)
                 .payloadClassName(ProjectParticipationEntity.class.getName())
@@ -286,7 +291,6 @@ public class ProjectParticipationServiceImpl implements ProjectParticipationServ
                         .startDate(pp.getStartDate())
                         .endDate(pp.getEndDate())
                         .technologiesUsed(pp.getTechnologiesUsed())
-                        // --- TRẢ VỀ TRẠNG THÁI XÁC MINH ---
                         .verificationStatus(pp.getVerificationStatus())
                         // ------------------------------------
                         .build())
