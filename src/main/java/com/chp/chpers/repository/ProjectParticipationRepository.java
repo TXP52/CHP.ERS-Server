@@ -16,4 +16,7 @@ public interface ProjectParticipationRepository extends JpaRepository<ProjectPar
 
     @Query("SELECT DISTINCT p.projectRole FROM ProjectParticipationEntity p WHERE p.projectRole IS NOT NULL AND p.projectRole <> '' ORDER BY p.projectRole")
     List<String> findDistinctProjectRoles();
+
+    boolean existsByWorkedForCompanyCategory_IdAndIsDeletedFalse(Integer companyCategoryId);
+
 }

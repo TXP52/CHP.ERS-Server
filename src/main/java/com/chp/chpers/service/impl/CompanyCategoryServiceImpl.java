@@ -6,6 +6,8 @@ import com.chp.chpers.dto.CompanyCategoryDTO;
 import com.chp.chpers.entity.CompanyCategoryEntity;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.CompanyCategoryRepository;
+import com.chp.chpers.repository.ProjectParticipationRepository;
+import com.chp.chpers.repository.WorkExperienceRepository;
 import com.chp.chpers.service.CompanyCategoryService;
 import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -27,8 +29,9 @@ import java.util.stream.Collectors;
 public class CompanyCategoryServiceImpl implements CompanyCategoryService {
 
     private final CompanyCategoryRepository companyCategoryRepo;
+    private final WorkExperienceRepository workExperienceRepo;
+    private final ProjectParticipationRepository projectParticipationRepo;
 
-    // Hàm snapshot này nên được đặt trong CommonUtils.java
     private ObjectNode toCompanyCategorySnapshot(CompanyCategoryEntity cc) {
         ObjectNode node = CommonUtils.MAPPER.createObjectNode();
         if (cc == null) return node;
@@ -47,6 +50,10 @@ public class CompanyCategoryServiceImpl implements CompanyCategoryService {
     @Override
     @Transactional
     public Integer createCompanyCategory(CompanyCategoryDTO.CreateCompanyCategoryRequest request) {
+        companyCategoryRepo.findByCompanyNameIgnoreCaseAndIsDeletedFalse(request.companyName()).ifPresent(existing -> {
+            throw new APIException(ErrorEnum.DUPLICATE_ENTRY, "Tên công ty '" + request.companyName() + "' đã tồn tại.");
+        });
+
         CompanyCategoryEntity category = CompanyCategoryEntity.builder()
                 .companyName(request.companyName())
                 .contactPerson(request.contactPerson())
@@ -72,6 +79,14 @@ public class CompanyCategoryServiceImpl implements CompanyCategoryService {
         CompanyCategoryEntity category = companyCategoryRepo.findById(categoryId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "CompanyCategory ID không tìm thấy: " + categoryId));
 
+        if (!category.getCompanyName().equalsIgnoreCase(request.companyName())) {
+            companyCategoryRepo.findByCompanyNameIgnoreCaseAndIsDeletedFalse(request.companyName()).ifPresent(existing -> {
+                if (!existing.getId().equals(categoryId)) {
+                    throw new APIException(ErrorEnum.DUPLICATE_ENTRY, "Tên công ty '" + request.companyName() + "' đã tồn tại.");
+                }
+            });
+        }
+
         ObjectNode snapshot = toCompanyCategorySnapshot(category);
         ArrayNode newHistory = CommonUtils.appendHistory(category.getHistory(), snapshot);
         category.setHistory(newHistory);
@@ -93,6 +108,16 @@ public class CompanyCategoryServiceImpl implements CompanyCategoryService {
     public void deleteCompanyCategory(Integer categoryId) {
         CompanyCategoryEntity category = companyCategoryRepo.findById(categoryId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "CompanyCategory ID không tìm thấy: " + categoryId));
+
+        boolean isInUseInWorkExperience = workExperienceRepo.existsByCompanyCategory_IdAndIsDeletedFalse(categoryId);
+        if (isInUseInWorkExperience) {
+            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Không thể xóa. Danh mục công ty đang được sử dụng trong Kinh nghiệm làm việc.");
+        }
+
+        boolean isInUseInProjectParticipation = projectParticipationRepo.existsByWorkedForCompanyCategory_IdAndIsDeletedFalse(categoryId);
+        if (isInUseInProjectParticipation) {
+            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Không thể xóa. Danh mục công ty đang được sử dụng trong Kinh nghiệm dự án.");
+        }
 
         ObjectNode snapshot = toCompanyCategorySnapshot(category);
         ArrayNode newHistory = CommonUtils.appendHistory(category.getHistory(), snapshot);

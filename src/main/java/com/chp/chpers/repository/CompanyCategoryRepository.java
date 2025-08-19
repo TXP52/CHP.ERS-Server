@@ -22,4 +22,12 @@ public interface CompanyCategoryRepository extends JpaRepository<CompanyCategory
      * @return Optional chứa entity nếu tìm thấy.
      */
     Optional<CompanyCategoryEntity> findByCompanyNameIgnoreCaseAndIsDeletedFalse(String companyName);
+
+    /**
+     * TÌM KIẾM MỚI: Tìm một CompanyCategory theo tên, bỏ qua trạng thái isDeleted.
+     * Dùng để kiểm tra khi tạo mới, cho phép khôi phục bản ghi đã xóa.
+     * @param companyName Tên công ty cần tìm.
+     * @return Optional chứa entity nếu tìm thấy.
+     */
+    Optional<CompanyCategoryEntity> findByCompanyNameIgnoreCase(String companyName);
 }
