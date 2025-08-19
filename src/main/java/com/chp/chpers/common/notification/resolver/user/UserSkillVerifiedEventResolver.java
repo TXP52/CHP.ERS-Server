@@ -1,3 +1,4 @@
+// File: src/main/java/com/chp/chpers/common/notification/resolver/user/UserSkillVerifiedEventResolver.java
 package com.chp.chpers.common.notification.resolver.user;
 
 import com.chp.chpers.common.event.user.UserSkillVerifiedEvent;
@@ -20,9 +21,9 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class UserSkillVerifiedEventResolver implements NotificationEventContextResolver<UserSkillVerifiedEvent> {
 
-    private final UserSkillRepository userSkillRepo;
     private final UserRepository userRepo;
-    private final ObjectMapper objectMapper; // Thêm dependency
+    private final UserSkillRepository userSkillRepo;
+    private final ObjectMapper objectMapper;
 
     @Override
     public boolean supports(ApplicationEvent event) {
@@ -31,29 +32,31 @@ public class UserSkillVerifiedEventResolver implements NotificationEventContextR
 
     @Override
     public Optional<NotificationContext> resolve(UserSkillVerifiedEvent event) {
-        return userSkillRepo.findById(event.getUserSkillId()).map(userSkill -> {
-            UserEntity actor = userRepo.findOneByUsername(event.getActorUsername()).orElse(null);
-            UserEntity targetUser = userSkill.getUser();
+        Optional<UserEntity> actorOpt = userRepo.findOneByUsername(event.getActorUsername());
+        Optional<UserSkillEntity> userSkillOpt = userSkillRepo.findById(event.getUserSkillId());
 
-            if (actor == null || targetUser == null) {
-                return null;
-            }
+        if (actorOpt.isEmpty() || userSkillOpt.isEmpty() || userSkillOpt.get().getUser() == null) {
+            return Optional.empty();
+        }
 
-            // --- Tạo navigationPayload ---
-            ObjectNode payload = objectMapper.createObjectNode();
-            ObjectNode params = objectMapper.createObjectNode();
-            payload.put("action", "VIEW_USER_SKILLS");
-            params.put("userId", targetUser.getId());
-            params.put("highlightSkillId", userSkill.getId()); // Để highlight kỹ năng cụ thể trên UI
-            payload.set("params", params);
-            // --- Kết thúc tạo navigationPayload ---
+        UserEntity targetUser = userSkillOpt.get().getUser();
 
-            return NotificationContext.builder()
-                    .actor(actor)
-                    .targetUser(targetUser)
-                    .additionalData(Map.of("userSkill", userSkill))
-                    .navigationPayload(payload) // <-- Gán payload
-                    .build();
-        });
+        if (actorOpt.get().getId().equals(targetUser.getId())) {
+            return Optional.empty();
+        }
+
+        ObjectNode payload = objectMapper.createObjectNode();
+        ObjectNode params = objectMapper.createObjectNode();
+        payload.put("action", "VIEW_USER_SKILLS");
+        params.put("userId", targetUser.getId());
+        params.put("highlightSkillId", event.getUserSkillId());
+        payload.set("params", params);
+
+        return Optional.of(NotificationContext.builder()
+                .actor(actorOpt.get())
+                .targetUser(targetUser)
+                .additionalData(Map.of("userSkill", userSkillOpt.get()))
+                .navigationPayload(payload)
+                .build());
     }
 }

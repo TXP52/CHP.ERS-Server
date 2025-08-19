@@ -1,3 +1,4 @@
+// File: src/main/java/com/chp/chpers/common/notification/resolver/user/UserProfileUpdatedEventResolver.java
 package com.chp.chpers.common.notification.resolver.user;
 
 import com.chp.chpers.common.event.user.UserProfileUpdatedEvent;
@@ -11,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEvent;
 import org.springframework.stereotype.Component;
 
+import java.util.Map;
 import java.util.Optional;
 
 @Component
@@ -27,25 +29,28 @@ public class UserProfileUpdatedEventResolver implements NotificationEventContext
 
     @Override
     public Optional<NotificationContext> resolve(UserProfileUpdatedEvent event) {
-        UserEntity targetUser = userRepo.findById(event.getUpdatedUserId()).orElse(null);
-        UserEntity actor = userRepo.findOneByUsername(event.getActorUsername()).orElse(null);
+        Optional<UserEntity> actorOpt = userRepo.findOneByUsername(event.getActorUsername());
+        Optional<UserEntity> targetUserOpt = userRepo.findById(event.getUpdatedUserId());
 
-        if (targetUser == null || actor == null) {
+        if (actorOpt.isEmpty() || targetUserOpt.isEmpty()) {
             return Optional.empty();
         }
 
-        // --- Tạo navigationPayload ---
+        if (actorOpt.get().getId().equals(targetUserOpt.get().getId())) {
+            return Optional.empty();
+        }
+
         ObjectNode payload = objectMapper.createObjectNode();
         ObjectNode params = objectMapper.createObjectNode();
         payload.put("action", "VIEW_USER_PROFILE");
-        params.put("userId", targetUser.getId());
+        params.put("userId", event.getUpdatedUserId());
         payload.set("params", params);
-        // --- Kết thúc tạo navigationPayload ---
 
         return Optional.of(NotificationContext.builder()
-                .actor(actor)
-                .targetUser(targetUser)
-                .navigationPayload(payload) // <-- Gán payload vào context
+                .actor(actorOpt.get())
+                .targetUser(targetUserOpt.get())
+                .additionalData(Map.of("user", targetUserOpt.get()))
+                .navigationPayload(payload)
                 .build());
     }
 }
