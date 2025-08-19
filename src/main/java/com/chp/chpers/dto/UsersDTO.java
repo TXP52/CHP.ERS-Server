@@ -8,6 +8,7 @@ import org.hibernate.validator.constraints.URL;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set;
 
 public class UsersDTO {
@@ -88,6 +89,44 @@ public class UsersDTO {
             String roleName
     ) {}
 
+    /**
+     * DTO mô tả vai trò của người dùng trong một phòng ban.
+     */
+    public record DepartmentRoleDTO(
+            Integer id,
+            String name,
+            boolean isHead // True nếu người dùng là trưởng phòng
+    ) {}
+
+    /**
+     * DTO mô tả vai trò của người dùng trong một công ty.
+     */
+    public record CompanyRoleDTO(
+            Integer id,
+            String name,
+            boolean isDirector // True nếu người dùng là giám đốc công ty
+    ) {}
+
+    /**
+     * DTO mô tả vai trò của người dùng trong một dự án.
+     */
+    public record ProjectRoleDTO(
+            Integer id,
+            String name,
+            String roleName
+    ) {}
+
+    /**
+     * DTO tổng hợp tất cả các vai trò liên quan đến tổ chức của người dùng.
+     */
+    public record OrganizationalRolesDTO(
+            DepartmentRoleDTO department, // Chỉ có 1 phòng ban chính
+            List<CompanyRoleDTO> companies, // Danh sách các công ty tham gia
+            List<ProjectRoleDTO> projectManagementRoles // Chỉ liệt kê các vai trò quản lý dự án
+    ) {}
+
+
+
     // Main UserDTO class to aggregate User, Info, Contracts, and Role
     public record UserDTO(
             @NotNull(message = "ID người dùng không được để trống")
@@ -101,14 +140,10 @@ public class UsersDTO {
             String email,
 
             String avatarUrl,
-
-
-
-
             Set<RoleDTO> roles,
+            UserInfoDTO userInfo,
 
-            UserInfoDTO userInfo
-
+            OrganizationalRolesDTO organizationalRoles
     ) {}
 
     public record UserListDTO(

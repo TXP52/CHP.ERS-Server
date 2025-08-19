@@ -966,32 +966,39 @@ public class TaskServiceImpl implements TaskService {
             throw new APIException(ErrorEnum.TASK_ALREADY_DELETED, "Công việc này đã được xóa trước đó.");
         }
 
-        //  Kiểm tra các vai trò quản lý cấp cao trong dự án
-        boolean isRoleManagerInProject = false;
+        // --- BẮT ĐẦU LOGIC SỬA ĐỔI ---
+
+        // Kiểm tra xem người dùng có phải là Giám đốc dự án không.
+        boolean isProjectDirector = false;
         if (task.getProjects() != null) {
-            isRoleManagerInProject = projectPermissionRepository
+            isProjectDirector = projectPermissionRepository
                     .findByProjects_IdAndUsers_IdAndIsDeletedFalse(task.getProjects().getId(), currentUserId)
                     .map(p -> {
-                        String roleCode = p.getRole();
-                        return String.valueOf(ProjectRoleEnum.PROJECT_DIRECTOR.getCode()).equals(roleCode) ||
-                                String.valueOf(ProjectRoleEnum.DEPUTY_PROJECT_DIRECTOR.getCode()).equals(roleCode) ||
-                                String.valueOf(ProjectRoleEnum.PROJECT_MANAGER.getCode()).equals(roleCode) ||
-                                String.valueOf(ProjectRoleEnum.DEPUTY_PROJECT_MANAGER.getCode()).equals(roleCode);
+                        try {
+                            Integer roleCode = Integer.parseInt(p.getRole());
+                            return Objects.equals(roleCode, ProjectRoleEnum.PROJECT_DIRECTOR.getCode());
+                        } catch (NumberFormatException e) {
+                            return false;
+                        }
                     }).orElse(false);
         }
 
-        // Xác định vai trò của người dùng hiện tại đối với công việc này
+        // Xác định các vai trò khác của người dùng đối với công việc này
         boolean isApprover = task.getUserTasks().stream()
                 .anyMatch(ut -> ut.getUsers().getId().equals(currentUserId) && ut.getRole().equals(UserTaskEnum.APPROVER.getCode()));
 
-        boolean isAssignee = task.getUserTasks().stream()
-                .anyMatch(ut -> ut.getUsers().getId().equals(currentUserId) && ut.getRole().equals(UserTaskEnum.ASSIGNEE.getCode()));
+        boolean isAssigneeOrTeamLead = task.getUserTasks().stream()
+                .anyMatch(ut -> ut.getUsers().getId().equals(currentUserId) && ut.getRole().equals(UserTaskEnum.ASSIGNEE.getCode())) ||
+                projectPermissionRepository.findByProjects_IdAndUsers_IdAndIsDeletedFalse(task.getProjects().getId(), currentUserId)
+                        .map(p -> Objects.equals(Integer.parseInt(p.getRole()), ProjectRoleEnum.TEAM_LEAD.getCode()))
+                        .orElse(false);
+
 
         ObjectNode beforeSnapshot = buildTaskSnapshot(task, task.getUserTasks());
 
-        if (isApprover || isRoleManagerInProject) {
-            // Nếu là Approver, cập nhật thẳng trạng thái và requestStatus
-            log.info("User {} (Approver) is directly updating status for task {}", currentUserId, taskId);
+        if (isApprover || isProjectDirector) {
+            // Nếu là Approver hoặc Giám đốc dự án, cập nhật thẳng trạng thái
+            log.info("User {} (Approver/Director) is directly updating status for task {}", currentUserId, taskId);
 
             String oldStatusDesc = TaskEnum.Status.getDescriptionByCode(task.getStatus());
             String newStatusDesc = TaskEnum.Status.getDescriptionByCode(request.newStatus());
@@ -1003,7 +1010,6 @@ public class TaskServiceImpl implements TaskService {
                     task.getId(),
                     oldStatusDesc,
                     newStatusDesc,
-//                    task.getCompletionPercentage(),
                     CommonUtils.getCurrentUserName(),
                     task.getProjects().getId()
             ));
@@ -1013,11 +1019,11 @@ public class TaskServiceImpl implements TaskService {
             }
             saveHistory(task, "Cập nhật trạng thái", beforeSnapshot);
 
-        } else if (isAssignee) {
-            // Nếu là Assignee, giữ nguyên logic cũ
-            log.info("User {} (Assignee) is updating status for task {}", currentUserId, taskId);
+        } else if (isAssigneeOrTeamLead) {
+            // Nếu là Assignee hoặc Trưởng nhóm, phải gửi yêu cầu phê duyệt để hoàn thành
+            log.info("User {} (Assignee/TeamLead) is updating status for task {}", currentUserId, taskId);
             if (request.newStatus().equals(TaskEnum.Status.COMPLETED.getCode())) {
-                // Kích hoạt luồng phê duyệt nếu muốn hoàn thành
+                // Kích hoạt luồng phê duyệt
                 if (task.getStatus().equals(TaskEnum.Status.COMPLETED.getCode())) {
                     throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Công việc này đã được hoàn thành trước đó.");
                 }
@@ -1037,7 +1043,7 @@ public class TaskServiceImpl implements TaskService {
                 applicationEventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
                 throw new ApprovalPendingException(savedRequest.getId());
             } else {
-                // Nếu Assignee cập nhật sang các trạng thái khác, cho phép trực tiếp
+                // Nếu cập nhật sang các trạng thái khác (không phải COMPLETED), cho phép trực tiếp
                 String oldStatusDesc = TaskEnum.Status.getDescriptionByCode(task.getStatus());
                 String newStatusDesc = TaskEnum.Status.getDescriptionByCode(request.newStatus());
 
@@ -1053,12 +1059,12 @@ public class TaskServiceImpl implements TaskService {
                 ));
 
                 saveHistory(task, "Cập nhật trạng thái", beforeSnapshot);
-
             }
         } else {
             throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền cập nhật trạng thái cho công việc này.");
         }
     }
+
 
     // Cập nhật ghi chú cho task
     @Transactional

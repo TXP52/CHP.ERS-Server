@@ -1,6 +1,7 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.constant.ProjectRoleEnum;
 import com.chp.chpers.common.constant.ProjectStatusEnum;
 import com.chp.chpers.common.constant.TaskEnum;
 import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
@@ -100,16 +101,16 @@ public class ProjectServiceImpl implements ProjectService {
         ProjectPermissionEntity permission = new ProjectPermissionEntity();
         permission.setProjects(savedProject);
         permission.setUsers(projectManager);
-        permission.setRole("0");
+        // Gán vai trò là Giám đốc dự án (mã 0)
+        permission.setRole(String.valueOf(ProjectRoleEnum.PROJECT_DIRECTOR.getCode()));
         permission.setIsDeleted(false);
         permission.setCreatedAt(java.time.Instant.now());
         permission.setCreatedBy(CommonUtils.getCurrentUserName());
         projectPermissionRepo.save(permission);
 
-        // --- BẮT ĐẦU PHÁT CÁC SỰ KIỆN THÔNG BÁO ---
+        // Phát các sự kiện thông báo
         String actorUsername = CommonUtils.getCurrentUserName();
 
-        // Sự kiện cho Category Sync (đã có)
         eventPublisher.publishEvent(new ProjectCreatedEvent(
                 this,
                 savedProject.getId(),
@@ -117,7 +118,6 @@ public class ProjectServiceImpl implements ProjectService {
                 savedProject.getType()
         ));
 
-        // Sự kiện thông báo cho Quản lý dự án được gán (đã có)
         eventPublisher.publishEvent(new ManagerAssignedToProjectEvent(
                 this,
                 savedProject.getId(),
@@ -126,33 +126,17 @@ public class ProjectServiceImpl implements ProjectService {
                 actorUsername
         ));
 
-        // Sự kiện thông báo cho Trưởng bộ phận được chỉ định (MỚI)
         if (savedProject.getDepartments() != null) {
             eventPublisher.publishEvent(new DepartmentAssignedToProjectEvent(
                     this, savedProject.getId(), savedProject.getDepartments().getId(), actorUsername
             ));
         }
 
-        // Sự kiện thông báo cho Giám đốc công ty liên quan (MỚI)
         if (savedProject.getCompanies() != null) {
             eventPublisher.publishEvent(new CompanyAssignedToProjectEvent(
                     this, savedProject.getId(), savedProject.getCompanies().getId(), actorUsername
             ));
         }
-
-        if (savedProject.getCompanies() != null) {
-            eventPublisher.publishEvent(new CompanyAssignedToProjectEvent(
-                    this, savedProject.getId(), savedProject.getCompanies().getId(), actorUsername
-            ));
-        }
-
-        eventPublisher.publishEvent(new ProjectCreatedEvent(
-                this,
-                savedProject.getId(),
-                savedProject.getName(),
-                savedProject.getType()
-        ));
-
 
         return savedProject.getId();
     }

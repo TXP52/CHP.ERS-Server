@@ -34,6 +34,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -131,7 +132,6 @@ public class UserServiceImpl implements UserService {
                 }
             }
 
-            // Dùng distinct để tránh kết quả bị trùng lặp
             query.distinct(true);
 
             return cb.and(predicates.toArray(new Predicate[0]));
@@ -214,15 +214,88 @@ public class UserServiceImpl implements UserService {
                 info != null ? info.getVerificationNotes() : null
         );
 
+        // --- BẮT ĐẦU LOGIC TỐI ƯU HÓA ---
+
+        // 1. Xử lý vai trò trong phòng ban
+        UsersDTO.DepartmentRoleDTO departmentRole = null;
+        if (user.getDepartment() != null) {
+            boolean isHead = user.getHeadedDepartments() != null &&
+                    user.getHeadedDepartments().stream()
+                            .anyMatch(d -> d.getId().equals(user.getDepartment().getId()));
+            departmentRole = new UsersDTO.DepartmentRoleDTO(
+                    user.getDepartment().getId(),
+                    user.getDepartment().getName(),
+                    isHead
+            );
+        }
+
+        // 2. Xử lý vai trò trong các công ty
+        // Lấy danh sách ID các công ty mà user làm giám đốc
+        Set<Integer> directedCompanyIds = user.getDirectedCompanies().stream()
+                .map(CompanyEntity::getId)
+                .collect(Collectors.toSet());
+
+        // Lấy danh sách tất cả công ty user có hợp đồng còn hiệu lực
+        List<UsersDTO.CompanyRoleDTO> companyRoles = employeeContractRepository.findByUser_IdAndIsDeletedFalse(userId).stream()
+                .filter(c -> c.getEffectiveDate() != null && !c.getEffectiveDate().isAfter(LocalDate.now()))
+                .filter(c -> c.getExpiryDate() == null || !c.getExpiryDate().isBefore(LocalDate.now()))
+                .map(EmployeeContractEntity::getCompany)
+                .distinct()
+                .map(c -> new UsersDTO.CompanyRoleDTO(
+                        c.getId(),
+                        c.getName(),
+                        directedCompanyIds.contains(c.getId()) // Kiểm tra xem có phải là giám đốc không
+                ))
+                .collect(Collectors.toList());
+
+        // 3. Lấy vai trò quản lý dự án
+        List<String> managerRoleCodes = Stream.of(
+                ProjectRoleEnum.PROJECT_DIRECTOR,
+                ProjectRoleEnum.TEAM_LEAD
+        ).map(e -> String.valueOf(e.getCode())).collect(Collectors.toList());
+
+        List<UsersDTO.ProjectRoleDTO> projectManagementRoles = projectPermissionRepository.findManagementRolesForUser(userId, managerRoleCodes)
+                .stream()
+                .map(p -> {
+                    String roleName = "";
+                    try {
+                        Integer roleCode = Integer.parseInt(p.getRole());
+                        ProjectRoleEnum roleEnum = ProjectRoleEnum.fromCode(roleCode);
+                        if (roleEnum != null) {
+                            roleName = roleEnum.getRoleName();
+                        }
+                    } catch (NumberFormatException e) {
+                        // Bỏ qua nếu role không hợp lệ
+                    }
+                    return new UsersDTO.ProjectRoleDTO(
+                            p.getProjects().getId(),
+                            p.getProjects().getName(),
+                            roleName
+                    );
+                })
+                .filter(p -> !p.roleName().isEmpty())
+                .collect(Collectors.toList());
+
+        // 4. Tổng hợp tất cả vai trò vào DTO chính
+        UsersDTO.OrganizationalRolesDTO organizationalRoles = new UsersDTO.OrganizationalRolesDTO(
+                departmentRole,
+                companyRoles,
+                projectManagementRoles
+        );
+
+        // --- KẾT THÚC LOGIC TỐI ƯU HÓA ---
+
         return new UsersDTO.UserDTO(
                 user.getId(),
                 user.getUsername(),
                 user.getEmail(),
                 user.getAvatarUrl(),
                 user.getRoles().stream().map(role -> new UsersDTO.RoleDTO(role.getName())).collect(Collectors.toSet()),
-                infoDto
+                infoDto,
+                organizationalRoles
         );
     }
+
 
     @Override
     public PaginatedResponse<UsersDTO.UserListDTO> getUserList(

@@ -72,4 +72,20 @@ public interface ProjectPermissionRepository extends JpaRepository<ProjectPermis
         return findProjectManagersForProjects(projectIds).stream()
                 .collect(Collectors.toMap(p -> p.getProjects().getId(), ProjectPermissionEntity::getUsers, (u1, u2) -> u1));
     }
+
+    /**
+     * [THÊM MỚI] Tìm tất cả các quyền quản lý dự án (vai trò 0, 1, 2, 3) của một người dùng.
+     * @param userId ID của người dùng.
+     * @param managerRoleCodes Danh sách các mã vai trò quản lý.
+     * @return Danh sách các ProjectPermissionEntity.
+     */
+    @Query("""
+        SELECT pp FROM ProjectPermissionEntity pp
+        JOIN FETCH pp.projects p
+        WHERE pp.users.id = :userId
+        AND pp.isDeleted = false
+        AND p.isDeleted = false
+        AND pp.role IN :managerRoleCodes
+    """)
+    List<ProjectPermissionEntity> findManagementRolesForUser(@Param("userId") Integer userId, @Param("managerRoleCodes") List<String> managerRoleCodes);
 }
