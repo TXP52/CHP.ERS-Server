@@ -59,12 +59,10 @@ public class CompanyServiceImpl implements CompanyService {
 
     @Override
     @Transactional(noRollbackFor = ApprovalPendingException.class)
-    // <<< BẮT ĐẦU THAY ĐỔI: Cập nhật template description >>>
     @RequiresApproval(
             resourceCode = "COMPANY",
             descriptionTemplate = "Yêu cầu tạo công ty mới '{{name}}' do '{{director.fullName}}' quản lý",
             targetMethodName = "createCompany")
-    // <<< KẾT THÚC THAY ĐỔI >>>
     public Integer createCompany(CompanyDTO.CreateCompanyPayload dto) {
 
         if (companyRepo.existsByTaxCodeAndIsDeletedFalse(dto.taxCode())) {
@@ -90,6 +88,7 @@ public class CompanyServiceImpl implements CompanyService {
 
         return savedCompany.getId();
     }
+
 
 
     @Transactional

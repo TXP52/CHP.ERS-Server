@@ -192,7 +192,7 @@ public class ProjectParticipationServiceImpl implements ProjectParticipationServ
 
         String description = String.format("Xác minh kinh nghiệm dự án '%s' cho %s",
                 participation.getProjectNameSnapshot(),
-                CommonUtil.generateFullName(user.getUserInfo()));
+                user.getUsername());
 
         ApprovalRequestEntity request = ApprovalRequestEntity.builder()
                 .requestType("VERIFY_PROJECT_PARTICIPATION")

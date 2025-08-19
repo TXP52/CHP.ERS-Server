@@ -4,7 +4,7 @@ import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 
 /**
- * Sự kiện được phát ra sau khi một phòng ban mới được tạo thành công.
+ * Sự kiện được phát ra sau khi một bộ phận mới được tạo thành công.
  */
 @Getter
 public class DepartmentCreatedEvent extends ApplicationEvent {

@@ -94,7 +94,7 @@ public class AuditController {
 
     @GetMapping("/departments/{id}")
     @AuditLogPermissions.CanRead
-    @Operation(summary = "Lấy lịch sử thay đổi của một phòng ban")
+    @Operation(summary = "Lấy lịch sử thay đổi của một bộ phận")
     public ResponseEntity<APIResponse<JsonNode>> getDepartmentHistory(@PathVariable Integer id) {
         JsonNode history = auditService.getDepartmentHistory(id);
         return APIResponse.build(history);

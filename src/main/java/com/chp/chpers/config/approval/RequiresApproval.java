@@ -16,7 +16,7 @@ public @interface RequiresApproval {
 
     /**
      * Template để tạo mô tả cho yêu cầu.
-     * Ví dụ: "Yêu cầu tạo phòng ban mới: {{name}}"
+     * Ví dụ: "Yêu cầu tạo bộ phận mới: {{name}}"
      */
     String descriptionTemplate();
 

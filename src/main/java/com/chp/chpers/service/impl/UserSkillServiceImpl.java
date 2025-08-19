@@ -258,7 +258,7 @@ public class UserSkillServiceImpl implements UserSkillService {
 
         String description = String.format("Xác minh kỹ năng '%s' cho %s",
                 userSkill.getSkill().getName(),
-                CommonUtil.generateFullName(user.getUserInfo()));
+                user.getUsername());
 
         ApprovalRequestEntity request = ApprovalRequestEntity.builder()
                 .requestType("VERIFY_USER_SKILL")

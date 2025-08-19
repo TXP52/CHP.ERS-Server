@@ -92,14 +92,14 @@ public class PermissionChecker {
     }
 
     /**
-     * HÀM CHECK MỚI: Kiểm tra quyền trong một phòng ban cụ thể.
+     * HÀM CHECK MỚI: Kiểm tra quyền trong một bộ phận cụ thể.
      */
     public boolean checkPermissionForDepartment(Integer departmentId, String resource, OpEnum op) {
         UserContextDTO context = getAuthenticatedUserContext();
 
-        // 1. Kiểm tra thuộc tính phòng ban
+        // 1. Kiểm tra thuộc tính bộ phận
         if (context.departmentId() == null || !context.departmentId().equals(departmentId)) {
-            throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền trên phòng ban này.");
+            throw new APIException(ErrorEnum.ACCESS_DENIED, "Bạn không có quyền trên bộ phận này.");
         }
 
         // 2. Nếu thuộc tính khớp, kiểm tra quyền RBAC như bình thường

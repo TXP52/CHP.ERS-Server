@@ -70,7 +70,7 @@ public class ProjectController {
         if (req.departmentsId() != null) {
             department = departmentRepo.findByIdAndIsDeletedFalse(req.departmentsId());
             if (department == null) {
-                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban với ID: " + req.departmentsId());
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy bộ phận với ID: " + req.departmentsId());
             }
         }
 
@@ -160,9 +160,9 @@ public class ProjectController {
         return APIResponse.build(response);
     }
 
-    /*---------- 6. Danh sách dự án theo phòng ban ----------*/
+    /*---------- 6. Danh sách dự án theo bộ phận ----------*/
     @GetMapping("/by-department/{departmentId}")
-    @Operation(summary = "Lấy danh sách dự án theo phòng ban")
+    @Operation(summary = "Lấy danh sách dự án theo bộ phận")
     public ResponseEntity<APIResponse<PaginatedResponse<ProjectDTO.ProjectListResponse>>> getProjectsByDepartment(
             @PathVariable Integer departmentId,
             @RequestParam(name = "searchName", required = false) String searchName,

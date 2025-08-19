@@ -525,12 +525,12 @@ public class CertificateServiceImpl implements CertificateService {
 
         String description = String.format("Xác minh chứng chỉ '%s' cho %s",
                 certificate.getName(),
-                CommonUtil.generateFullName(user.getUserInfo()));
+                user.getUsername());
 
         ApprovalRequestEntity request = ApprovalRequestEntity.builder()
                 .requestType("VERIFY_CERTIFICATE")
-                .description(description) // Sử dụng description mới
-                .status(0) // PENDING
+                .description(description)
+                .status(0)
                 .payload(payload)
                 .payloadClassName(CertificateEntity.class.getName())
                 .targetMethodName("verify")

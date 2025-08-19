@@ -378,37 +378,40 @@ public class UserServiceImpl implements UserService {
         ));
     }
 
-    private void createVerificationRequestForProfile(UserEntity user) {
-        Set<RoleEntity> approverRoles = permissionRepo.findRolesByPermission("USER", OpEnum.APPROVE);
-        if (approverRoles.isEmpty()) {
-            return;
+
+
+
+        private void createVerificationRequestForProfile(UserEntity user) {
+            Set<RoleEntity> approverRoles = permissionRepo.findRolesByPermission("USER", OpEnum.APPROVE);
+            if (approverRoles.isEmpty()) {
+                return;
+            }
+
+            ObjectNode payload = CommonUtils.MAPPER.createObjectNode();
+            payload.put("entityType", "UserInfo");
+            payload.put("entityId", user.getUserInfo().getId());
+
+            String description = String.format("Xác minh thông tin cá nhân cho: %s",
+                    user.getUsername());
+
+            ApprovalRequestEntity request = ApprovalRequestEntity.builder()
+                    .requestType("VERIFY_USER_INFO")
+                    .description(description)
+                    .status(0)
+                    .payload(payload)
+                    .payloadClassName(UserInfoEntity.class.getName())
+                    .targetMethodName("verify")
+                    .requesterId(CommonUtils.getCurrentUserId())
+                    .requesterUsername(CommonUtils.getCurrentUserName())
+                    .assigneeRoles(approverRoles)
+                    .createdAt(LocalDateTime.now())
+                    .updatedAt(LocalDateTime.now())
+                    .history(CommonUtils.MAPPER.createArrayNode())
+                    .build();
+
+            ApprovalRequestEntity savedRequest = approvalRepo.save(request);
+            eventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
         }
-
-        ObjectNode payload = CommonUtils.MAPPER.createObjectNode();
-        payload.put("entityType", "UserInfo");
-        payload.put("entityId", user.getUserInfo().getId());
-
-        String description = String.format("Xác minh thông tin cá nhân cho: %s",
-                CommonUtil.generateFullName(user.getUserInfo()));
-
-        ApprovalRequestEntity request = ApprovalRequestEntity.builder()
-                .requestType("VERIFY_USER_INFO")
-                .description(description)
-                .status(0)
-                .payload(payload)
-                .payloadClassName(UserInfoEntity.class.getName())
-                .targetMethodName("verify")
-                .requesterId(CommonUtils.getCurrentUserId())
-                .requesterUsername(CommonUtils.getCurrentUserName())
-                .assigneeRoles(approverRoles)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .history(CommonUtils.MAPPER.createArrayNode())
-                .build();
-
-        ApprovalRequestEntity savedRequest = approvalRepo.save(request);
-        eventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
-    }
 
 
 

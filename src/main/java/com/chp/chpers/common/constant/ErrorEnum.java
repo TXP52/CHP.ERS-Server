@@ -65,9 +65,9 @@ public enum ErrorEnum {
     PROJECT_MANAGER_NOT_FOUND(404, "project_manager_not_found", "Không tìm thấy quản lý dự án"),
 
     // ✅ Department-specific errors
-    DEPARTMENT_NOT_FOUND(404, "department_not_found", "Không tìm thấy phòng ban"),
-    DEPARTMENT_EXIST(400, "department_exist", "Phòng ban đã tồn tại"),
-    USER_NOT_FOUND_IN_DEPARTMENT(404, "user_not_found", "Một hoặc nhiều UserID không tìm thấy trong phòng ban"),
+    DEPARTMENT_NOT_FOUND(404, "department_not_found", "Không tìm thấy bộ phận"),
+    DEPARTMENT_EXIST(400, "department_exist", "Bộ phận đã tồn tại"),
+    USER_NOT_FOUND_IN_DEPARTMENT(404, "user_not_found", "Một hoặc nhiều UserID không tìm thấy trong bộ phận"),
 
     // ✅ Skill-specific errors
     SKILL_NOT_FOUND(404, "skill_not_found", "Không tìm thấy kỹ năng"),

@@ -56,7 +56,7 @@ public class UserContextCacheService {
             return null; // Hoặc ném Exception tùy logic
         }
 
-        // Lấy phòng ban
+        // Lấy bộ phận
         Integer departmentId = (user.getDepartment() != null) ? user.getDepartment().getId() : null;
 
         // Lấy các công ty từ hợp đồng

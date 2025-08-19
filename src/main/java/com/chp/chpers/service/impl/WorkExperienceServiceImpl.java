@@ -181,7 +181,7 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
 
         String description = String.format("Xác minh kinh nghiệm làm việc tại '%s' cho %s",
                 experience.getCompanyNameSnapshot(),
-                CommonUtil.generateFullName(user.getUserInfo()));
+                user.getUsername());
 
         ApprovalRequestEntity request = ApprovalRequestEntity.builder()
                 .requestType("VERIFY_WORK_EXPERIENCE")

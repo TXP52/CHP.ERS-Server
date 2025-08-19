@@ -224,7 +224,7 @@ public class AuditServiceImpl implements AuditService {
         DepartmentEntity dept = deptRepo.findByIdAndIsDeletedFalse(id);
         if (dept == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
-                    "Không tìm thấy phòng ban id: " + id);
+                    "Không tìm thấy bộ phận id: " + id);
         }
         JsonNode hist = dept.getHistory();
         return hist != null ? hist : CommonUtils.MAPPER.createArrayNode();

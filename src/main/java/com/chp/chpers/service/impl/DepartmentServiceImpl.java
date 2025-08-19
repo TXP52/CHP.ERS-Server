@@ -53,7 +53,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     // <<< BẮT ĐẦU THAY ĐỔI: Cập nhật template description >>>
     @RequiresApproval(
             resourceCode = "DEPARTMENT",
-            descriptionTemplate = "Yêu cầu tạo phòng ban '{{name}}' do '{{departmentHead.fullName}}' quản lý",
+            descriptionTemplate = "Yêu cầu tạo bộ phận '{{name}}' do '{{departmentHead.fullName}}' quản lý",
             targetMethodName = "createDepartment"
     )
     // <<< KẾT THÚC THAY ĐỔI >>>
@@ -91,12 +91,12 @@ public class DepartmentServiceImpl implements DepartmentService {
         DepartmentEntity dept = deptRepo.findByIdAndIsDeletedFalse(id);
         if (dept == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
-                    "Không tìm thấy phòng ban id: " + id);
+                    "Không tìm thấy bộ phận id: " + id);
         }
 
         // Check if another department with the same code already exists
         deptRepo.findByDepartmentCodeAndIsDeletedFalse(dto.departmentCode()).ifPresent(existingDept -> {
-            if (!existingDept.getId().equals(id)) { // So sánh ID của phòng ban tìm được với ID phòng ban đang cập nhật
+            if (!existingDept.getId().equals(id)) { // So sánh ID của bộ phận tìm được với ID bộ phận đang cập nhật
                 throw new APIException(ErrorEnum.DEPARTMENT_EXIST);
             }
         });
@@ -127,7 +127,7 @@ public class DepartmentServiceImpl implements DepartmentService {
         DepartmentEntity dept = deptRepo.findByIdAndIsDeletedFalse(id);
         if (dept == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
-                    "Không tìm thấy phòng ban id: " + id);
+                    "Không tìm thấy bộ phận id: " + id);
         }
         dept.setIsDeleted(true);
         dept.setUpdatedAt(LocalDateTime.now());
@@ -140,7 +140,7 @@ public class DepartmentServiceImpl implements DepartmentService {
         DepartmentEntity dept = deptRepo.findByIdAndIsDeletedFalse(id);
         if (dept == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
-                    "Không tìm thấy phòng ban id: " + id);
+                    "Không tìm thấy bộ phận id: " + id);
         }
         String headFullName = "";
         if (dept.getDepartmentHead() != null && dept.getDepartmentHead().getUserInfo() != null) {
@@ -166,10 +166,10 @@ public class DepartmentServiceImpl implements DepartmentService {
 
     @Override
     public DepartmentDTO.DepartmentListResponse listDepartments() {
-        // 1. Lấy tất cả phòng ban chưa bị xóa
+        // 1. Lấy tất cả bộ phận chưa bị xóa
         List<DepartmentEntity> departments = deptRepo.findByIsDeletedFalse();
 
-        // 2. Sắp xếp: ưu tiên theo mã phòng ban, sau đó theo tên để đảm bảo thứ tự ổn định
+        // 2. Sắp xếp: ưu tiên theo mã bộ phận, sau đó theo tên để đảm bảo thứ tự ổn định
         departments.sort(Comparator.comparing(DepartmentEntity::getDepartmentCode)
                 .thenComparing(DepartmentEntity::getName));
 
@@ -212,7 +212,7 @@ public class DepartmentServiceImpl implements DepartmentService {
 
         DepartmentEntity department = deptRepo.findByIdAndIsDeletedFalse(departmentId);
         if (department == null) {
-            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban ID: " + departmentId);
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy bộ phận ID: " + departmentId);
         }
 
         // Fetch all users in one go
@@ -258,13 +258,13 @@ public class DepartmentServiceImpl implements DepartmentService {
 
     @Override
     public List<UsersDTO.UserSearchItemDTO> getUsersByDepartment(Integer departmentId) {
-        // 1. Kiểm tra xem phòng ban có tồn tại và chưa bị xóa
+        // 1. Kiểm tra xem bộ phận có tồn tại và chưa bị xóa
         DepartmentEntity department = deptRepo.findByIdAndIsDeletedFalse(departmentId);
         if (department == null) {
-            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban ID: " + departmentId);
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy bộ phận ID: " + departmentId);
         }
 
-        // 2. Tìm kiếm người dùng chưa bị xóa trong phòng ban
+        // 2. Tìm kiếm người dùng chưa bị xóa trong bộ phận
         List<UserEntity> users = userRepo.findByDepartment_IdAndIsDeletedFalse(departmentId);
 
         // 3. Map to DTO
@@ -291,33 +291,33 @@ public class DepartmentServiceImpl implements DepartmentService {
     public void removeUsersFromDepartment(Integer departmentId, List<Integer> userIds) {
         DepartmentEntity department = deptRepo.findByIdAndIsDeletedFalse(departmentId);
 
-        //1. Kiểm tra xem phòng ban có tồn tại và chưa bị xóa
+        //1. Kiểm tra xem bộ phận có tồn tại và chưa bị xóa
         if (department == null) {
-            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban ID: " + departmentId);
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy bộ phận ID: " + departmentId);
         }
 
-        // 2. Tìm kiếm người dùng chưa bị xóa trong phòng ban
+        // 2. Tìm kiếm người dùng chưa bị xóa trong bộ phận
         List<UserEntity> users = userRepo.findByDepartment_IdAndIsDeletedFalse(departmentId);
 
-        //3. Kiểm tra xem tất cả userIds có tồn tại trong danh sách người dùng của phòng ban không
+        //3. Kiểm tra xem tất cả userIds có tồn tại trong danh sách người dùng của bộ phận không
         List<Integer> existingUserIds = users.stream()
                 .map(UserEntity::getId)
                 .collect(Collectors.toList());
 
-        //4. Nếu có userIds không tồn tại trong danh sách người dùng của phòng ban, ném ngoại lệ
+        //4. Nếu có userIds không tồn tại trong danh sách người dùng của bộ phận, ném ngoại lệ
         List<Integer> missingUserIds = userIds.stream()
                 .filter(id -> !existingUserIds.contains(id))
                 .collect(Collectors.toList());
         if (!missingUserIds.isEmpty()) {
-            throw new APIException(ErrorEnum.USER_NOT_FOUND_IN_DEPARTMENT, "Một hoặc nhiều UserID không tìm thấy trong phòng ban: " + missingUserIds);
+            throw new APIException(ErrorEnum.USER_NOT_FOUND_IN_DEPARTMENT, "Một hoặc nhiều UserID không tìm thấy trong bộ phận: " + missingUserIds);
         }
 
-        //5. Cập nhật người dùng để xóa khỏi phòng ban
+        //5. Cập nhật người dùng để xóa khỏi bộ phận
         List<UserEntity> usersToUpdate = users.stream()
                 .filter(user -> userIds.contains(user.getId()))
                 .collect(Collectors.toList());
         for (UserEntity user : usersToUpdate) {
-            user.setDepartment(null); // Xóa khỏi phòng ban
+            user.setDepartment(null); // Xóa khỏi bộ phận
             user.setUpdatedAt(LocalDateTime.now());
             user.setUpdatedBy(CommonUtils.getCurrentUserName()); // Lưu tên người thực hiện
         }

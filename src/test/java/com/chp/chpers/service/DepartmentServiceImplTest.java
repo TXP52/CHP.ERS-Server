@@ -176,7 +176,7 @@
 //    }
 //
 //    @Test
-//    @DisplayName("updateDepartment - Lỗi: Phòng ban không tồn tại")
+//    @DisplayName("updateDepartment - Lỗi: Bộ phận không tồn tại")
 //    void updateDepartment_ShouldThrowException_WhenDepartmentNotFound() {
 //        when(deptRepo.findByIdAndIsDeletedFalse(anyInt())).thenReturn(null);
 //
@@ -217,7 +217,7 @@
 //    }
 //
 //    @Test
-//    @DisplayName("disableDepartment - Lỗi: Phòng ban không tồn tại")
+//    @DisplayName("disableDepartment - Lỗi: Bộ phận không tồn tại")
 //    void disableDepartment_ShouldThrowException_WhenDepartmentNotFound() {
 //        when(deptRepo.findByIdAndIsDeletedFalse(anyInt())).thenReturn(null);
 //
@@ -257,7 +257,7 @@
 //    }
 //
 //    @Test
-//    @DisplayName("getDepartmentDetail - Lỗi: Phòng ban không tồn tại")
+//    @DisplayName("getDepartmentDetail - Lỗi: Bộ phận không tồn tại")
 //    void getDepartmentDetail_ShouldThrowException_WhenNotFound() {
 //        when(deptRepo.findByIdAndIsDeletedFalse(999)).thenReturn(null);
 //        assertThrows(APIException.class, () -> departmentService.getDepartmentDetail(999));
@@ -315,7 +315,7 @@
 //    }
 //
 //    @Test
-//    @DisplayName("assignUsersToDepartment - Lỗi: Phòng ban không tồn tại")
+//    @DisplayName("assignUsersToDepartment - Lỗi: Bộ phận không tồn tại")
 //    void assignUsersToDepartment_ShouldThrowException_WhenDepartmentNotFound() {
 //        when(deptRepo.findByIdAndIsDeletedFalse(999)).thenReturn(null);
 //        List<Integer> userIds = List.of(201);

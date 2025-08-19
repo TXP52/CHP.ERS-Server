@@ -360,7 +360,7 @@
 //        userWithNulls.setUsername("testuser");
 //        userWithNulls.setEmail("test@example.com");
 //        userWithNulls.setUserInfo(null); // UserInfo là null
-//        userWithNulls.setDepartment(null); // Phòng ban là null
+//        userWithNulls.setDepartment(null); // Bộ phận là null
 //        userWithNulls.setRoles(new HashSet<>()); // Không có vai trò
 //        userWithNulls.setDirectedCompanies(new HashSet<>()); // Không thuộc công ty nào
 //

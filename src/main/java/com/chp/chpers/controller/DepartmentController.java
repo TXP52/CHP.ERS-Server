@@ -24,7 +24,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/departments")
 @RequiredArgsConstructor
-@Tag(name = "Quản lý Phòng ban", description = "APIs CRUD cho phòng ban")
+@Tag(name = "Quản lý Bộ phận", description = "APIs CRUD cho bộ phận")
 public class DepartmentController {
 
     private final DepartmentService departmentService;
@@ -32,7 +32,7 @@ public class DepartmentController {
     private final DepartmentRepository deptRepo;
 
     @PostMapping
-    @Operation(summary = "Tạo mới phòng ban (Yêu cầu chờ phê duyệt)")
+    @Operation(summary = "Tạo mới bộ phận (Yêu cầu chờ phê duyệt)")
     @DepartmentPermissions.CanCreate
     public ResponseEntity<APIResponse<Integer>> createDepartment(
             @Valid @RequestBody DepartmentDTO.CreateDepartmentRequest req) {
@@ -63,31 +63,31 @@ public class DepartmentController {
 
         Integer id = departmentService.createDepartment(payload);
 
-        return APIResponse.build(id, "Tạo phòng ban thành công.");
+        return APIResponse.build(id, "Tạo bộ phận thành công.");
     }
 
 
     @PutMapping("/{id}")
-    @Operation(summary = "Cập nhật thông tin phòng ban")
+    @Operation(summary = "Cập nhật thông tin bộ phận")
     @DepartmentPermissions.CanUpdate
     public ResponseEntity<APIResponse<Void>> updateDepartment(
             @PathVariable Integer id,
             @Valid @RequestBody DepartmentDTO.UpdateDepartmentRequest req) {
 
         departmentService.updateDepartment(id, req);
-        return APIResponse.build(null, "Cập nhật phòng ban thành công.");
+        return APIResponse.build(null, "Cập nhật bộ phận thành công.");
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Vô hiệu hoá phòng ban (soft delete)")
+    @Operation(summary = "Vô hiệu hoá bộ phận (soft delete)")
     @DepartmentPermissions.CanDelete
     public ResponseEntity<APIResponse<Void>> disableDepartment(@PathVariable Integer id) {
         departmentService.disableDepartment(id);
-        return APIResponse.build(null, "Vô hiệu hoá phòng ban thành công.");
+        return APIResponse.build(null, "Vô hiệu hoá bộ phận thành công.");
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Lấy chi tiết một phòng ban")
+    @Operation(summary = "Lấy chi tiết một bộ phận")
     @DepartmentPermissions.CanRead
     public ResponseEntity<APIResponse<DepartmentDTO.DepartmentDetail>> getDepartmentDetail(@PathVariable Integer id) {
         DepartmentDTO.DepartmentDetail detail = departmentService.getDepartmentDetail(id);
@@ -95,7 +95,7 @@ public class DepartmentController {
     }
 
     @GetMapping
-    @Operation(summary = "Lấy danh sách tất cả phòng ban chưa bị xóa")
+    @Operation(summary = "Lấy danh sách tất cả bộ phận chưa bị xóa")
     @DepartmentPermissions.CanRead
     public ResponseEntity<APIResponse<DepartmentDTO.DepartmentListResponse>> listDepartments() {
         DepartmentDTO.DepartmentListResponse list = departmentService.listDepartments();
@@ -103,18 +103,18 @@ public class DepartmentController {
     }
 
     @PostMapping("/{departmentId}/users")
-    @Operation(summary = "Gán danh sách người dùng vào một phòng ban")
-    @DepartmentPermissions.CanUpdate // Gán user được xem là hành động "update" phòng ban
+    @Operation(summary = "Gán danh sách người dùng vào một bộ phận")
+    @DepartmentPermissions.CanUpdate // Gán user được xem là hành động "update" bộ phận
     public ResponseEntity<APIResponse<Void>> assignUsersToDepartment(
             @PathVariable Integer departmentId,
             @Valid @RequestBody DepartmentDTO.AssignUserIdsToDepartmentRequest request) {
         departmentService.assignUsersToDepartment(departmentId, request.userIds());
-        String message = String.format("Đã gán %d người dùng vào phòng ban ID %d thành công.", request.userIds().size(), departmentId);
+        String message = String.format("Đã gán %d người dùng vào bộ phận ID %d thành công.", request.userIds().size(), departmentId);
         return APIResponse.build(null, message);
     }
 
     @GetMapping("/{departmentId}/users")
-    @Operation(summary = "Lấy danh sách người dùng theo phòng ban")
+    @Operation(summary = "Lấy danh sách người dùng theo bộ phận")
     @DepartmentPermissions.CanRead
     public ResponseEntity<APIResponse<List<UsersDTO.UserSearchItemDTO>>> getUsersByDepartment(@PathVariable Integer departmentId) {
         List<UsersDTO.UserSearchItemDTO> users = departmentService.getUsersByDepartment(departmentId);
@@ -122,13 +122,13 @@ public class DepartmentController {
     }
 
     @DeleteMapping("/{departmentId}/users")
-    @Operation(summary = "Xoá người dùng khỏi phòng ban")
+    @Operation(summary = "Xoá người dùng khỏi bộ phận")
     @DepartmentPermissions.CanUpdate
     public ResponseEntity<APIResponse<Void>> removeUsersFromDepartment(
             @PathVariable Integer departmentId,
             @Valid @RequestBody DepartmentDTO.RemoveUsersFromDepartmentRequest request) {
         departmentService.removeUsersFromDepartment(departmentId, request.userIds());
-        String message = String.format("Đã xoá %d người dùng khỏi phòng ban ID %d thành công.", request.userIds().size(), departmentId);
+        String message = String.format("Đã xoá %d người dùng khỏi bộ phận ID %d thành công.", request.userIds().size(), departmentId);
         return APIResponse.build(null, message);
     }
 }

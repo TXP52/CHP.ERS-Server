@@ -126,7 +126,7 @@ public class ProjectServiceImpl implements ProjectService {
                 actorUsername
         ));
 
-        // Sự kiện thông báo cho Trưởng phòng ban được chỉ định (MỚI)
+        // Sự kiện thông báo cho Trưởng bộ phận được chỉ định (MỚI)
         if (savedProject.getDepartments() != null) {
             eventPublisher.publishEvent(new DepartmentAssignedToProjectEvent(
                     this, savedProject.getId(), savedProject.getDepartments().getId(), actorUsername
@@ -175,7 +175,7 @@ public class ProjectServiceImpl implements ProjectService {
         if (src.departmentsId() != null) {
             DepartmentEntity department = departmentRepo.findByIdAndIsDeletedFalse(src.departmentsId());
             if (department == null) {
-                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban với ID: " + src.departmentsId());
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy bộ phận với ID: " + src.departmentsId());
             }
             projectEntity.setDepartments(department);
         }
@@ -201,7 +201,7 @@ public class ProjectServiceImpl implements ProjectService {
         String actorUsername = CommonUtils.getCurrentUserName();
         String oldName = projectUpdate.getName(); // Lưu lại tên cũ để dùng cho event
 
-        // 2. <<< LOGIC MỚI: Thông báo khi thay đổi Phòng ban >>>
+        // 2. <<< LOGIC MỚI: Thông báo khi thay đổi Bộ phận >>>
         Integer oldDepartmentId = projectUpdate.getDepartments() != null ? projectUpdate.getDepartments().getId() : null;
         if (dto.departmentsId() != null && !dto.departmentsId().equals(oldDepartmentId)) {
             eventPublisher.publishEvent(new DepartmentAssignedToProjectEvent(this, id, dto.departmentsId(), actorUsername));
@@ -326,7 +326,7 @@ public class ProjectServiceImpl implements ProjectService {
                 ))
                 .orElse(null);
 
-        // Tạo DTO cho phòng ban của dự án, nếu có.
+        // Tạo DTO cho bộ phận của dự án, nếu có.
         DepartmentDTO.DepartmentListItem departmentDTO = null;
         if (project.getDepartments() != null) {
             departmentDTO = new DepartmentDTO.DepartmentListItem(
@@ -570,9 +570,9 @@ public class ProjectServiceImpl implements ProjectService {
             int page,
             int size
     ) {
-        // 1. Kiểm tra xem phòng ban có tồn tại không
+        // 1. Kiểm tra xem bộ phận có tồn tại không
         if (!departmentRepo.existsById(departmentId)) {
-            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban với ID: " + departmentId);
+            throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy bộ phận với ID: " + departmentId);
         }
 
         // 2. Xác định sắp xếp và phân trang
@@ -582,7 +582,7 @@ public class ProjectServiceImpl implements ProjectService {
         Sort finalSort = primarySort.and(secondarySort);
         Pageable pageable = PageRequest.of(page, size, finalSort);
 
-        // 3. Tạo Specification để lọc theo phòng ban và tên tìm kiếm
+        // 3. Tạo Specification để lọc theo bộ phận và tên tìm kiếm
         Specification<ProjectEntity> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("departments").get("id"), departmentId));
@@ -986,7 +986,7 @@ public class ProjectServiceImpl implements ProjectService {
         if (src.departmentsId() != null) {
             DepartmentEntity department = departmentRepo.findByIdAndIsDeletedFalse(src.departmentsId());
             if (department == null) {
-                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban với ID: " + src.departmentsId());
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy bộ phận với ID: " + src.departmentsId());
             }
             projectEntity.setDepartments(department);
         }
@@ -1018,7 +1018,7 @@ public class ProjectServiceImpl implements ProjectService {
         if (src.departmentsId() != null) {
             DepartmentEntity department = departmentRepo.findByIdAndIsDeletedFalse(src.departmentsId());
             if (department == null) {
-                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy phòng ban với ID: " + src.departmentsId());
+                throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy bộ phận với ID: " + src.departmentsId());
             }
             projectEntity.setDepartments(department);
         }
