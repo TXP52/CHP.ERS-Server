@@ -1,4 +1,3 @@
-// TẠO FILE MỚI: chp-cdc/chp-ers.server/CHP-CDC-CHP-ERS.Server-247c2deb06ad52226cef50be989619b3bf3b1415/src/main/java/com/chp/chpers/common/notification/resolver/project/DepartmentAssignedToProjectEventResolver.java
 package com.chp.chpers.common.notification.resolver.project;
 
 import com.chp.chpers.common.event.project.DepartmentAssignedToProjectEvent;
@@ -35,10 +34,11 @@ public class DepartmentAssignedToProjectEventResolver implements NotificationEve
 
     @Override
     public Optional<NotificationContext> resolve(DepartmentAssignedToProjectEvent event) {
+        Optional<UserEntity> actorOpt = userRepo.findOneByUsername(event.getActorUsername());
         Optional<ProjectEntity> projectOpt = projectRepo.findById(event.getProjectId());
         Optional<DepartmentEntity> deptOpt = deptRepo.findById(event.getDepartmentId());
 
-        if (projectOpt.isEmpty() || deptOpt.isEmpty() || deptOpt.get().getDepartmentHead() == null) {
+        if (projectOpt.isEmpty() || deptOpt.isEmpty() || deptOpt.get().getDepartmentHead() == null || actorOpt.isEmpty()) {
             return Optional.empty();
         }
 
@@ -51,6 +51,7 @@ public class DepartmentAssignedToProjectEventResolver implements NotificationEve
         payload.set("params", params);
 
         return Optional.of(NotificationContext.builder()
+                .actor(actorOpt.get())
                 .targetUser(departmentHead)
                 .additionalData(Map.of("project", projectOpt.get(), "department", deptOpt.get()))
                 .navigationPayload(payload)

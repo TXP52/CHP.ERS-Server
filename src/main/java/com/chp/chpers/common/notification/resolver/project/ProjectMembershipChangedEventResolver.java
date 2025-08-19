@@ -1,3 +1,4 @@
+// File: src/main/java/com/chp/chpers/common/notification/resolver/project/ProjectMembershipChangedEventResolver.java
 package com.chp.chpers.common.notification.resolver.project;
 
 import com.chp.chpers.common.event.project.ProjectMembershipChangedEvent;
@@ -31,10 +32,11 @@ public class ProjectMembershipChangedEventResolver implements NotificationEventC
 
     @Override
     public Optional<NotificationContext> resolve(ProjectMembershipChangedEvent event) {
+        Optional<UserEntity> actorOpt = userRepo.findOneByUsername(event.getActorUsername());
         Optional<UserEntity> targetUserOpt = userRepo.findById(event.getTargetUserId());
         Optional<ProjectEntity> projectOpt = projectRepo.findById(event.getProjectId());
 
-        if (targetUserOpt.isEmpty() || projectOpt.isEmpty()) {
+        if (targetUserOpt.isEmpty() || projectOpt.isEmpty() || actorOpt.isEmpty()) { // Kiểm tra cả actorOpt
             return Optional.empty();
         }
 
@@ -45,6 +47,7 @@ public class ProjectMembershipChangedEventResolver implements NotificationEventC
         payload.set("params", params);
 
         return Optional.of(NotificationContext.builder()
+                .actor(actorOpt.get())
                 .targetUser(targetUserOpt.get())
                 .additionalData(Map.of(
                         "project", projectOpt.get(),

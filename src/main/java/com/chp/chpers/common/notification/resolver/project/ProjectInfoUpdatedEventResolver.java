@@ -1,3 +1,4 @@
+// File: src/main/java/com/chp/chpers/common/notification/resolver/project/ProjectInfoUpdatedEventResolver.java
 package com.chp.chpers.common.notification.resolver.project;
 
 import com.chp.chpers.common.event.project.ProjectInfoUpdatedEvent;
@@ -31,9 +32,10 @@ public class ProjectInfoUpdatedEventResolver implements NotificationEventContext
 
     @Override
     public Optional<NotificationContext> resolve(ProjectInfoUpdatedEvent event) {
+        Optional<UserEntity> actorOpt = userRepo.findOneByUsername(event.getActorUsername());
         Optional<ProjectEntity> projectOpt = projectRepo.findById(event.getProjectId());
 
-        if (projectOpt.isEmpty()) {
+        if (projectOpt.isEmpty() || actorOpt.isEmpty()) {
             return Optional.empty();
         }
 
@@ -44,6 +46,7 @@ public class ProjectInfoUpdatedEventResolver implements NotificationEventContext
         payload.set("params", params);
 
         return Optional.of(NotificationContext.builder()
+                .actor(actorOpt.get())
                 .targetUser(null)
                 .additionalData(Map.of("project", projectOpt.get()))
                 .navigationPayload(payload)
