@@ -1,3 +1,4 @@
+// File: src/main/java/com/chp/chpers/service/impl/CertificateStandardServiceImpl.java
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
@@ -7,6 +8,7 @@ import com.chp.chpers.dto.SkillDTO;
 import com.chp.chpers.entity.CertificateStandardEntity;
 import com.chp.chpers.entity.SkillEntity;
 import com.chp.chpers.model.PaginatedResponse;
+import com.chp.chpers.repository.CertificateRepository; // Import mới
 import com.chp.chpers.repository.CertificateStandardRepository;
 import com.chp.chpers.repository.SkillRepository;
 import com.chp.chpers.service.CertificateStandardService;
@@ -24,7 +26,6 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -34,43 +35,15 @@ public class CertificateStandardServiceImpl implements CertificateStandardServic
 
     private final CertificateStandardRepository standardRepository;
     private final SkillRepository skillRepository;
+    private final CertificateRepository certificateRepo; // Thêm dependency
 
     @Override
     @Transactional
     public CertificateStandardDTO.StandardDetail createStandard(CertificateStandardDTO.CreateStandardRequest request) {
-        // Bước 1: Tìm kiếm theo tên, không quan tâm isDeleted
-        Optional<CertificateStandardEntity> existingOpt = standardRepository.findByNameIgnoreCase(request.name());
+        standardRepository.findByNameIgnoreCaseAndIsDeletedFalse(request.name()).ifPresent(existing -> {
+            throw new APIException(ErrorEnum.DUPLICATE_ENTRY, "Chuẩn chứng chỉ với tên '" + request.name() + "' đã tồn tại.");
+        });
 
-        if (existingOpt.isPresent()) {
-            CertificateStandardEntity existingStandard = existingOpt.get();
-            // Bước 2: Nếu tìm thấy...
-            if (Boolean.TRUE.equals(existingStandard.getIsDeleted())) {
-                existingStandard.setIsDeleted(false);
-                existingStandard.setDescription(request.description());
-                existingStandard.setIssuingOrganization(request.issuingOrganization());
-                existingStandard.setType(request.type());
-                existingStandard.setUpdatedAt(LocalDateTime.now());
-                existingStandard.setUpdatedBy(CommonUtils.getCurrentUserName());
-
-                // Xóa các skill cũ và cập nhật skill mới (nếu có)
-                existingStandard.getValidatedSkills().clear();
-                if (!CollectionUtils.isEmpty(request.validatedSkillIds())) {
-                    List<SkillEntity> skills = skillRepository.findByIdInAndIsDeletedFalse(request.validatedSkillIds());
-                    if (skills.size() != request.validatedSkillIds().size()) {
-                        throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Một hoặc nhiều Skill ID không tồn tại hoặc đã bị xóa.");
-                    }
-                    existingStandard.setValidatedSkills(new HashSet<>(skills));
-                }
-
-                CertificateStandardEntity restoredStandard = standardRepository.save(existingStandard);
-                return mapToDetailDTO(restoredStandard);
-            } else {
-                // ...và nó đang hoạt động -> Báo lỗi trùng lặp
-                throw new APIException(ErrorEnum.DUPLICATE_ENTRY, "Chuẩn chứng chỉ với tên '" + request.name() + "' đã tồn tại.");
-            }
-        }
-
-        // Bước 3: Nếu không tìm thấy, tạo mới hoàn toàn
         CertificateStandardEntity standard = CertificateStandardEntity.builder()
                 .name(request.name())
                 .description(request.description())
@@ -103,11 +76,13 @@ public class CertificateStandardServiceImpl implements CertificateStandardServic
         CertificateStandardEntity standard = standardRepository.findByIdAndIsDeletedFalse(standardId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Chuẩn chứng chỉ ID không tìm thấy: " + standardId));
 
-        standardRepository.findByNameIgnoreCaseAndIsDeletedFalse(request.name()).ifPresent(existingStandard -> {
-            if (!existingStandard.getId().equals(standardId)) {
-                throw new APIException(ErrorEnum.DUPLICATE_ENTRY, "Chuẩn chứng chỉ với tên '" + request.name() + "' đã tồn tại.");
-            }
-        });
+        if (!standard.getName().equalsIgnoreCase(request.name())) {
+            standardRepository.findByNameIgnoreCaseAndIsDeletedFalse(request.name()).ifPresent(existingStandard -> {
+                if (!existingStandard.getId().equals(standardId)) {
+                    throw new APIException(ErrorEnum.DUPLICATE_ENTRY, "Chuẩn chứng chỉ với tên '" + request.name() + "' đã tồn tại.");
+                }
+            });
+        }
 
         standard.setName(request.name());
         standard.setDescription(request.description());
@@ -134,6 +109,11 @@ public class CertificateStandardServiceImpl implements CertificateStandardServic
     public void deleteStandard(Integer standardId) {
         CertificateStandardEntity standard = standardRepository.findByIdAndIsDeletedFalse(standardId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Chuẩn chứng chỉ ID không tìm thấy: " + standardId));
+
+        boolean isInUse = certificateRepo.existsByStandard_IdAndIsDeletedFalse(standardId);
+        if (isInUse) {
+            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Không thể xóa. Chuẩn chứng chỉ đang được sử dụng bởi các chứng chỉ của nhân viên.");
+        }
 
         standard.setIsDeleted(true);
         standard.setUpdatedAt(LocalDateTime.now());

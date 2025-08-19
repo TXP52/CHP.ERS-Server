@@ -46,4 +46,7 @@ public interface CertificateRepository extends JpaRepository<CertificateEntity, 
 
     @Query("SELECT c FROM CertificateEntity c WHERE c.isDeleted = false AND c.expiryDate BETWEEN :startDate AND :endDate")
     List<CertificateEntity> findCertificatesExpiringBetween(LocalDate startDate, LocalDate endDate);
+
+    boolean existsByStandard_IdAndIsDeletedFalse(Integer standardId);
+
 }
