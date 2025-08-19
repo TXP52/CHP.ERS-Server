@@ -1,3 +1,4 @@
+// File: src/main/java/com/chp/chpers/config/approval/ApprovalAspect.java
 package com.chp.chpers.config.approval;
 
 import com.chp.chpers.common.constant.ErrorEnum;
@@ -8,8 +9,10 @@ import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.config.security.authz.PermissionChecker;
 import com.chp.chpers.entity.ApprovalRequestEntity;
 import com.chp.chpers.entity.RoleEntity;
+import com.chp.chpers.entity.UserEntity; // Import mới
 import com.chp.chpers.repository.ApprovalRequestRepository;
 import com.chp.chpers.repository.PermissionRepository;
+import com.chp.chpers.repository.UserRepository; // Import mới
 import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -39,6 +42,7 @@ public class ApprovalAspect {
     private final ObjectMapper objectMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final PermissionChecker permChecker;
+    private final UserRepository userRepo; // --- BẮT ĐẦU THAY ĐỔI: Thêm dependency này ---
 
     @Around("@annotation(requiresApproval)")
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -48,20 +52,14 @@ public class ApprovalAspect {
         }
 
         try {
-            // Kiểm tra xem người dùng hiện tại có quyền APPROVE cho resource này không.
-            // Nếu có, permChecker.check sẽ trả về true và không ném exception.
             if (permChecker.check(requiresApproval.resourceCode(), OpEnum.APPROVE)) {
                 log.info("Approval bypass: User has APPROVE permission for resource '{}'. Executing directly.", requiresApproval.resourceCode());
                 return joinPoint.proceed();
             }
         } catch (APIException e) {
-            // Nếu permChecker.check ném APIException (ACCESS_DENIED), điều đó có nghĩa là người dùng
-            // KHÔNG có quyền APPROVE. Đây là trường hợp mong đợi cho người dùng thông thường.
             log.debug("User does not have bypass permission for resource '{}'. Proceeding to create approval request.", requiresApproval.resourceCode());
         }
 
-
-        // Lấy payload từ tham số đầu tiên của phương thức
         Object[] args = joinPoint.getArgs();
         if (args.length == 0) {
             throw new IllegalStateException("Method with @RequiresApproval must have arguments.");
@@ -91,7 +89,6 @@ public class ApprovalAspect {
                 .build();
 
         ApprovalRequestEntity savedRequest = approvalRepo.save(request);
-
         eventPublisher.publishEvent(new ApprovalRequestCreatedEvent(this, savedRequest.getId()));
         log.info("Published ApprovalRequestCreatedEvent for request ID: {}", savedRequest.getId());
 
@@ -104,25 +101,47 @@ public class ApprovalAspect {
     private String resolveDescriptionTemplate(String template, Object dto) {
         Pattern pattern = Pattern.compile("\\{\\{([\\w.]+)\\}\\}");
         Matcher matcher = pattern.matcher(template);
-
         JsonNode rootNode = objectMapper.convertValue(dto, JsonNode.class);
 
         return matcher.replaceAll(match -> {
             String fullPath = match.group(1);
             try {
-                String[] fields = fullPath.split("\\.");
-                JsonNode currentNode = rootNode;
-                for (String field : fields) {
-                    if (currentNode == null || !currentNode.has(field)) {
-                        return match.group(0);
+                if (fullPath.endsWith(".fullName")) {
+                    String idPath = fullPath.replace(".fullName", ".id");
+                    String usernamePath = fullPath.replace(".fullName", ".username");
+
+                    JsonNode idNode = getNodeByPath(rootNode, idPath);
+
+                    if (idNode != null && idNode.canConvertToInt()) {
+                        int userId = idNode.asInt();
+                        return userRepo.findById(userId)
+                                .map(UserEntity::getUsername)
+                                .orElseGet(() -> getNodeByPath(rootNode, usernamePath).asText("N/A")); // Fallback
                     }
-                    currentNode = currentNode.get(field);
                 }
-                return currentNode.asText();
+
+                JsonNode finalNode = getNodeByPath(rootNode, fullPath);
+                return finalNode != null ? finalNode.asText() : match.group(0);
+
             } catch (Exception e) {
-                log.warn("Could not resolve placeholder '{}' in approval description.", fullPath, e);
+                log.warn("Không thể phân giải placeholder '{}' trong mô tả phê duyệt.", fullPath, e);
                 return match.group(0);
             }
         });
+    }
+
+    /**
+     * Helper method to traverse a JsonNode using a dot-separated path.
+     */
+    private JsonNode getNodeByPath(JsonNode rootNode, String path) {
+        String[] fields = path.split("\\.");
+        JsonNode currentNode = rootNode;
+        for (String field : fields) {
+            if (currentNode == null || !currentNode.has(field)) {
+                return null;
+            }
+            currentNode = currentNode.get(field);
+        }
+        return currentNode;
     }
 }
