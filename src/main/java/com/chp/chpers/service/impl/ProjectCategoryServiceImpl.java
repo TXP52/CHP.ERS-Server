@@ -6,6 +6,7 @@ import com.chp.chpers.dto.ProjectCategoryDTO;
 import com.chp.chpers.entity.ProjectCategoryEntity;
 import com.chp.chpers.model.PaginatedResponse;
 import com.chp.chpers.repository.ProjectCategoryRepository;
+import com.chp.chpers.repository.ProjectParticipationRepository; // Import mới
 import com.chp.chpers.service.ProjectCategoryService;
 import com.chp.chpers.util.CommonUtils;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -27,8 +28,8 @@ import java.util.stream.Collectors;
 public class ProjectCategoryServiceImpl implements ProjectCategoryService {
 
     private final ProjectCategoryRepository projectCategoryRepo;
+    private final ProjectParticipationRepository projectParticipationRepo;
 
-    // Hàm snapshot này nên được đặt trong CommonUtils.java
     private ObjectNode toProjectCategorySnapshot(ProjectCategoryEntity pc) {
         ObjectNode node = CommonUtils.MAPPER.createObjectNode();
         if (pc == null) return node;
@@ -45,10 +46,9 @@ public class ProjectCategoryServiceImpl implements ProjectCategoryService {
     @Override
     @Transactional
     public Integer createProjectCategory(ProjectCategoryDTO.CreateProjectCategoryRequest request) {
-        // Có thể thêm kiểm tra trùng tên nếu cần
-        // projectCategoryRepo.findByProjectNameAndIsDeletedFalse(request.projectName()).ifPresent(e -> {
-        // throw new APIException(ErrorEnum.DUPLICATE_ENTRY, "Tên loại dự án đã tồn tại");
-        // });
+        projectCategoryRepo.findByProjectNameIgnoreCaseAndIsDeletedFalse(request.projectName()).ifPresent(e -> {
+            throw new APIException(ErrorEnum.DUPLICATE_ENTRY, "Tên loại dự án đã tồn tại");
+        });
 
         ProjectCategoryEntity category = ProjectCategoryEntity.builder()
                 .projectName(request.projectName())
@@ -73,12 +73,18 @@ public class ProjectCategoryServiceImpl implements ProjectCategoryService {
         ProjectCategoryEntity category = projectCategoryRepo.findById(categoryId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "ProjectCategory ID không tìm thấy: " + categoryId));
 
-        // Snapshot
+        if (!category.getProjectName().equalsIgnoreCase(request.projectName())) {
+            projectCategoryRepo.findByProjectNameIgnoreCaseAndIsDeletedFalse(request.projectName()).ifPresent(existing -> {
+                if (!existing.getId().equals(categoryId)) {
+                    throw new APIException(ErrorEnum.DUPLICATE_ENTRY, "Tên loại dự án '" + request.projectName() + "' đã tồn tại.");
+                }
+            });
+        }
+
         ObjectNode snapshot = toProjectCategorySnapshot(category);
         ArrayNode newHistory = CommonUtils.appendHistory(category.getHistory(), snapshot);
         category.setHistory(newHistory);
 
-        // Update
         category.setProjectName(request.projectName());
         category.setConstructionLevel(request.constructionLevel());
         category.setProjectType(request.projectType());
@@ -95,7 +101,11 @@ public class ProjectCategoryServiceImpl implements ProjectCategoryService {
         ProjectCategoryEntity category = projectCategoryRepo.findById(categoryId)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "ProjectCategory ID không tìm thấy: " + categoryId));
 
-        // Snapshot
+        boolean isInUse = projectParticipationRepo.existsByProjectCategory_IdAndIsDeletedFalse(categoryId);
+        if (isInUse) {
+            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Không thể xóa. Loại dự án đang được sử dụng trong Kinh nghiệm dự án.");
+        }
+
         ObjectNode snapshot = toProjectCategorySnapshot(category);
         ArrayNode newHistory = CommonUtils.appendHistory(category.getHistory(), snapshot);
         category.setHistory(newHistory);
@@ -106,6 +116,7 @@ public class ProjectCategoryServiceImpl implements ProjectCategoryService {
         projectCategoryRepo.save(category);
     }
 
+    // ... các phương thức còn lại không thay đổi ...
     @Override
     public ProjectCategoryDTO.ProjectCategoryDetail getProjectCategoryDetail(Integer categoryId) {
         ProjectCategoryEntity pc = projectCategoryRepo.findById(categoryId)

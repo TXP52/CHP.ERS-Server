@@ -13,4 +13,5 @@ public interface WorkExperienceRepository extends JpaRepository<WorkExperienceEn
 
     boolean existsByCompanyCategory_IdAndIsDeletedFalse(Integer companyCategoryId);
 
+
 }
