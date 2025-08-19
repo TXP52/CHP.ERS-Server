@@ -21,4 +21,5 @@ public interface ProjectParticipationRepository extends JpaRepository<ProjectPar
 
     boolean existsByWorkedForCompanyCategory_IdAndIsDeletedFalse(Integer companyCategoryId);
 
+
 }

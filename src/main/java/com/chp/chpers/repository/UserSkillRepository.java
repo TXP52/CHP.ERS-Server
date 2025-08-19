@@ -14,4 +14,7 @@ public interface UserSkillRepository extends JpaRepository<UserSkillEntity, Inte
 
     // Kiểm tra duy nhất user sở hữu skill đó
     Optional<UserSkillEntity> findByUser_IdAndSkill_Id(Integer userId, Integer skillId);
+
+    boolean existsBySkill_IdAndIsDeletedFalse(Integer skillId);
+
 }

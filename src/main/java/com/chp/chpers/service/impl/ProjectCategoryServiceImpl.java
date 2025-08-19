@@ -1,3 +1,4 @@
+// File: src/main/java/com/chp/chpers/service/impl/ProjectCategoryServiceImpl.java
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
@@ -71,7 +72,7 @@ public class ProjectCategoryServiceImpl implements ProjectCategoryService {
     @Transactional
     public void updateProjectCategory(Integer categoryId, ProjectCategoryDTO.UpdateProjectCategoryRequest request) {
         ProjectCategoryEntity category = projectCategoryRepo.findById(categoryId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "ProjectCategory ID không tìm thấy: " + categoryId));
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy: " + categoryId));
 
         if (!category.getProjectName().equalsIgnoreCase(request.projectName())) {
             projectCategoryRepo.findByProjectNameIgnoreCaseAndIsDeletedFalse(request.projectName()).ifPresent(existing -> {
@@ -99,11 +100,11 @@ public class ProjectCategoryServiceImpl implements ProjectCategoryService {
     @Transactional
     public void deleteProjectCategory(Integer categoryId) {
         ProjectCategoryEntity category = projectCategoryRepo.findById(categoryId)
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "ProjectCategory ID không tìm thấy: " + categoryId));
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy: " + categoryId));
 
         boolean isInUse = projectParticipationRepo.existsByProjectCategory_IdAndIsDeletedFalse(categoryId);
         if (isInUse) {
-            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Không thể xóa. Loại dự án đang được sử dụng trong Kinh nghiệm dự án.");
+            throw new APIException(ErrorEnum.OPERATION_NOT_ALLOWED, "Không thể xóa. Danh mục dự án đang được sử dụng trong Kinh nghiệm dự án.");
         }
 
         ObjectNode snapshot = toProjectCategorySnapshot(category);
@@ -121,7 +122,7 @@ public class ProjectCategoryServiceImpl implements ProjectCategoryService {
     public ProjectCategoryDTO.ProjectCategoryDetail getProjectCategoryDetail(Integer categoryId) {
         ProjectCategoryEntity pc = projectCategoryRepo.findById(categoryId)
                 .filter(c -> !Boolean.TRUE.equals(c.getIsDeleted()))
-                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "ProjectCategory ID không tìm thấy: " + categoryId));
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy: " + categoryId));
 
         return ProjectCategoryDTO.ProjectCategoryDetail.builder()
                 .id(pc.getId())

@@ -37,4 +37,7 @@ public interface CertificateStandardRepository extends JpaRepository<Certificate
 
     Optional<CertificateStandardEntity> findByNameIgnoreCase(String name);
 
+    boolean existsByValidatedSkills_IdAndIsDeletedFalse(Integer skillId);
+
+
 }
