@@ -337,11 +337,10 @@ public class UserServiceImpl implements UserService {
 
             // (C) Lọc theo companyId nếu parameter companyId được cung cấp
             if (companyId != null) {
-                // Join qua bảng hợp đồng để lọc theo công ty
                 Join<UserEntity, EmployeeContractEntity> contractJoin = root.join("employeeContracts", JoinType.LEFT);
                 Join<EmployeeContractEntity, CompanyEntity> companyJoin = contractJoin.join("company", JoinType.LEFT);
                 predicates.add(criteriaBuilder.equal(companyJoin.get("id"), companyId));
-                // Thêm điều kiện để chỉ lấy hợp đồng còn hiệu lực và chưa bị xóa
+
                 predicates.add(criteriaBuilder.isFalse(contractJoin.get("isDeleted")));
                 predicates.add(criteriaBuilder.lessThanOrEqualTo(contractJoin.get("effectiveDate"), LocalDate.now()));
                 predicates.add(criteriaBuilder.or(
