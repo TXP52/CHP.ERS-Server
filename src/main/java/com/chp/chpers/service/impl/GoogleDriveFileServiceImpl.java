@@ -4,7 +4,9 @@ import com.chp.chpers.dto.FileDTO;
 import com.chp.chpers.service.FileService;
 import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
 import com.google.api.client.http.FileContent;
+import com.google.api.client.http.HttpRequestInitializer;
 import com.google.api.client.http.HttpTransport;
+import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.JsonFactory;
 import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.services.drive.Drive;
@@ -28,6 +30,7 @@ import java.security.GeneralSecurityException;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 @Service
@@ -46,41 +49,45 @@ public class GoogleDriveFileServiceImpl implements FileService {
     private static final JsonFactory JSON_FACTORY = GsonFactory.getDefaultInstance();
 
     private Drive getDriveService() throws IOException, GeneralSecurityException {
-        HttpTransport httpTransport = GoogleNetHttpTransport.newTrustedTransport();
-        GoogleCredentials credentials;
+        // Tăng thời gian chờ (timeout) cho kết nối và đọc dữ liệu lên 60 giây
+        final int TIMEOUT_SECONDS = 60;
 
-        // Lấy chuỗi credentials ĐÃ ĐƯỢC MÃ HÓA BASE64 từ biến môi trường
+        // Tạo một HttpTransport với builder để có thể tùy chỉnh
+        HttpTransport httpTransport = new NetHttpTransport.Builder().build();
+
+        // Lấy thông tin credentials từ biến môi trường hoặc file
+        GoogleCredentials credentials;
         String encodedCredentials = System.getenv("GDRIVE_CREDENTIALS_JSON");
 
         if (encodedCredentials != null && !encodedCredentials.isEmpty()) {
-            // Chạy trên môi trường PROD (Cloud Run)
             log.info("Found 'GDRIVE_CREDENTIALS_JSON' env var. Decoding from Base64...");
-
-            // BƯỚC QUAN TRỌNG: GIẢI MÃ BASE64 TRƯỚC
             byte[] decodedBytes = Base64.getDecoder().decode(encodedCredentials);
-
-            // Tạo InputStream từ chuỗi đã được giải mã
-            InputStream credentialsStream = new ByteArrayInputStream(decodedBytes);
-            credentials = GoogleCredentials.fromStream(credentialsStream)
-                    .createScoped(Collections.singleton(DriveScopes.DRIVE));
-
+            try (InputStream credentialsStream = new ByteArrayInputStream(decodedBytes)) {
+                credentials = GoogleCredentials.fromStream(credentialsStream)
+                        .createScoped(Collections.singleton(DriveScopes.DRIVE));
+            }
         } else if (credentialsResource != null && credentialsResource.exists()) {
-            // Chạy trên môi trường DEV, đọc từ file path (không cần Base64)
             log.info("Loading Google Drive credentials from resource file: {}", credentialsResource.getFilename());
-            credentials = GoogleCredentials.fromStream(credentialsResource.getInputStream())
-                    .createScoped(Collections.singleton(DriveScopes.DRIVE));
-
+            try (InputStream credentialsStream = credentialsResource.getInputStream()) {
+                credentials = GoogleCredentials.fromStream(credentialsStream)
+                        .createScoped(Collections.singleton(DriveScopes.DRIVE));
+            }
         } else {
-            // Trường hợp dự phòng hoặc không tìm thấy credentials
             throw new IOException("Google Drive credentials not found. Please set either GDRIVE_CREDENTIALS_JSON env var or gdrive.service-account.credentials-path property.");
         }
 
+        // Tạo một Initializer để áp dụng cài đặt timeout cho mọi request được tạo ra
+        HttpRequestInitializer requestInitializer = request -> {
+            request.setConnectTimeout((int) TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
+            request.setReadTimeout((int) TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
+        };
 
+        // Build Drive service và gắn Initializer vào
         return new Drive.Builder(httpTransport, JSON_FACTORY, new HttpCredentialsAdapter(credentials))
                 .setApplicationName(applicationName)
+                .setHttpRequestInitializer(requestInitializer) // Áp dụng cấu hình timeout
                 .build();
     }
-
 
     private String getOrCreateFolder(String path, Drive drive) throws IOException {
         String parentId = getChpErsRootFolderId(drive);
