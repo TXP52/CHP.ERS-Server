@@ -99,40 +99,45 @@ public class CompanyServiceImpl implements CompanyService {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công ty với id: " + id);
         }
 
-        // (Logic kiểm tra tax code và director giữ nguyên...)
-        Optional<CompanyEntity> companyWithSameTaxCode = companyRepo.findByTaxCodeAndIsDeletedFalse(dto.taxCode());
-        if (companyWithSameTaxCode.isPresent()) {
-            CompanyEntity existingCompany = companyWithSameTaxCode.get();
+        // Kiểm tra xem mã số thuế mới có bị trùng với công ty khác không
+        companyRepo.findByTaxCodeAndIsDeletedFalse(dto.taxCode()).ifPresent(existingCompany -> {
             if (!existingCompany.getId().equals(id)) {
                 throw new APIException(ErrorEnum.COMPANY_EXIST, "Công ty với mã số thuế '" + dto.taxCode() + "' đã tồn tại.");
             }
-        }
+        });
+
+        // Kiểm tra sự tồn tại của giám đốc
         UserEntity director = userRepo.findById(dto.directorId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy directorId: " + dto.directorId()));
 
+        // --- Bắt đầu luồng xử lý đã sửa lỗi ---
 
-        // --- BẮT ĐẦU THAY ĐỔI LOGIC ---
-
-        // 1. Ghi lại lịch sử
+        // 1. Ghi lại lịch sử thay đổi của trạng thái cũ
         ObjectNode snap = CommonUtils.toCompanySnapshot(company);
         ArrayNode newHistory = CommonUtils.appendHistory(company.getHistory(), snap);
         company.setHistory(newHistory);
 
-        // 2. Sao chép tất cả các trường từ DTO (bao gồm cả trường logo nếu có)
+        // Lưu lại tên cũ để dùng cho việc phát sự kiện
+        String oldName = company.getName();
+
+        // 2. Cập nhật các trường thông tin văn bản từ DTO
         copyUpdateFields(dto, company);
         company.setDirector(director);
         company.setUpdatedAt(LocalDateTime.now());
         company.setUpdatedBy(CommonUtils.getCurrentUserName());
 
-        // 3. Xử lý file upload (nếu có, nó sẽ ghi đè lên URL logo từ DTO)
+        // 3. Xử lý file logo
         if (logoFile != null && !logoFile.isEmpty()) {
+            // Nếu có file mới, KHÔNG set logo về null.
+            // Cứ lưu các thông tin khác trước.
+            companyRepo.save(company);
+
+            // Sau đó, bắt đầu quá trình upload bất đồng bộ.
+            // Tác vụ này sẽ tự cập nhật URL vào DB sau khi hoàn tất.
             try {
                 byte[] fileContent = logoFile.getBytes();
                 String destinationPath = fileLocationHelper.generateDestinationPath("companies", id, company.getName(), "logos");
                 String newFileName = fileLocationHelper.generateNewFileName("COMPANY", id, "logo", logoFile);
-
-                // Xóa URL cũ trước khi upload file mới để tránh hiển thị link cũ tạm thời
-                company.setLogo(null);
 
                 asyncFileService.uploadAndAssociateFile(
                         fileContent,
@@ -145,13 +150,13 @@ public class CompanyServiceImpl implements CompanyService {
             } catch (IOException e) {
                 throw new APIException(ErrorEnum.STORAGE_ERROR, "Lỗi khi đọc file logo: " + e.getMessage());
             }
+        } else {
+            // Nếu không có file mới, chỉ cần cập nhật URL từ DTO (nếu có) và lưu lại.
+            company.setLogo(dto.logo());
+            companyRepo.save(company);
         }
 
-        // 4. Lưu lại các thay đổi vào DB
-        companyRepo.save(company);
-
-        // 5. Phát sự kiện (giữ nguyên)
-        String oldName = company.getName(); // Giả sử oldName được lấy trước khi copy
+        // 4. Phát sự kiện sau khi các thay đổi đã được xử lý
         eventPublisher.publishEvent(new CompanyUpdatedEvent(this, company.getId(), oldName, company.getName()));
         eventPublisher.publishEvent(new CompanyInfoUpdatedEvent(this, id, CommonUtils.getCurrentUserName()));
     }
