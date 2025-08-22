@@ -44,14 +44,10 @@ jobs:
           docker build -t $IMAGE .
           docker push $IMAGE
 
-      # TẠO FILE MÔI TRƯỜNG MỘT CÁCH AN TOÀN
+      # TẠO FILE MÔI TRƯỜNG (ĐÃ SỬA LẠI)
       - name: Create environment file for Cloud Run
-        env:
-          # Đưa JSON vào biến môi trường của step để xử lý an toàn
-          GDRIVE_JSON_CONTENT: ${{ secrets.GDRIVE_SA_KEY }}
         run: |
           # Bắt đầu ghi file env.yaml
-          # Ghi các biến đơn giản trước
           printf 'SPRING_PROFILES_ACTIVE: "prod"\n' > env.yaml
           printf 'SPRING_DATASOURCE_URL: "${{ secrets.PROD_DB_URL }}"\n' >> env.yaml
           printf 'SPRING_DATASOURCE_USERNAME: "${{ secrets.PROD_DB_USERNAME }}"\n' >> env.yaml
@@ -66,13 +62,7 @@ jobs:
           printf 'SPRING_DATA_REDIS_HOST: "${{ secrets.PROD_REDIS_HOST }}"\n' >> env.yaml
           printf 'SPRING_DATA_REDIS_PORT: "${{ secrets.PROD_REDIS_PORT }}"\n' >> env.yaml
           printf 'SPRING_DATA_REDIS_PASSWORD: "${{ secrets.PROD_REDIS_PASSWORD }}"\n' >> env.yaml
-
-
-          # Xử lý biến JSON phức tạp
-          # Ghi key và ký tự literal block '|'
-          printf 'GDRIVE_CREDENTIALS_JSON: |\n' >> env.yaml
-          # Ghi nội dung JSON, thêm 2 khoảng trắng thụt đầu dòng cho mỗi dòng
-          printf '%s' "$GDRIVE_JSON_CONTENT" | sed 's/^/  /' >> env.yaml
+          printf 'GDRIVE_CREDENTIALS_JSON: "${{ secrets.GDRIVE_CREDENTIALS_JSON }}"\n' >> env.yaml
 
       # DEPLOY SỬ DỤNG FILE MÔI TRƯỜNG
       - name: Deploy to Cloud Run
