@@ -57,7 +57,7 @@ jobs:
           printf 'SPRING_DATASOURCE_USERNAME: "${{ secrets.PROD_DB_USERNAME }}"\n' >> env.yaml
           printf 'SPRING_DATASOURCE_PASSWORD: "${{ secrets.PROD_DB_PASSWORD }}"\n' >> env.yaml
           printf 'JWT_SECRET_KEY: "${{ secrets.PROD_JWT_SECRET }}"\n' >> env.yaml
-          printf 'JWT_EXPIRATION: "1d"\n' >> env.yaml
+          printf 'JWT_EXPIRATION: "1h"\n' >> env.yaml
           printf 'JWT_REFRESH_EXPIRATION: "7d"\n' >> env.yaml
           printf 'GOOGLE_CLIENT_ID: "${{ secrets.PROD_GOOGLE_CLIENT_ID }}"\n' >> env.yaml
           printf 'GOOGLE_CLIENT_SECRET: "${{ secrets.GCP_GOOGLE_CLIENT_SECRET }}"\n' >> env.yaml
