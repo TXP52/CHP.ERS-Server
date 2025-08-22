@@ -367,11 +367,14 @@ public class UserServiceImpl implements UserService {
                             ? user.getDepartment().getName()
                             : "";
 
-                    String companies = (user.getDirectedCompanies() != null && !user.getDirectedCompanies().isEmpty())
-                            ? user.getDirectedCompanies().stream()
+                    String companies = (user.getEmployeeContracts() != null && !user.getEmployeeContracts().isEmpty())
+                            ? user.getEmployeeContracts().stream()
+                            .filter(c -> c != null && Boolean.FALSE.equals(c.getIsDeleted()))
+                            .filter(c -> c.getEffectiveDate() != null && !c.getEffectiveDate().isAfter(LocalDate.now()))
+                            .filter(c -> c.getExpiryDate() == null || !c.getExpiryDate().isBefore(LocalDate.now()))
+                            .map(c -> c.getCompany().getName())
                             .filter(Objects::nonNull)
-                            .map(CompanyEntity::getName)
-                            .filter(Objects::nonNull)
+                            .distinct() // Tránh trường hợp một người có nhiều hợp đồng với cùng 1 công ty
                             .collect(Collectors.joining(", "))
                             : "";
 
@@ -654,16 +657,13 @@ public class UserServiceImpl implements UserService {
                 predicates.add(cb.exists(projectSubquery));
             }
             if (criteria.companyIds() != null && !criteria.companyIds().isEmpty()) {
-                // Sử dụng subquery để join qua bảng hợp đồng
+                // Subquery to find users via EmployeeContract
                 Subquery<Integer> contractSubquery = query.subquery(Integer.class);
                 Root<EmployeeContractEntity> contractRoot = contractSubquery.from(EmployeeContractEntity.class);
                 contractSubquery.select(contractRoot.get("user").get("id"))
                         .where(
-                                // Điều kiện join: user_id phải khớp
                                 cb.equal(contractRoot.get("user").get("id"), root.get("id")),
-                                // Lọc theo danh sách companyId
                                 contractRoot.get("company").get("id").in(criteria.companyIds()),
-                                // Chỉ lấy hợp đồng chưa bị xóa và còn hiệu lực
                                 cb.isFalse(contractRoot.get("isDeleted")),
                                 cb.lessThanOrEqualTo(contractRoot.get("effectiveDate"), LocalDate.now()),
                                 cb.or(
@@ -671,7 +671,21 @@ public class UserServiceImpl implements UserService {
                                         cb.greaterThanOrEqualTo(contractRoot.get("expiryDate"), LocalDate.now())
                                 )
                         );
-                predicates.add(cb.exists(contractSubquery));
+
+                // Subquery to find users via WorkExperience
+                Subquery<Integer> workExpSubquery = query.subquery(Integer.class);
+                Root<WorkExperienceEntity> workExpRoot = workExpSubquery.from(WorkExperienceEntity.class);
+                workExpSubquery.select(workExpRoot.get("user").get("id"))
+                        .where(
+                                cb.equal(workExpRoot.get("user").get("id"), root.get("id")),
+                                workExpRoot.get("companyCategory").get("id").in(criteria.companyIds())
+                        );
+
+                // Add a predicate that checks if the user exists in EITHER subquery
+                predicates.add(cb.or(
+                        cb.exists(contractSubquery),
+                        cb.exists(workExpSubquery)
+                ));
             }
 
             return cb.and(predicates.toArray(new Predicate[0]));
