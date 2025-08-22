@@ -147,11 +147,14 @@ public class UserServiceImpl implements UserService {
                             ? user.getDepartment().getName()
                             : "";
 
-                    String companies = (user.getDirectedCompanies() != null && !user.getDirectedCompanies().isEmpty())
-                            ? user.getDirectedCompanies().stream()
+                    String companies = (user.getEmployeeContracts() != null && !user.getEmployeeContracts().isEmpty())
+                            ? user.getEmployeeContracts().stream()
+                            .filter(c -> c != null && Boolean.FALSE.equals(c.getIsDeleted()))
+                            .filter(c -> c.getEffectiveDate() != null && !c.getEffectiveDate().isAfter(LocalDate.now()))
+                            .filter(c -> c.getExpiryDate() == null || !c.getExpiryDate().isBefore(LocalDate.now()))
+                            .map(c -> c.getCompany().getName())
                             .filter(Objects::nonNull)
-                            .map(CompanyEntity::getName)
-                            .filter(Objects::nonNull)
+                            .distinct() // Tránh trường hợp một người có nhiều hợp đồng với cùng 1 công ty
                             .collect(Collectors.joining(", "))
                             : "";
 
@@ -334,9 +337,17 @@ public class UserServiceImpl implements UserService {
 
             // (C) Lọc theo companyId nếu parameter companyId được cung cấp
             if (companyId != null) {
-                // Join với bảng directedCompanies và lọc theo ID company
-                Join<UserEntity, CompanyEntity> companyJoin = root.join("directedCompanies", JoinType.LEFT);
+                // Join qua bảng hợp đồng để lọc theo công ty
+                Join<UserEntity, EmployeeContractEntity> contractJoin = root.join("employeeContracts", JoinType.LEFT);
+                Join<EmployeeContractEntity, CompanyEntity> companyJoin = contractJoin.join("company", JoinType.LEFT);
                 predicates.add(criteriaBuilder.equal(companyJoin.get("id"), companyId));
+                // Thêm điều kiện để chỉ lấy hợp đồng còn hiệu lực và chưa bị xóa
+                predicates.add(criteriaBuilder.isFalse(contractJoin.get("isDeleted")));
+                predicates.add(criteriaBuilder.lessThanOrEqualTo(contractJoin.get("effectiveDate"), LocalDate.now()));
+                predicates.add(criteriaBuilder.or(
+                        criteriaBuilder.isNull(contractJoin.get("expiryDate")),
+                        criteriaBuilder.greaterThanOrEqualTo(contractJoin.get("expiryDate"), LocalDate.now())
+                ));
             }
 
             // Dùng distinct để tránh kết quả bị trùng lặp khi join với các bảng collection (ManyToMany)
@@ -644,12 +655,24 @@ public class UserServiceImpl implements UserService {
                 predicates.add(cb.exists(projectSubquery));
             }
             if (criteria.companyIds() != null && !criteria.companyIds().isEmpty()) {
-                Subquery<Integer> companySubquery = query.subquery(Integer.class);
-                Root<WorkExperienceEntity> companyRoot = companySubquery.from(WorkExperienceEntity.class);
-                companySubquery.select(companyRoot.get("user").get("id"))
-                        .where(cb.equal(companyRoot.get("user").get("id"), root.get("id")),
-                                companyRoot.get("companyCategory").get("id").in(criteria.companyIds()));
-                predicates.add(cb.exists(companySubquery));
+                // Sử dụng subquery để join qua bảng hợp đồng
+                Subquery<Integer> contractSubquery = query.subquery(Integer.class);
+                Root<EmployeeContractEntity> contractRoot = contractSubquery.from(EmployeeContractEntity.class);
+                contractSubquery.select(contractRoot.get("user").get("id"))
+                        .where(
+                                // Điều kiện join: user_id phải khớp
+                                cb.equal(contractRoot.get("user").get("id"), root.get("id")),
+                                // Lọc theo danh sách companyId
+                                contractRoot.get("company").get("id").in(criteria.companyIds()),
+                                // Chỉ lấy hợp đồng chưa bị xóa và còn hiệu lực
+                                cb.isFalse(contractRoot.get("isDeleted")),
+                                cb.lessThanOrEqualTo(contractRoot.get("effectiveDate"), LocalDate.now()),
+                                cb.or(
+                                        cb.isNull(contractRoot.get("expiryDate")),
+                                        cb.greaterThanOrEqualTo(contractRoot.get("expiryDate"), LocalDate.now())
+                                )
+                        );
+                predicates.add(cb.exists(contractSubquery));
             }
 
             return cb.and(predicates.toArray(new Predicate[0]));
@@ -660,11 +683,16 @@ public class UserServiceImpl implements UserService {
         List<UsersDTO.UserListDTO> userListDTOs = userPage.getContent().stream()
                 .map(user -> {
                     String deptName = (user.getDepartment() != null) ? user.getDepartment().getName() : "";
-                    String companies = user.getDirectedCompanies().stream()
+                    String companies = (user.getEmployeeContracts() != null && !user.getEmployeeContracts().isEmpty())
+                            ? user.getEmployeeContracts().stream()
+                            .filter(c -> c != null && Boolean.FALSE.equals(c.getIsDeleted()))
+                            .filter(c -> c.getEffectiveDate() != null && !c.getEffectiveDate().isAfter(LocalDate.now()))
+                            .filter(c -> c.getExpiryDate() == null || !c.getExpiryDate().isBefore(LocalDate.now()))
+                            .map(c -> c.getCompany().getName())
                             .filter(Objects::nonNull)
-                            .map(CompanyEntity::getName)
-                            .filter(Objects::nonNull)
-                            .collect(Collectors.joining(", "));
+                            .distinct()
+                            .collect(Collectors.joining(", "))
+                            : "";
                     String roleNames = user.getRoles().stream()
                             .filter(Objects::nonNull)
                             .map(RoleEntity::getName)
