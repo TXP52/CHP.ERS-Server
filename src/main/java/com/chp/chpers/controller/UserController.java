@@ -58,33 +58,24 @@ public class UserController {
 
 
     @GetMapping("/list")
-    @Operation(summary = "Danh sách người dùng với filter, sort, search")
+    @Operation(summary = "Lấy danh sách người dùng với các bộ lọc và tìm kiếm")
     public ResponseEntity<APIResponse<PaginatedResponse<UserListDTO>>> getUserList(
             @RequestParam(name = "roleId", required = false) Integer roleId,
             @RequestParam(name = "departmentId", required = false) Integer departmentId,
             @RequestParam(name = "companyId", required = false) Integer companyId,
+            @RequestParam(name = "searchTerm", required = false) String searchTerm,
+            @RequestParam(name = "searchBy", defaultValue = "all") String searchBy,
             @RequestParam(name = "sortBy", defaultValue = "username") String sortBy,
             @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size
     ) {
-        PaginatedResponse<UserListDTO> userList = userService.getUserList(roleId, departmentId, companyId, sortBy, sortDir, page, size);
+        PaginatedResponse<UserListDTO> userList = userService.searchUsersUnified(
+                searchTerm, searchBy, page, size, sortBy, sortDir, roleId, departmentId, companyId
+        );
         return APIResponse.build(userList);
     }
 
-    @GetMapping("/search")
-    @Operation(summary = "Tìm kiếm và lọc người dùng theo nhiều tiêu chí")
-    public ResponseEntity<APIResponse<PaginatedResponse<UserListDTO>>> searchUsers(
-            @RequestParam(name = "searchTerm", required = false) String searchTerm,
-            @RequestParam(name = "searchBy", defaultValue = "all") String searchBy,
-            @RequestParam(name = "page", defaultValue = "0") int page,
-            @RequestParam(name = "size", defaultValue = "10") int size,
-            @RequestParam(name = "sortBy", defaultValue = "username") String sortBy,
-            @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir
-    ) {
-        PaginatedResponse<UserListDTO> response = userService.searchUsersUnified(searchTerm, searchBy, page, size, sortBy, sortDir);
-        return APIResponse.build(response);
-    }
 
     @GetMapping("/search-options")
     @Operation(summary = "Lấy các tùy chọn cho bộ lọc tìm kiếm nâng cao")

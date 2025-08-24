@@ -63,7 +63,11 @@ public class UserServiceImpl implements UserService {
             int page,
             int size,
             String sortBy,
-            String sortDir) {
+            String sortDir,
+            Integer roleId,
+            Integer departmentId,
+            Integer companyId
+    ) {
 
         Sort sort = Sort.by(StringUtils.hasText(sortBy) ? sortBy : "username");
         sort = "asc".equalsIgnoreCase(sortDir) ? sort.ascending() : sort.descending();
@@ -75,7 +79,26 @@ public class UserServiceImpl implements UserService {
             // Luôn chỉ lấy user chưa bị xóa
             predicates.add(cb.equal(root.get("isDeleted"), false));
 
-            // Nếu có searchTerm, áp dụng logic tìm kiếm theo searchBy
+            // --- Tích hợp Filter bằng ID ---
+            if (roleId != null) {
+                Join<UserEntity, RoleEntity> roleJoin = root.join("roles", JoinType.LEFT);
+                predicates.add(cb.equal(roleJoin.get("id"), roleId));
+            }
+            if (departmentId != null) {
+                predicates.add(cb.equal(root.get("department").get("id"), departmentId));
+            }
+            if (companyId != null) {
+                Join<UserEntity, EmployeeContractEntity> contractJoin = root.join("employeeContracts", JoinType.LEFT);
+                Join<EmployeeContractEntity, CompanyEntity> companyJoin = contractJoin.join("company", JoinType.LEFT);
+                predicates.add(cb.equal(companyJoin.get("id"), companyId));
+                predicates.add(cb.isFalse(contractJoin.get("isDeleted")));
+                predicates.add(cb.lessThanOrEqualTo(contractJoin.get("effectiveDate"), LocalDate.now()));
+                predicates.add(cb.or(
+                        cb.isNull(contractJoin.get("expiryDate")),
+                        cb.greaterThanOrEqualTo(contractJoin.get("expiryDate"), LocalDate.now())
+                ));
+            }
+
             if (StringUtils.hasText(searchTerm)) {
                 String likePattern = "%" + searchTerm.toLowerCase() + "%";
 
@@ -112,7 +135,6 @@ public class UserServiceImpl implements UserService {
 
                     case "all":
                     default:
-                        // Tìm kiếm trong tất cả các trường
                         Join<UserEntity, UserInfoEntity> allUserInfoJoin = root.join("userInfo", JoinType.LEFT);
                         Join<UserEntity, RoleEntity> allRoleJoin = root.join("roles", JoinType.LEFT);
                         Join<UserEntity, DepartmentEntity> allDeptJoin = root.join("department", JoinType.LEFT);
@@ -154,7 +176,7 @@ public class UserServiceImpl implements UserService {
                             .filter(c -> c.getExpiryDate() == null || !c.getExpiryDate().isBefore(LocalDate.now()))
                             .map(c -> c.getCompany().getName())
                             .filter(Objects::nonNull)
-                            .distinct() // Tránh trường hợp một người có nhiều hợp đồng với cùng 1 công ty
+                            .distinct()
                             .collect(Collectors.joining(", "))
                             : "";
 
@@ -188,6 +210,7 @@ public class UserServiceImpl implements UserService {
                 userPage.getTotalPages()
         );
     }
+
 
     @Override
     public UsersDTO.UserDTO getUserDetail(Integer userId) {

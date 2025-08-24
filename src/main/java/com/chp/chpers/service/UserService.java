@@ -35,7 +35,10 @@ public interface UserService {
             int page,
             int size,
             String sortBy,
-            String sortDir
+            String sortDir,
+            Integer roleId,
+            Integer departmentId,
+            Integer companyId
     );
 
 
