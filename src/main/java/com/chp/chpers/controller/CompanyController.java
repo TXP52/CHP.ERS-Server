@@ -127,7 +127,6 @@ public class CompanyController {
 
     @GetMapping
     @Operation(summary = "Danh sách công ty chưa xóa")
-    @CompanyPermissions.CanRead
     public ResponseEntity<APIResponse<CompanyDTO.ListCompanyResponse>> listCompanies() {
         CompanyDTO.ListCompanyResponse list = companyService.listCompanies();
         return APIResponse.build(list);
