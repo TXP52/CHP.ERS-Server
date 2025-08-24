@@ -96,7 +96,6 @@ public class DepartmentController {
 
     @GetMapping
     @Operation(summary = "Lấy danh sách tất cả bộ phận chưa bị xóa")
-    @DepartmentPermissions.CanRead
     public ResponseEntity<APIResponse<DepartmentDTO.DepartmentListResponse>> listDepartments() {
         DepartmentDTO.DepartmentListResponse list = departmentService.listDepartments();
         return APIResponse.build(list);
@@ -104,7 +103,7 @@ public class DepartmentController {
 
     @PostMapping("/{departmentId}/users")
     @Operation(summary = "Gán danh sách người dùng vào một bộ phận")
-    @DepartmentPermissions.CanUpdate // Gán user được xem là hành động "update" bộ phận
+    @DepartmentPermissions.CanUpdate
     public ResponseEntity<APIResponse<Void>> assignUsersToDepartment(
             @PathVariable Integer departmentId,
             @Valid @RequestBody DepartmentDTO.AssignUserIdsToDepartmentRequest request) {
