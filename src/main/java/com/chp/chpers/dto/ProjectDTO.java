@@ -16,25 +16,34 @@ public class ProjectDTO {
 
             String description,
 
-            @NotNull(message = "Quản lý dự án không được để trống")
+            @NotNull(message = "Giám đốc dự án không được để trống")
             Integer projectManagerId,
 
-            @NotNull(message = "Ngày bắt đầu không được để trống")
             LocalDate startDate,
 
-            @NotNull(message = "Ngày kết thúc không được để trống")
             LocalDate endDate,
 
             @NotBlank(message = "Loại dự án không được để trống")
             String type,
 
             String fundingSource,
+
             String investorName,
+
+            @NotNull(message = "Bộ phận phụ trách không được để trống")
             Integer departmentsId,
+
+            @NotNull(message = "Công ty phụ trách không được để trống")
             Integer companiesId,
+
             String linkFolder,
+
+            @NotNull(message = "Ngày dự kiến bắt đầu không được để trống")
             LocalDate estimatedStartDate,
+
+            @NotNull(message = "Ngày dự kiến kết thúc không được để trống")
             LocalDate estimatedEndDate,
+
             LocalDate warrantyEndDate,
             Integer parentId
     ) {}
@@ -46,21 +55,28 @@ public class ProjectDTO {
 
             @NotBlank(message = "Mô tả dự án không được để trống")
             String description,
-
-            @NotNull(message = "Ngày bắt đầu không được để trống")
             LocalDate startDate,
-
-            @NotNull(message = "Ngày kết thúc không được để trống")
             LocalDate endDate,
 
+            @NotBlank(message = "Loại dự án không được để trống")
             String type,
+
             String fundingSource,
             String investorName,
+
+            @NotNull(message = "Bộ phận phụ trách không được để trống")
             Integer departmentsId,
+
+            @NotNull(message = "Công ty phụ trách không được để trống")
             Integer companiesId,
             String linkFolder,
+
+            @NotNull(message = "Ngày dự kiến bắt đầu không được để trống")
             LocalDate estimatedStartDate,
+
+            @NotNull(message = "Ngày dự kiến kết thúc không được để trống")
             LocalDate estimatedEndDate,
+
             LocalDate warrantyEndDate,
             Integer status,
             Integer completionPercentage
