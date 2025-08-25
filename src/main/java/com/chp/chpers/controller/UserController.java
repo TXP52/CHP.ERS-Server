@@ -87,6 +87,7 @@ public class UserController {
 
     @PostMapping("/advance-search")
     @Operation(summary = "Tìm kiếm người dùng nâng cao")
+    @UserPermissions.CanRead
     public ResponseEntity<APIResponse<PaginatedResponse<UsersDTO.UserListDTO>>> searchUsersAdvance(
             @RequestBody @Valid UserSearchRequestDTO.UserSearchRequest userSearchRequestDTO
     ) {
