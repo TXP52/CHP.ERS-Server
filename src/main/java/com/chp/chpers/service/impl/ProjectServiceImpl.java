@@ -173,12 +173,8 @@ public class ProjectServiceImpl implements ProjectService {
         }
     }
 
-    @Transactional(noRollbackFor = ApprovalPendingException.class)
+    @Transactional
     @Override
-    @RequiresApproval(
-            resourceCode = "PROJECT",
-            descriptionTemplate = "Yêu cầu cập nhật thông tin dự án",
-            targetMethodName = "updateProject")
     public void updateProject(Integer id, ProjectDTO.UpdateProjectRequest dto) {
         ProjectEntity projectUpdate = projectRepo.findByIdAndIsDeletedFalse(id);
 
@@ -229,10 +225,6 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Transactional(noRollbackFor = ApprovalPendingException.class)
     @Override
-    @RequiresApproval(
-            resourceCode = "PROJECT",
-            descriptionTemplate = "Yêu cầu vô hiệu hóa dự án",
-            targetMethodName = "disableProject")
     public void disableProject(Integer id) {
         // Tìm dự án theo ID, đảm bảo dự án chưa bị xóa.
         ProjectEntity project = projectRepo.findByIdAndIsDeletedFalse(id);
