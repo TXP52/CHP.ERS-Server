@@ -1,5 +1,6 @@
 package com.chp.chpers.service.impl;
 
+import com.chp.chpers.common.event.user.NewUserRegisteredEvent;
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest;
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse;
 import com.chp.chpers.common.constant.ErrorEnum;
@@ -26,6 +27,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -60,6 +62,9 @@ public class AuthServiceImpl implements AuthService {
 
     @Value("${jwt.expiration}")
     private String jwtExpiration;
+
+    private final ApplicationEventPublisher eventPublisher;
+
 
     @Override
     public AuthDTO.LoginResponse googleLogin(AuthDTO.GoogleLoginRequest request) {
@@ -264,6 +269,9 @@ public class AuthServiceImpl implements AuthService {
 
         // 6. Gán lại về cho đối tượng user (nếu cần giữ quan hệ hai chiều)
         savedUser.setUserInfo(savedUserInfo);
+
+        eventPublisher.publishEvent(new NewUserRegisteredEvent(this, savedUser.getId(), savedUser.getUsername()));
+
 
         // 7. Trả về UserEntity đã bao gồm cả userInfo
         return savedUser;
