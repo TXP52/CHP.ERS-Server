@@ -27,6 +27,14 @@ public class UserController {
 
     private final UserService userService;
 
+    @GetMapping("/{userId}/unverified-counts")
+    @Operation(summary = "Đếm số lượng các mục chưa được xác minh của người dùng")
+    @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'USER', T(com.chp.chpers.common.constant.OpEnum).READ)")
+    public ResponseEntity<APIResponse<UsersDTO.UnverifiedCountDTO>> getUnverifiedCounts(@PathVariable Integer userId) {
+        UsersDTO.UnverifiedCountDTO counts = userService.getUnverifiedCounts(userId);
+        return APIResponse.build(counts);
+    }
+
     @GetMapping("/{userId}")
     @Operation(summary = "Lấy thông tin chi tiết của người dùng")
     @PreAuthorize("@ownerPerm.checkProfilePermission(#userId, 'USER', T(com.chp.chpers.common.constant.OpEnum).READ)")

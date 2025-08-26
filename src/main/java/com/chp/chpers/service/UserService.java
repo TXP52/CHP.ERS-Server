@@ -46,4 +46,6 @@ public interface UserService {
 
     // API Lọc chính
     PaginatedResponse<UsersDTO.UserListDTO> searchUsers(UserSearchRequestDTO.UserSearchRequest request);
+
+    UsersDTO.UnverifiedCountDTO getUnverifiedCounts(Integer userId);
 }

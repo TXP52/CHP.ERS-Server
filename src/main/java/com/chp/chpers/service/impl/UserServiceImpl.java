@@ -54,6 +54,34 @@ public class UserServiceImpl implements UserService {
     private final PermissionRepository permissionRepo;
     private final OwnerPermissionChecker ownerPerm;
 
+    @Override
+    @Transactional(readOnly = true)
+    public UsersDTO.UnverifiedCountDTO getUnverifiedCounts(Integer userId) {
+        UserEntity user = userRepository.findByIdWithUserInfo(userId)
+                .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng với ID " + userId));
+
+        Object[] queryResult = userRepository.countAllUnverifiedEntitiesByUserId(userId);
+
+        boolean isProfileVerified = Optional.ofNullable(user.getUserInfo())
+                .map(UserInfoEntity::getVerificationStatus)
+                .map(status -> status == VerificationStatusEnum.VERIFIED)
+                .orElse(false);
+
+        if (queryResult == null || queryResult.length == 0) {
+            return new UsersDTO.UnverifiedCountDTO(0, 0, 0, 0, isProfileVerified);
+        }
+
+        Object[] counts = (Object[]) queryResult[0];
+
+        return new UsersDTO.UnverifiedCountDTO(
+                ((Number) counts[0]).longValue(),
+                ((Number) counts[1]).longValue(),
+                ((Number) counts[2]).longValue(),
+                ((Number) counts[3]).longValue(),
+                isProfileVerified
+        );
+    }
+
 
 
     @Override

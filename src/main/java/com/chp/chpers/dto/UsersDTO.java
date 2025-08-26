@@ -13,6 +13,15 @@ import java.util.Set;
 
 public class UsersDTO {
 
+    public record UnverifiedCountDTO(
+            long certificates,
+            long skills,
+            long workExperiences,
+            long projectParticipations,
+            boolean profileVerified
+    ) {}
+
+
     public record UserInfoDTO(
             Integer id,
 

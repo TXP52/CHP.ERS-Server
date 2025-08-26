@@ -13,7 +13,21 @@ import java.util.Optional;
 import java.util.Set;
 
 @Repository
-public interface UserRepository extends JpaRepository<UserEntity, Integer>, JpaSpecificationExecutor<UserEntity> { // Add JpaSpecificationExecutor
+public interface UserRepository extends JpaRepository<UserEntity, Integer>, JpaSpecificationExecutor<UserEntity> {
+
+    /**
+     * Đếm tất cả các mục chưa được xác minh (trạng thái PENDING) cho một người dùng cụ thể.
+     * @param userId ID của người dùng.
+     * @return Một mảng Object chứa số lượng: [certificates, skills, workExperiences, projectParticipations].
+     */
+    @Query(value = """
+        SELECT
+            (SELECT COUNT(*) FROM certificates c WHERE c.user_id = :userId AND c.is_deleted = false AND c.verification_status = 'PENDING'),
+            (SELECT COUNT(*) FROM user_skills us WHERE us.user_id = :userId AND us.is_deleted = false AND us.verification_status = 'PENDING'),
+            (SELECT COUNT(*) FROM work_experiences we WHERE we.user_id = :userId AND we.is_deleted = false AND we.verification_status = 'PENDING'),
+            (SELECT COUNT(*) FROM project_participations pp WHERE pp.user_id = :userId AND pp.is_deleted = false AND pp.verification_status = 'PENDING')
+    """, nativeQuery = true)
+    Object[] countAllUnverifiedEntitiesByUserId(@Param("userId") Integer userId);
 
     Optional<UserEntity> findOneByUsername(String username);
 
