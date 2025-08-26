@@ -8,6 +8,7 @@ import com.chp.chpers.common.event.approval.ApprovalExecutedEvent;
 import com.chp.chpers.common.event.category.ProjectCreatedEvent;
 import com.chp.chpers.common.event.category.ProjectUpdatedEvent;
 import com.chp.chpers.common.event.project.*;
+import com.chp.chpers.common.event.user.UserPromotedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.common.util.CommonUtil;
@@ -137,6 +138,10 @@ public class ProjectServiceImpl implements ProjectService {
                     this, savedProject.getId(), savedProject.getCompanies().getId(), actorUsername
             ));
         }
+        eventPublisher.publishEvent(new UserPromotedEvent(
+                this, projectManager.getId(), actorUsername,
+                ProjectRoleEnum.PROJECT_DIRECTOR.getRoleName(), savedProject.getName(), "PROJECT", savedProject.getId()
+        ));
 
         return savedProject.getId();
     }
@@ -1080,6 +1085,13 @@ public class ProjectServiceImpl implements ProjectService {
                 this, projectId, req.userId(), req.role(), CommonUtils.getCurrentUserName(),
                 ProjectMembershipChangedEvent.ChangeType.ADDED
         ));
+
+        if (String.valueOf(ProjectRoleEnum.PROJECT_DIRECTOR.getCode()).equals(req.role())) {
+            eventPublisher.publishEvent(new UserPromotedEvent(
+                    this, req.userId(), CommonUtils.getCurrentUserName(),
+                    ProjectRoleEnum.PROJECT_DIRECTOR.getRoleName(), project.getName(), "PROJECT", projectId
+            ));
+        }
     }
 
     @Override
@@ -1237,6 +1249,15 @@ public class ProjectServiceImpl implements ProjectService {
                 this, projectId, userId, roleUpdate, CommonUtils.getCurrentUserName(),
                 ProjectMembershipChangedEvent.ChangeType.ROLE_UPDATED
         ));
+        if (String.valueOf(ProjectRoleEnum.PROJECT_DIRECTOR.getCode()).equals(roleUpdate)) {
+            ProjectEntity project = projectRepo.findById(projectId).orElse(null);
+            if (project != null) {
+                eventPublisher.publishEvent(new UserPromotedEvent(
+                        this, userId, CommonUtils.getCurrentUserName(),
+                        ProjectRoleEnum.PROJECT_DIRECTOR.getRoleName(), project.getName(), "PROJECT", projectId
+                ));
+            }
+        }
     }
 
     @Override

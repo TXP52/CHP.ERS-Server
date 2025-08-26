@@ -5,6 +5,7 @@ import com.chp.chpers.common.constant.ErrorEnum;
 import com.chp.chpers.common.event.category.CompanyCreatedEvent;
 import com.chp.chpers.common.event.category.CompanyUpdatedEvent;
 import com.chp.chpers.common.event.company.CompanyInfoUpdatedEvent;
+import com.chp.chpers.common.event.user.UserPromotedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.config.approval.RequiresApproval;
@@ -86,6 +87,11 @@ public class CompanyServiceImpl implements CompanyService {
         String actorUsername = CommonUtils.getCurrentUserName() != null ? CommonUtils.getCurrentUserName() : "SYSTEM";
         eventPublisher.publishEvent(new CompanyCreatedEvent(this, savedCompany.getId(), savedCompany.getName(), actorUsername));
 
+        eventPublisher.publishEvent(new UserPromotedEvent(
+                this, dto.directorId(), CommonUtils.getCurrentUserName(),
+                "Giám đốc công ty", savedCompany.getName(), "COMPANY", savedCompany.getId()
+        ));
+
         return savedCompany.getId();
     }
 
@@ -95,6 +101,8 @@ public class CompanyServiceImpl implements CompanyService {
     @Override
     public void updateCompany(Integer id, CompanyDTO.UpdateCompanyRequest dto, MultipartFile logoFile) {
         CompanyEntity company = companyRepo.findByIdAndIsDeletedFalse(id);
+        Integer oldDirectorId = company.getDirector() != null ? company.getDirector().getId() : null;
+
         if (company == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy công ty với id: " + id);
         }
@@ -159,6 +167,13 @@ public class CompanyServiceImpl implements CompanyService {
         // 4. Phát sự kiện sau khi các thay đổi đã được xử lý
         eventPublisher.publishEvent(new CompanyUpdatedEvent(this, company.getId(), oldName, company.getName()));
         eventPublisher.publishEvent(new CompanyInfoUpdatedEvent(this, id, CommonUtils.getCurrentUserName()));
+
+        if (dto.directorId() != null && !dto.directorId().equals(oldDirectorId)) {
+            eventPublisher.publishEvent(new UserPromotedEvent(
+                    this, dto.directorId(), CommonUtils.getCurrentUserName(),
+                    "Giám đốc công ty", company.getName(), "COMPANY", company.getId()
+            ));
+        }
     }
 
 

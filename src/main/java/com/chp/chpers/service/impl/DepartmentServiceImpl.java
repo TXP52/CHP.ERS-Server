@@ -7,6 +7,7 @@ import com.chp.chpers.common.event.cache.UserContextChangedEvent;
 import com.chp.chpers.common.event.department.DepartmentCreatedEvent;
 import com.chp.chpers.common.event.department.DepartmentUpdatedEvent;
 import com.chp.chpers.common.event.department.UserAssignedToDepartmentEvent;
+import com.chp.chpers.common.event.user.UserPromotedEvent;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.exception.ApprovalPendingException;
 import com.chp.chpers.config.approval.ApprovalContext;
@@ -50,13 +51,11 @@ public class DepartmentServiceImpl implements DepartmentService {
 
     @Override
     @Transactional(noRollbackFor = ApprovalPendingException.class)
-    // <<< BẮT ĐẦU THAY ĐỔI: Cập nhật template description >>>
     @RequiresApproval(
             resourceCode = "DEPARTMENT",
             descriptionTemplate = "Yêu cầu tạo bộ phận '{{name}}' do '{{departmentHead.fullName}}' quản lý",
             targetMethodName = "createDepartment"
     )
-    // <<< KẾT THÚC THAY ĐỔI >>>
     public Integer createDepartment(DepartmentDTO.CreateDepartmentPayload dto) {
         UserEntity head = userRepo.findById(dto.departmentHeadId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
@@ -82,6 +81,11 @@ public class DepartmentServiceImpl implements DepartmentService {
                 CommonUtils.getCurrentUserName()
         ));
 
+        eventPublisher.publishEvent(new UserPromotedEvent(
+                this, savedDept.getDepartmentHead().getId(), CommonUtils.getCurrentUserName(),
+                "Giám đốc bộ phận", savedDept.getName(), "DEPARTMENT", savedDept.getId()
+        ));
+
         return savedDept.getId();
     }
 
@@ -89,6 +93,8 @@ public class DepartmentServiceImpl implements DepartmentService {
     @Override
     public void updateDepartment(Integer id, DepartmentDTO.UpdateDepartmentRequest dto) {
         DepartmentEntity dept = deptRepo.findByIdAndIsDeletedFalse(id);
+        Integer oldHeadId = dept.getDepartmentHead() != null ? dept.getDepartmentHead().getId() : null;
+
         if (dept == null) {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND,
                     "Không tìm thấy bộ phận id: " + id);
@@ -118,6 +124,13 @@ public class DepartmentServiceImpl implements DepartmentService {
 
         deptRepo.save(dept);
         eventPublisher.publishEvent(new DepartmentUpdatedEvent(this, id, CommonUtils.getCurrentUserName()));
+
+        if (dto.departmentHeadId() != null && !dto.departmentHeadId().equals(oldHeadId)) {
+            eventPublisher.publishEvent(new UserPromotedEvent(
+                    this, dto.departmentHeadId(), CommonUtils.getCurrentUserName(),
+                    "Giám đốc bộ phận", dept.getName(), "DEPARTMENT", dept.getId()
+            ));
+        }
 
     }
 
