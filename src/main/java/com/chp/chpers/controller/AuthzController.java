@@ -213,4 +213,12 @@ public class AuthzController {
         ResourceWithPermissionDto dto = authzService.getResourcesByUser(userId);
         return APIResponse.build(dto);
     }
+
+    @GetMapping("/roles/dropdown")
+    @Operation(summary = "Lấy danh sách vai trò cho dropdown")
+    @RolePermissions.CanRead
+    public ResponseEntity<APIResponse<List<RoleDtoForDropdown>>> getAllRolesForDropdown() {
+        List<RoleDtoForDropdown> allRoles = authzService.getAllRolesForDropdown();
+        return APIResponse.build(allRoles);
+    }
 }

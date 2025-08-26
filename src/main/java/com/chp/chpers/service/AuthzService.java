@@ -54,6 +54,9 @@ public interface AuthzService {
     String getPermissionGuidance(Integer resourceId, OpEnum operation);
 
 
+    List<RoleDtoForDropdown> getAllRolesForDropdown();
+
+
 
 
 }

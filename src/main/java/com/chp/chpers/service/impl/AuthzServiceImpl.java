@@ -657,6 +657,13 @@ public class AuthzServiceImpl implements AuthzService {
         return new ResourceWithPermissionDto(userId, user.getUsername(), roleWithResources, directResourcePerms);
     }
 
+    @Override
+    public List<RoleDtoForDropdown> getAllRolesForDropdown() {
+        return roleRepo.findByIsDeletedFalse().stream()
+                .map(role -> new RoleDtoForDropdown(role.getId(), role.getName()))
+                .collect(Collectors.toList());
+    }
+
 
 
 

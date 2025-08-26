@@ -180,6 +180,11 @@ public class AuthzDTO {
             OpEnum operation
     ) {}
 
+    public record RoleDtoForDropdown(
+            Integer id,
+            String name
+    ) {}
+
 
 
 }
