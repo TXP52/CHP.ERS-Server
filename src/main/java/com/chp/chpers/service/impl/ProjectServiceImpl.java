@@ -1231,6 +1231,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @Transactional
     public void updateEmployeeRoleInProject(Integer projectId, Integer userId, String roleUpdate) {
         // 1. Tìm quyền đang hoạt động cho dự án và người dùng đã cho.
         ProjectPermissionEntity permission = projectPermissionRepo.findAll().stream()
