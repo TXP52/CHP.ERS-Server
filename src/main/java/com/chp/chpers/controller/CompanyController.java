@@ -22,6 +22,7 @@ import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -119,7 +120,7 @@ public class CompanyController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Chi tiết công ty")
-    @CompanyPermissions.CanRead
+    @PreAuthorize("@membershipPerm.canViewCompany(#id) or @perm.check('COMPANY', T(com.chp.chpers.common.constant.OpEnum).READ)")
     public ResponseEntity<APIResponse<CompanyDTO.CompanyDetail>> getCompanyDetail(@PathVariable Integer id) {
         CompanyDTO.CompanyDetail detail = companyService.getCompanyDetail(id);
         return APIResponse.build(detail);

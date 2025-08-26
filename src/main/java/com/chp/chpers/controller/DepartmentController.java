@@ -17,6 +17,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -88,7 +89,7 @@ public class DepartmentController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Lấy chi tiết một bộ phận")
-    @DepartmentPermissions.CanRead
+    @PreAuthorize("@membershipPerm.canViewDepartment(#id) or @perm.check('DEPARTMENT', T(com.chp.chpers.common.constant.OpEnum).READ)")
     public ResponseEntity<APIResponse<DepartmentDTO.DepartmentDetail>> getDepartmentDetail(@PathVariable Integer id) {
         DepartmentDTO.DepartmentDetail detail = departmentService.getDepartmentDetail(id);
         return APIResponse.build(detail);
