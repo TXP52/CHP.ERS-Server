@@ -1,6 +1,7 @@
 package com.chp.chpers.service.impl;
 
 import com.chp.chpers.common.constant.ErrorEnum;
+import com.chp.chpers.common.constant.OpEnum;
 import com.chp.chpers.common.constant.TaskEnum;
 import com.chp.chpers.common.exception.APIException;
 import com.chp.chpers.common.util.CommonUtil;
@@ -56,6 +57,8 @@ public class NotificationServiceImpl implements NotificationService {
     private final NotificationTemplateRepository templateRepository;
     private final EmployeeContractRepository contractRepo;
     private final ProjectPermissionRepository projectPermissionRepo;
+    private final PermissionRepository permissionRepo;
+
 
 
     /**
@@ -475,6 +478,22 @@ public class NotificationServiceImpl implements NotificationService {
                 if (criteria != null && criteria.has("roles")) {
                     Set<String> roleNames = StreamSupport.stream(criteria.get("roles").spliterator(), false).map(JsonNode::asText).collect(Collectors.toSet());
                     return userRepo.findByRoles_NameInAndIsDeletedFalse(roleNames);
+                }
+                return Collections.emptySet();
+            case "USERS_WITH_PERMISSION":
+                if (criteria != null && criteria.has("resource") && criteria.has("operation")) {
+                    String resource = criteria.get("resource").asText();
+                    OpEnum operation = OpEnum.valueOf(criteria.get("operation").asText());
+                    Set<RoleEntity> roles = permissionRepo.findRolesByPermission(resource, operation);
+                    if (roles.isEmpty()) {
+                        log.warn("No roles found with permission {}:{}", resource, operation);
+                        return Collections.emptySet();
+                    }
+                    // Lấy tất cả user từ các vai trò đó
+                    return roles.stream()
+                            .flatMap(role -> role.getUsers().stream())
+                            .filter(u -> !Boolean.TRUE.equals(u.getIsDeleted()))
+                            .collect(Collectors.toSet());
                 }
                 return Collections.emptySet();
             case "ALL_USERS":

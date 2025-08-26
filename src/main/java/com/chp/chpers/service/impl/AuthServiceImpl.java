@@ -271,7 +271,7 @@ public class AuthServiceImpl implements AuthService {
         savedUser.setUserInfo(savedUserInfo);
 
         eventPublisher.publishEvent(new NewUserRegisteredEvent(this, savedUser.getId(), savedUser.getUsername()));
-
+        log.info("Published NewUserRegisteredEvent for new user ID: {}", savedUser.getId());
 
         // 7. Trả về UserEntity đã bao gồm cả userInfo
         return savedUser;
