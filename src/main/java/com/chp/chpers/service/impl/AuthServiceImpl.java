@@ -67,6 +67,7 @@ public class AuthServiceImpl implements AuthService {
 
 
     @Override
+    @Transactional
     public AuthDTO.LoginResponse googleLogin(AuthDTO.GoogleLoginRequest request) {
         try {
             // 1. Đổi authorization_code và xác thực ID Token
