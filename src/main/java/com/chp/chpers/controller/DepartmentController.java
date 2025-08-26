@@ -115,7 +115,7 @@ public class DepartmentController {
 
     @GetMapping("/{departmentId}/users")
     @Operation(summary = "Lấy danh sách người dùng theo bộ phận")
-    @PreAuthorize("@membershipPerm.canViewDepartment(#id) or @perm.check('DEPARTMENT', T(com.chp.chpers.common.constant.OpEnum).READ)")
+    @PreAuthorize("@membershipPerm.canViewDepartment(#departmentId) or @perm.check('DEPARTMENT', T(com.chp.chpers.common.constant.OpEnum).READ)")
     public ResponseEntity<APIResponse<List<UsersDTO.UserSearchItemDTO>>> getUsersByDepartment(@PathVariable Integer departmentId) {
         List<UsersDTO.UserSearchItemDTO> users = departmentService.getUsersByDepartment(departmentId);
         return APIResponse.build(users);
