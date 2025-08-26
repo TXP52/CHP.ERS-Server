@@ -2,6 +2,7 @@ package com.chp.chpers.controller;
 
 import com.chp.chpers.common.constant.OpEnum;
 import com.chp.chpers.common.dto.APIResponse;
+import com.chp.chpers.config.security.authz.annotations.resources.PermissionPermissions;
 import com.chp.chpers.config.security.authz.annotations.resources.RolePermissions;
 import com.chp.chpers.config.security.authz.annotations.resources.UserPermissions;
 import com.chp.chpers.dto.AuthzDTO.*;
@@ -87,7 +88,7 @@ public class AuthzController {
 
     @PostMapping("/roles/permissions")
     @Operation(summary = "Thêm quyền vào vai trò")
-    @RolePermissions.CanCreate
+    @PermissionPermissions.CanCreate
     public ResponseEntity<APIResponse<String>> addPermissionsToRole(
             @RequestBody List<RolePermissisonRequest> permissionRequests) {
 
@@ -109,7 +110,7 @@ public class AuthzController {
 
     @PostMapping("/users/roles")
     @Operation(summary = "Gán vai trò cho người dùng")
-    @RolePermissions.CanCreate
+    @PermissionPermissions.CanUpdate
     public ResponseEntity<APIResponse<String>> assignRole(
             @Valid @RequestBody AssignRoleRequest request) {
         authzService.assignRole(request);
@@ -122,7 +123,7 @@ public class AuthzController {
 
     @DeleteMapping("/users/roles")
     @Operation(summary = "Gỡ role khỏi người dùng")
-    @RolePermissions.CanDelete
+    @PermissionPermissions.CanDelete
     public ResponseEntity<APIResponse<String>> removeRole(
             @Valid @RequestBody AssignRoleRequest request) {
         authzService.revokeRole(request);
@@ -136,7 +137,7 @@ public class AuthzController {
 
     @DeleteMapping("/roles/permissions")
     @Operation(summary = "Gỡ quyền khỏi vai trò")
-    @RolePermissions.CanCreate
+    @PermissionPermissions.CanDelete
     public ResponseEntity<APIResponse<String>> revokePermissionsFromRole(
             @RequestBody List<RolePermissisonRequest> permissionRequests) {
         // Duyệt qua từng permission request và thu hồi từ role
@@ -153,7 +154,7 @@ public class AuthzController {
 
     @PostMapping("/users/permissions")
     @Operation(summary = "Gán quyền trực tiếp cho người dùng")
-    @UserPermissions.CanCreate
+    @PermissionPermissions.CanUpdate
     public ResponseEntity<APIResponse<String>> assignPermissionToUser(
             @Valid @RequestBody AssignPermissionRequest request) {
         authzService.assignPermission(request);
@@ -167,7 +168,7 @@ public class AuthzController {
 
     @DeleteMapping("/users/permissions")
     @Operation(summary = "Thu hồi quyền trực tiếp của người dùng")
-    @UserPermissions.CanCreate
+    @PermissionPermissions.CanDelete
     public ResponseEntity<APIResponse<String>> revokePermissionFromUser(
             @Valid @RequestBody PermissionRequest request) {
         authzService.revokePermission(request);
