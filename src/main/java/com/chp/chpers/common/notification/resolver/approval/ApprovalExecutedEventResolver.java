@@ -6,6 +6,7 @@ import com.chp.chpers.entity.ApprovalRequestEntity;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.UserRepository;
 import com.chp.chpers.util.NotificationContext;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +21,7 @@ import java.util.Optional;
 public class ApprovalExecutedEventResolver implements NotificationEventContextResolver<ApprovalExecutedEvent> {
 
     private final UserRepository userRepo;
-    private final ObjectMapper objectMapper; // Sử dụng chung ObjectMapper
+    private final ObjectMapper objectMapper;
 
     @Override
     public boolean supports(ApplicationEvent event) {
@@ -37,19 +38,28 @@ public class ApprovalExecutedEventResolver implements NotificationEventContextRe
             return Optional.empty();
         }
 
-        // --- Tạo navigationPayload ---
+        // --- Bắt đầu logic tạo navigationPayload động ---
         ObjectNode payload = objectMapper.createObjectNode();
         ObjectNode params = objectMapper.createObjectNode();
-        payload.put("action", "VIEW_APPROVAL_DETAIL");
-        params.put("requestId", request.getId());
+        String requestType = request.getRequestType();
+
+        if (requestType != null && requestType.startsWith("VERIFY_")) {
+            // Đối với các yêu cầu xác minh, điều hướng đến hồ sơ của người dùng
+            payload.put("action", "VIEW_USER_PROFILE");
+            params.put("userId", request.getRequesterId());
+        } else {
+            // Giữ nguyên logic cũ cho các loại phê duyệt khác
+            payload.put("action", "VIEW_APPROVAL_DETAIL");
+            params.put("requestId", request.getId());
+        }
         payload.set("params", params);
-        // --- Kết thúc tạo navigationPayload ---
+        // --- Kết thúc logic tạo navigationPayload động ---
 
         return Optional.of(NotificationContext.builder()
                 .actor(actorOpt.get())
                 .targetUser(targetUserOpt.get())
                 .additionalData(Map.of("request", request))
-                .navigationPayload(payload) // <-- Gán payload vào context
+                .navigationPayload(payload)
                 .build());
     }
 }

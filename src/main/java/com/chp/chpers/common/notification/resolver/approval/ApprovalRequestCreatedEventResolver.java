@@ -2,6 +2,7 @@ package com.chp.chpers.common.notification.resolver.approval;
 
 import com.chp.chpers.common.event.notification.ApprovalRequestCreatedEvent;
 import com.chp.chpers.common.notification.NotificationEventContextResolver;
+import com.chp.chpers.entity.ApprovalRequestEntity;
 import com.chp.chpers.entity.UserEntity;
 import com.chp.chpers.repository.ApprovalRequestRepository;
 import com.chp.chpers.repository.UserRepository;
@@ -22,7 +23,7 @@ public class ApprovalRequestCreatedEventResolver implements NotificationEventCon
 
     private final ApprovalRequestRepository approvalRepo;
     private final UserRepository userRepo;
-    private final ObjectMapper objectMapper; // Có thể inject ObjectMapper
+    private final ObjectMapper objectMapper;
 
     @Override
     public boolean supports(ApplicationEvent event) {
@@ -37,14 +38,21 @@ public class ApprovalRequestCreatedEventResolver implements NotificationEventCon
 
                     ObjectNode payload = objectMapper.createObjectNode();
                     ObjectNode params = objectMapper.createObjectNode();
-                    payload.put("action", "VIEW_APPROVAL_DETAIL");
-                    params.put("requestId", request.getId());
+                    String requestType = request.getRequestType();
+
+                    if (requestType != null && requestType.startsWith("VERIFY_")) {
+                        payload.put("action", "VIEW_USER_PROFILE");
+                        params.put("userId", request.getRequesterId());
+                    } else {
+                        payload.put("action", "VIEW_APPROVAL_DETAIL");
+                        params.put("requestId", request.getId());
+                    }
                     payload.set("params", params);
 
                     return NotificationContext.builder()
                             .actor(requester)
                             .additionalData(Map.of("request", request))
-                            .navigationPayload(payload) // <-- Gán payload vào context
+                            .navigationPayload(payload)
                             .build();
                 });
     }

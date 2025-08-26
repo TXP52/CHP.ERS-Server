@@ -37,19 +37,25 @@ public class ApprovalRejectedEventResolver implements NotificationEventContextRe
             return Optional.empty();
         }
 
-        // --- Tạo navigationPayload ---
+        // --- Bắt đầu logic tạo navigationPayload động ---
         ObjectNode payload = objectMapper.createObjectNode();
         ObjectNode params = objectMapper.createObjectNode();
-        payload.put("action", "VIEW_APPROVAL_DETAIL");
-        params.put("requestId", request.getId());
+        String requestType = request.getRequestType();
+
+        if (requestType != null && requestType.startsWith("VERIFY_")) {
+            payload.put("action", "VIEW_USER_PROFILE");
+            params.put("userId", request.getRequesterId());
+        } else {
+            payload.put("action", "VIEW_APPROVAL_DETAIL");
+            params.put("requestId", request.getId());
+        }
         payload.set("params", params);
-        // --- Kết thúc tạo navigationPayload ---
 
         return Optional.of(NotificationContext.builder()
                 .actor(actorOpt.get())
                 .targetUser(targetUserOpt.get())
                 .additionalData(Map.of("request", request))
-                .navigationPayload(payload) // <-- Gán payload vào context
+                .navigationPayload(payload)
                 .build());
     }
 }
