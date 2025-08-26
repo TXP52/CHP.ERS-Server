@@ -594,6 +594,8 @@ public class NotificationServiceImpl implements NotificationService {
             if (obj instanceof UserEntity user) {
                 if ("username".equals(propertyName)) return user.getUsername();
                 if ("fullName".equals(propertyName)) return CommonUtil.generateFullName(user.getUserInfo());
+                if ("email".equals(propertyName)) return user.getEmail();
+
             } else if (obj instanceof RoleEntity role) {
                 if ("name".equals(propertyName)) return role.getName();
             } else if (obj instanceof CompanyEntity company) {
