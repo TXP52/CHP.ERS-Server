@@ -150,4 +150,24 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer>, JpaS
             @Param("userId") Integer userId,
             @Param("statuses") List<Integer> statuses
     );
+
+    /**
+     * Đếm số lượng công việc của một người dùng, nhóm theo trạng thái.
+     * Nếu statuses là null, sẽ đếm tất cả các trạng thái.
+     */
+    @Query("""
+        SELECT t.status, COUNT(t.id)
+        FROM TaskEntity t
+        JOIN t.userTasks ut
+        WHERE ut.users.id = :userId
+          AND (:statuses IS NULL OR t.status IN :statuses)
+          AND t.isDeleted = false
+        GROUP BY t.status
+    """)
+    List<Object[]> countTasksForUserByStatuses2(
+            @Param("userId") Integer userId,
+            @Param("statuses") List<Integer> statuses
+    );
+
+
 }
