@@ -388,15 +388,22 @@ public class CertificateServiceImpl implements CertificateService {
         CertificateEntity cert = certificateRepo.findById(id)
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Certificate ID không tìm thấy: " + id));
 
+
         ObjectNode snap = toCertificateSnapshot(cert);
         ArrayNode newHistory = CommonUtils.appendHistory(cert.getHistory(), snap);
         cert.setHistory(newHistory);
+
+        cert.getTags().clear();
+
+        userCertValidatesSkillRepo.deleteByUserCertificateId(cert.getId());
 
         cert.setIsDeleted(true);
         cert.setUpdatedAt(LocalDateTime.now());
         cert.setUpdatedBy(CommonUtils.getCurrentUserName());
         certificateRepo.save(cert);
+
     }
+
 
     @Override
     @Transactional
