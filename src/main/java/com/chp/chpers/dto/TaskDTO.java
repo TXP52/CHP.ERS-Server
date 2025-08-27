@@ -12,7 +12,7 @@ import java.util.List;
 
 public class TaskDTO {
 
-    // DTO cho update 1 phần thông tin công việc
+    // DTO for update 1 phần thông tin công việc
     @Getter
     @Setter
     @NoArgsConstructor
@@ -114,6 +114,7 @@ public class TaskDTO {
         private LocalDateTime createdAt;
         private String createdBy;
         private String projectName;
+        private Integer projectId; // Bổ sung trường projectId
         private List<UserRelatedDTO> relatedUsers;
     }
 

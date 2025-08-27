@@ -234,6 +234,7 @@ public class TaskServiceImpl implements TaskService {
                     .createdBy(task.getCreatedBy())
                     .createdAt(task.getCreatedAt())
                     .projectName(task.getProjects().getName())
+                    .projectId(task.getProjects().getId()) // Thêm projectId
                     .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
                     .deadline(task.getDeadline())
                     .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
@@ -316,6 +317,7 @@ public class TaskServiceImpl implements TaskService {
                     .createdBy(task.getCreatedBy())
                     .createdAt(task.getCreatedAt())
                     .projectName(task.getProjects().getName())
+                    .projectId(task.getProjects().getId()) // Thêm projectId
                     .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
                     .deadline(task.getDeadline())
                     .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
