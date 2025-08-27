@@ -44,5 +44,7 @@ public interface TaskService {
 
     void revertTaskStatusToAssigned(Integer taskId);
 
+    PaginatedResponse<TaskDTO.TaskListByUserDTO> listTasks(TaskDTO.TaskListByUserSearchRequest request, Integer userId);
+
 
 }

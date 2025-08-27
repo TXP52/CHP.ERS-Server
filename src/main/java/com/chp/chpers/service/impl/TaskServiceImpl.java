@@ -175,6 +175,83 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     @Transactional
+    public PaginatedResponse<TaskDTO.TaskListByUserDTO> listTasks(TaskDTO.TaskListByUserSearchRequest request, Integer userId) {
+        Specification<TaskEntity> spec = (root, query, cb) -> {
+            query.distinct(true);
+            Join<TaskEntity, UserTaskEntity> userTaskJoin = root.join("userTasks", JoinType.INNER);
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(userTaskJoin.get("users").get("id"), userId));
+            predicates.add(cb.isFalse(root.get("isDeleted")));
+            if (request.getTaskRole() != null) {
+                predicates.add(cb.equal(userTaskJoin.get("role"), request.getTaskRole()));
+            }
+            if (StringUtils.hasText(request.getKeyword())) {
+                String likePattern = "%" + request.getKeyword().toLowerCase() + "%";
+                Join<TaskEntity, ProjectEntity> projectJoin = root.join("projects", JoinType.INNER);
+                Predicate titlePredicate = cb.like(cb.lower(root.get("title")), likePattern);
+                Predicate projectPredicate = cb.like(cb.lower(projectJoin.get("name")), likePattern);
+                predicates.add(cb.or(titlePredicate, projectPredicate));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Pageable pageable = PageRequest.of(
+                request.getPage(),
+                request.getSize(),
+                Sort.by(Sort.Direction.fromString(request.getSortDirection()), request.getSortBy())
+        );
+        Page<TaskEntity> pageData = taskRepository.findAll(spec, pageable);
+        List<TaskEntity> tasksOnPage = pageData.getContent();
+
+        if (tasksOnPage.isEmpty()) {
+            return new PaginatedResponse<>(Collections.emptyList(), request.getPage(), request.getSize(), 0, 0);
+        }
+
+        List<Integer> taskIds = tasksOnPage.stream().map(TaskEntity::getId).collect(Collectors.toList());
+        Map<Integer, List<UserTaskEntity>> userTasksByTaskId = userTaskRepository
+                .findByTasks_IdIn(taskIds).stream()
+                .collect(Collectors.groupingBy(ut -> ut.getTasks().getId()));
+
+        List<TaskDTO.TaskListByUserDTO> dtoList = tasksOnPage.stream().map(task -> {
+            List<UserTaskEntity> relatedUserTasks = userTasksByTaskId.getOrDefault(task.getId(), Collections.emptyList());
+
+            List<TaskDTO.UserRelatedDTO> relatedUsersDtoList = relatedUserTasks.stream()
+                    .map(ut -> new TaskDTO.UserRelatedDTO(
+                            ut.getUsers().getId(),
+                            ut.getUsers().getUsername(),
+                            CommonUtil.generateFullName(ut.getUsers().getUserInfo()),
+                            ut.getRole(),
+                            getRoleName(ut.getRole()),
+                            ut.getUsers().getAvatarUrl()
+                    ))
+                    .collect(Collectors.toList());
+
+            return TaskDTO.TaskListByUserDTO.builder()
+                    .id(task.getId())
+                    .key(task.getProjects().getCode() + "-" + task.getTaskKey())
+                    .title(task.getTitle())
+                    .heading(task.getHeading())
+                    .createdBy(task.getCreatedBy())
+                    .createdAt(task.getCreatedAt())
+                    .projectName(task.getProjects().getName())
+                    .status(TaskEnum.Status.getDescriptionByCode(task.getStatus()))
+                    .deadline(task.getDeadline())
+                    .requestStatus(TaskEnum.RequestStatus.getDescriptionByCode(task.getRequestStatus()))
+                    .relatedUsers(relatedUsersDtoList) // Gán danh sách
+                    .build();
+        }).collect(Collectors.toList());
+
+        return new PaginatedResponse<>(
+                dtoList,
+                pageData.getNumber(),
+                pageData.getSize(),
+                pageData.getTotalElements(),
+                pageData.getTotalPages()
+        );
+    }
+
+    @Override
+    @Transactional
     public PaginatedResponse<TaskDTO.TaskListByUserDTO> listTasksByUser(TaskDTO.TaskListByUserSearchRequest request) {
         Integer currentUserId = CommonUtils.getCurrentUserId();
         if (currentUserId == null) {

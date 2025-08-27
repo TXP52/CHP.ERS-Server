@@ -78,6 +78,16 @@ public class TaskController {
         return APIResponse.build(response);
     }
 
+    @Operation(summary = "Lấy danh sách công việc theo userId (có tìm kiếm theo title, tên dự án, phân trang, sắp xếp)")
+    @GetMapping("/userTasks/{userId}")
+    public ResponseEntity<APIResponse<PaginatedResponse<TaskDTO.TaskListByUserDTO>>> listTasks(
+            @PathVariable Integer userId,
+            @Valid TaskDTO.TaskListByUserSearchRequest request
+    ) {
+        PaginatedResponse<TaskDTO.TaskListByUserDTO> response = taskService.listTasks(request, userId);
+        return APIResponse.build(response);
+    }
+
     /*----------  Lấy danh sách công việc theo dự án ----------*/
     @GetMapping("/project/{projectId}/parentTasks")
     @Operation(summary = "Lấy danh sách các công việc gốc (không có cha) của một dự án")
