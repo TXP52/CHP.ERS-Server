@@ -7,6 +7,8 @@ import com.chp.chpers.constant.ClaimConstant;
 import com.chp.chpers.service.JwtService;
 import com.chp.chpers.util.SecurityUtils;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,8 +26,7 @@ import java.io.IOException;
 public class JwtValidatingFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
-    private final SecurityUtils securityUtils; // ✅ Thêm dependency
-
+    private final SecurityUtils securityUtils;
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
@@ -46,7 +47,14 @@ public class JwtValidatingFilter extends OncePerRequestFilter {
                 }
 
                 securityUtils.authenticateFromJwtClaims(claims);
+            } catch (ExpiredJwtException e) {
+                log.warn("JWT Token has expired: {}", e.getMessage());
+                throw new APIException(ErrorEnum.SESSION_EXPIRED);
+            } catch (JwtException e) {
+                log.error("JWT validation error: {}", e.getMessage());
+                throw new APIException(ErrorEnum.ACCESS_DENIED, "Token không hợp lệ.");
             } catch (Exception e) {
+                log.error("An unexpected error occurred during JWT validation", e);
                 throw new APIException(ErrorEnum.ACCESS_DENIED);
             }
         }
