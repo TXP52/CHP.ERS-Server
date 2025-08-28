@@ -340,7 +340,7 @@ public class TaskServiceImpl implements TaskService {
     @Override
     public TaskDTO.TaskDetailDTO createTask(TaskDTO.CreateTaskRequest request) {
         if (!request.isDeadlineValid()) {
-            throw new APIException(ErrorEnum.TASK_DEADLINE_IN_THE_PAST, "Deadline của công việc phải là ngày trong tương lai và sau ngày bắt đầu.");
+            throw new APIException(ErrorEnum.TASK_DEADLINE_IN_THE_PAST, "Ngày kết thúc của công việc phải là ngày trong tương lai và sau ngày bắt đầu.");
         }
         ProjectEntity project = projectRepository.findById(request.projectId())
                 .orElseThrow(() -> new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự ám: " + request.projectId()));

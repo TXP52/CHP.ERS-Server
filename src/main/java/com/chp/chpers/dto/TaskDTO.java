@@ -1,9 +1,9 @@
 package com.chp.chpers.dto;
 
-import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 
 import java.time.LocalDate;
@@ -22,6 +22,7 @@ public class TaskDTO {
         private LocalDate startDate;
         private Integer status;
         private LocalDate deadline;
+        @Size(max = 1000, message = "Ghi chú công việc không quá 1000 ký tự")
         private String note;
     }
 
@@ -159,15 +160,19 @@ public class TaskDTO {
             LocalDate startDate,
             Integer parentId,
             Integer projectId,
+            @Size(max = 100, message = "Tên công việc không quá 100 ký tự")
             String title,
+            @Size(max = 1000, message = "Nội dung công việc không quá 1000 ký tự")
             String content,
             Integer status,
+            @Size(max = 1000, message = "Ghi chú công việc không quá 1000 ký tự")
             String note,
             LocalDate deadline,
             List<Integer> assigneeId,
             List<Integer> assignerId,
             List<Integer> approverId,
             List<Integer> observerIds,
+            @Size(max = 255, message = "Mô tả công việc không quá 1000 ký tự")
             String description
     ) {
         public boolean isDeadlineValid() {
@@ -183,8 +188,11 @@ public class TaskDTO {
 
     // =========== Update Task Request ===========
     public record UpdateTaskRequest(
+            @Size(max = 100, message = "Tên công việc không quá 100 ký tự")
             String title,
+            @Size(max = 1000, message = "Nội dung công việc không quá 1000 ký tự")
             String content,
+            @Size(max = 1000, message = "Ghi chú công việc không quá 1000 ký tự")
             String note,
             LocalDate startDate,
             LocalDate deadline,
@@ -192,6 +200,7 @@ public class TaskDTO {
             List<Integer> assignerIds,
             List<Integer> approverIds,
             List<Integer> observerIds,
+            @Size(max = 255, message = "Mô tả công việc không quá 1000 ký tự")
             String description
     ) {
         public boolean isDeadlineValid() {
@@ -261,6 +270,7 @@ public class TaskDTO {
 
     public record UpdateTaskNoteRequest(
             @NotBlank(message = "Nội dung ghi chú không được để trống")
+            @Size(max = 1000, message = "Ghi chú công việc không quá 1000 ký tự")
             String note
     ) {}
 
