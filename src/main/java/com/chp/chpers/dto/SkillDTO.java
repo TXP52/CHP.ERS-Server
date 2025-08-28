@@ -2,6 +2,7 @@ package com.chp.chpers.dto;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -12,8 +13,10 @@ public class SkillDTO {
     /* ========== CreateRequest (không có id, không có history/version) ========== */
     public record CreateSkillRequest(
             @NotBlank(message = "Tên kỹ năng không được để trống")
+            @Size(max = 100, message = "Tên kỹ năng không được quá 255 ký tự")
             String name,
 
+            @Size(max = 500, message = "Mô tả kỹ năng không được quá 500 ký tự")
             String description
     ) {}
 

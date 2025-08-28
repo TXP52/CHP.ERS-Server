@@ -17,10 +17,10 @@ public class CertificateStandardDTO {
 
     public record CreateStandardRequest(
             @NotBlank(message = "Tên chuẩn không được để trống")
-            @Size(max = 255)
+            @Size(max = 255, message = "Tên chứng chỉ tiêu chuẩn không quá 255 ký tự")
             String name,
 
-            @Size(max = 1000)
+            @Size(max = 1000, message = "Mô tả chứng chỉ tiêu chuẩn không quá 1000 ký tự")
             String description,
 
             @Size(max = 255)
