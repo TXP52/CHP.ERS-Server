@@ -239,6 +239,18 @@ public class ProjectServiceImpl implements ProjectService {
 
         // Vô hiệu hóa dự án chính và các dự án con
         disableProjectAndChildrenRecursively(id);
+
+        // Tìm và vô hiệu hóa tất cả các quyền truy cập đang hoạt động của dự án này.
+        var permissions = projectPermissionRepo.findByProjects_IdAndIsDeletedFalse(id);
+
+        for (ProjectPermissionEntity permission : permissions) {
+            permission.setIsDeleted(true);
+            permission.setUpdatedAt(java.time.Instant.now());
+            permission.setUpdatedBy(CommonUtils.getCurrentUserName());
+        }
+        if (!permissions.isEmpty()) {
+            projectPermissionRepo.saveAll(permissions);
+        }
     }
 
     private void disableProjectAndChildrenRecursively(Integer projectId) {
