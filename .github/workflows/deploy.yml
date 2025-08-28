@@ -63,6 +63,8 @@ jobs:
           printf 'SPRING_DATA_REDIS_PORT: "${{ secrets.PROD_REDIS_PORT }}"\n' >> env.yaml
           printf 'SPRING_DATA_REDIS_PASSWORD: "${{ secrets.PROD_REDIS_PASSWORD }}"\n' >> env.yaml
           printf 'GDRIVE_CREDENTIALS_JSON: "${{ secrets.GDRIVE_CREDENTIALS_JSON }}"\n' >> env.yaml
+          printf 'TZ: "Asia/Ho_Chi_Minh"\n' >> env.yaml
+
 
       # DEPLOY SỬ DỤNG FILE MÔI TRƯỜNG
       - name: Deploy to Cloud Run
