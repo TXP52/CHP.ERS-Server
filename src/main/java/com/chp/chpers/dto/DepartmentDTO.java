@@ -15,8 +15,10 @@ public class DepartmentDTO {
             String departmentCode,
 
             @NotBlank(message = "Tên bộ phận không được để trống")
+            @Size(max = 255, message = "Tên bộ phận không được vượt quá 255 ký tự")
             String name,
 
+            @Size(max = 500, message = "Mô tả bộ phận không được vượt quá 500 ký tự")
             String description,
 
             @NotNull(message = "Ngày thành lập không được để trống")

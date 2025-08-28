@@ -22,7 +22,7 @@ public class CertificateDTO {
             CertificateTypeEnum certificateType,
 
             @NotBlank(message = "Tên chứng chỉ không được để trống")
-            @Size(max = 255)
+            @Size(max = 255, message = "Tên chứng chỉ không quá 100 ký tự")
             String name,
 
             @Size(max = 255)
