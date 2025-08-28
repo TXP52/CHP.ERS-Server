@@ -237,21 +237,35 @@ public class ProjectServiceImpl implements ProjectService {
             throw new APIException(ErrorEnum.RESOURCE_NOT_FOUND, "Không tìm thấy dự án id: " + id);
         }
 
-        project.setIsDeleted(true);
-        project.setUpdatedAt(LocalDateTime.now());
-        project.setUpdatedBy(CommonUtils.getCurrentUserName());
-        projectRepo.save(project);
+        // Vô hiệu hóa dự án chính và các dự án con
+        disableProjectAndChildrenRecursively(id);
+    }
 
-        // Tìm và vô hiệu hóa tất cả các quyền truy cập đang hoạt động của dự án này.
-        var permissions = projectPermissionRepo.findByProjects_IdAndIsDeletedFalse(id);
+    private void disableProjectAndChildrenRecursively(Integer projectId) {
+        // Vô hiệu hóa dự án cha
+        ProjectEntity project = projectRepo.findByIdAndIsDeletedFalse(projectId);
+        if (project != null) {
+            project.setIsDeleted(true);
+            project.setUpdatedAt(LocalDateTime.now());
+            project.setUpdatedBy(CommonUtils.getCurrentUserName());
+            projectRepo.save(project);
 
-        for (ProjectPermissionEntity permission : permissions) {
-            permission.setIsDeleted(true);
-            permission.setUpdatedAt(java.time.Instant.now());
-            permission.setUpdatedBy(CommonUtils.getCurrentUserName());
-        }
-        if (!permissions.isEmpty()) {
-            projectPermissionRepo.saveAll(permissions);
+            // Vô hiệu hóa các quyền liên quan đến dự án này
+            var permissions = projectPermissionRepo.findByProjects_IdAndIsDeletedFalse(projectId);
+            for (ProjectPermissionEntity permission : permissions) {
+                permission.setIsDeleted(true);
+                permission.setUpdatedAt(java.time.Instant.now());
+                permission.setUpdatedBy(CommonUtils.getCurrentUserName());
+            }
+            if (!permissions.isEmpty()) {
+                projectPermissionRepo.saveAll(permissions);
+            }
+
+            // Tìm và đệ quy vô hiệu hóa các dự án con
+            List<ProjectEntity> childProjects = projectRepo.findByParent_IdAndIsDeletedFalse(projectId);
+            for (ProjectEntity child : childProjects) {
+                disableProjectAndChildrenRecursively(child.getId());
+            }
         }
     }
 
