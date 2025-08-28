@@ -182,6 +182,7 @@ public class TaskServiceImpl implements TaskService {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(userTaskJoin.get("users").get("id"), userId));
             predicates.add(cb.isFalse(root.get("isDeleted")));
+            predicates.add(cb.isFalse(root.get("projects").get("isDeleted")));
             if (request.getTaskRole() != null) {
                 predicates.add(cb.equal(userTaskJoin.get("role"), request.getTaskRole()));
             }
