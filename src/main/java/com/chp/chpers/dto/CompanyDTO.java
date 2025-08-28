@@ -14,12 +14,15 @@ public class CompanyDTO {
             Integer directorId,
 
             @NotBlank(message = "Tên công ty không được để trống")
+            @Size(max = 255, message = "Tên công ty không được vượt quá 255 ký tự")
             String name,
 
             @NotBlank(message = "Mã số thuế không được để trống")
+            @Size(max = 255, message = "Mã thuế công ty không được vượt quá 255 ký tự")
             String taxCode,
 
             @NotBlank(message = "Địa chỉ không được để trống")
+            @Size(max = 255, message = "Địa chỉ công ty không được vượt quá 255 ký tự")
             String address,
 
             @Pattern(regexp = "^[0-9\\-\\+]{7,15}$", message = "Số điện thoại không hợp lệ")

@@ -3,6 +3,7 @@ package com.chp.chpers.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -12,8 +13,10 @@ public class ProjectDTO {
     public record CreateProjectRequest(
 
             @NotBlank(message = "Tên dự án không được để trống")
+            @Size(max = 255, message = "Tên dự án không vượt quá 255 ký tự")
             String name,
 
+            @Size(max = 255, message = "Mô tả dự án không vượt quá 255 ký tự")
             String description,
 
             @NotNull(message = "Giám đốc dự án không được để trống")
